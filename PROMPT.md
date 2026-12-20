@@ -116,3 +116,7 @@ Four test seams agreed: Price Feed protocol (socket + candles HTTP), Watchlist H
 
 Copied `SARWATCH-HANDOFF.md` and the four logo SVGs into `docs/design/` (the 13 MB canvas export stays out of git).
 
+> Approved, publish the tickets
+
+17 tracer-bullet tickets published as sub-issues of #2 with native blocked-by edges: #4 scaffold → #5 shell, #6 protocol + feed → #7 feed client → #8 Market list → #9 search/sort, #10 Playwright public, #11 candles → #12 detail → #13 candle mode, #14 movers → #15 split view, #16 Clerk + Watchlist API + star → #17 Watchlist tab + authed E2E → #18 a11y audit → #19 deploy + README → #20 marketing + mascot (last, with copy-review subagent). Frontier: #4.
+
