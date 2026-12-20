@@ -102,3 +102,9 @@ Reviewed `SARWATCH-HANDOFF.md` (design spec, tokens, states, motion, a11y, open 
 
 > Confirmed, commit the docs and run /to-spec
 
+## 2026-12-20 — Spec (`/to-spec`)
+
+> Seams match, go ahead and write the spec
+
+Four test seams agreed: Price Feed protocol (socket + candles HTTP), Watchlist HTTP API, feature components via Testing Library, browser via Playwright. Spec published as [#2](https://github.com/samahannan/sarwatch/issues/2) with `ready-for-agent`.
+
