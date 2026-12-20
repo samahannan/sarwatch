@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Block direct pushes to main for humans too (GitHub branch protection needs Pro on private repos).
+# Changes reach main through a PR. Emergency override: git push --no-verify
+while read -r _ _ remote_ref _; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "pre-push: pushing to main is blocked. Push a feature branch and open a PR." >&2
+    exit 1
+  fi
+done
+exit 0

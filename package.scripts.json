@@ -1,0 +1,14 @@
+{
+  "_comment": "Merge these into the root package.json. The hooks call check, lint:file and test:related; prepare activates the human pre-push guard. Adapt the commands to the stack.",
+  "scripts": {
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
+    "lint": "oxlint .",
+    "lint:file": "oxlint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "test:related": "vitest related --run --passWithNoTests",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "git config core.hooksPath .githooks || true"
+  }
+}
