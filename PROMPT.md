@@ -108,3 +108,11 @@ Reviewed `SARWATCH-HANDOFF.md` (design spec, tokens, states, motion, a11y, open 
 
 Four test seams agreed: Price Feed protocol (socket + candles HTTP), Watchlist HTTP API, feature components via Testing Library, browser via Playwright. Spec published as [#2](https://github.com/samahannan/sarwatch/issues/2) with `ready-for-agent`.
 
+## 2026-12-21 — Tickets (`/to-tickets`)
+
+> Push the branch, open the PR, then run /to-tickets
+>
+> for the design docs feel free to copy the handoff md and the four svgs
+
+Copied `SARWATCH-HANDOFF.md` and the four logo SVGs into `docs/design/` (the 13 MB canvas export stays out of git).
+
