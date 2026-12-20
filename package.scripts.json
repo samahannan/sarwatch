@@ -1,5 +1,5 @@
 {
-  "_comment": "Merge these into the root package.json. The hooks call check, lint:file and test:related; prepare activates the human pre-push guard. Adapt the commands to the stack.",
+  "_comment": "Merge these into the root package.json, and set \"packageManager\": \"pnpm@10\" (or the pnpm version you use) so CI can install pnpm. The hooks call check, lint:file and test:related; prepare activates the human pre-push guard. Adapt the commands to the stack.",
   "scripts": {
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
     "lint": "oxlint .",
