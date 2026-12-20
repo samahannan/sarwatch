@@ -3,3 +3,116 @@
 A chronological record of the prompts used to drive this project with Claude Code. Each entry notes the date, the stage of the workflow it belongs to, and the prompt verbatim.
 
 ---
+
+## 2026-12-20 — Plan (`/grill-with-docs`)
+
+> I'm building a mini trading app. Let's use /grill-with-docs to plan it. I want to keep track of the prompts/questions of this session so let's log them in a PROMPT.md starting from this one.
+>
+> Main features:
+> - Stock list. A list of stocks, each showing its name and current price. Prices update live over a socket connection.
+> - Stock detail. Opening a stock shows its live price and a chart of its historical performance across different periods (1D, 1W, 1Y, and so on).
+> - Watchlist. The user can star their favourite stocks and see that reflected in the app.
+>
+> We can add more features that feel like a natural addition to make the app feel ready for prod but nothing that bloats it.
+>
+> I will provide you with initial designs. You can decide if it's better to see them before or after the grilling session. I don't want the designs to influence any technical decisions. They are flexible.
+>
+> Keep in mind that a team will keep building on the code so it should be maintainable, scalable, and well documented from the start.
+> Let's use README as the docs and put some importance to it. It should not be too long but it should be comprehensive. An engineering manager should be able to read it and fully understand the structure/architecture of the project + the decisions we made along the way.
+>
+> We will use the AI workflow already in this repo (.claude agents, hooks, work-tickets skill). Agents implement tickets, review and verify and I will merge.
+>
+> The app will be cloned by someone to run in their own machine so let's make sure it doesn't require too much setup. I want to avoid having to share a .env file but let me know if you see no way out without over complicating things.
+>
+> In the grilling part I want to focus more on the FE side. Don't ignore backend but I also want us to more clearly voice out the FE decisions.
+>
+> First thoughts I have about the app, feel free to suggest otherwise:
+>
+> - Stack: Typescript - Next.js - Tailwind - shadcn - clerk(?) and neon (?) as a BE/database service. Should be deployed on vercel.
+> - Tanstack Query for server state management
+> - Zustand for global state
+> - Zod for type validation
+> - We should cover all loading, empty, and error states. App should provide good UX.
+> - Accessibility should be covered by default with the shadcn components but let's make sure we keep that in mind for the whole app.
+> - We should have unit and E2E testing
+> - Suggest how to handle the stock prices. We can either mock them or use a free third party service. Whatever is better for a demo.
+
+### Grilling Q&A
+
+_Each question the session asked, with the answer that was settled on. Appended as we go._
+
+**Q1. Where do live prices come from?** Mocked vs free third-party provider vs hybrid.
+**A:** Mocked, behind a swappable `PriceFeed` boundary. The mock should behave as closely as possible to a real market-data API (same shape of protocol, realistic ticks and history). Reasons: no API keys to share, markets are closed outside trading hours, deterministic for tests.
+
+**Q2. How do live ticks reach the browser, given Vercel?** Standalone WebSocket server vs SSE from a Next route handler vs in-browser simulation.
+**A:** Real WebSocket from a standalone Node feed server in the repo, protocol modelled on Finnhub (`subscribe`/`unsubscribe` per symbol, server pushes trades). Deployed to Railway; Next on Vercel. Components subscribe only to symbols on screen.
+
+**Q3. Repo shape: how do the web app and feed server live together?** pnpm monorepo vs single Next project vs two repos.
+**A:** pnpm workspaces monorepo (`apps/web`, `apps/feed`, `packages/*`). Extra motive: a React Native app may be added in phase 2, so shared packages must stay platform-agnostic (no React, no DOM).
+
+**Q4. Where does the Watchlist live; do we need Clerk and Neon?** Clerk + Neon vs device-local vs device-local behind a boundary.
+**A:** Clerk + Neon. Claude recommended device-local for phase 1 (zero setup, one tiny list, dual-mode cost); user chose a real auth + database setup. A "fall back to local when env vars are absent" idea was raised by the user and argued against (two code paths, Clerk not optional-friendly, merge semantics).
+
+**Q5. Clone-and-run story and who needs an account?** Required `.env.local` vs env-absent fallback; public browsing vs whole app behind sign-in.
+**A:** Required env, committed `.env.example`, keys shared privately with teammates (no one creates their own). Stock list and detail are public; starring prompts Clerk sign-in; the watchlist view is protected. Watchlist is server state (TanStack Query, optimistic toggle); Zustand holds client-only UI state.
+
+**Q6. Where does chart history come from?** Feed server HTTP endpoint vs Next route handler vs Neon.
+**A:** The feed server exposes a Finnhub-shaped candles endpoint generated from the same simulation as the ticks, so the last candle always matches the live price. Candles are TanStack Query state keyed by symbol + period; one hook merges them with live ticks.
+
+**Q7. How do live ticks flow through the React app?** Pure TS feed client + Zustand store vs TanStack Query cache writes vs React context.
+**A:** One app-wide socket owned by a pure TypeScript `feed-client` package (reconnect, resubscribe, ref-counted subscriptions, per-frame coalescing). A `useLivePrice(symbol)` hook reads from a Zustand store keyed by Symbol via selectors. Connection status is in the store and visible in the UI. TanStack Query stays for request/response data only.
+
+**Q8. Next.js rendering: how much happens on the server?** RSC + server prefetch into TanStack Query vs fully client-rendered vs static list. User raised the hydration-mismatch risk and proposed SSR shell + client-only pricing.
+**A:** Server components render the shell and static Stock metadata (from the feed server's `GET /stocks`). Everything that shows a price (prices, change %, flash, chart, connection indicator, star) is a client component that renders a fixed-width skeleton until data arrives. TanStack Query runs only in the browser (Candles, Watchlist); no `HydrationBoundary`. The feed server sends a snapshot Tick immediately on `subscribe` so no per-symbol REST quote call is needed.
+
+**Q9. Which charting library?** Recharts via shadcn vs TradingView lightweight-charts vs visx/d3.
+**A:** Recharts via shadcn/ui chart components, isolated in a `PriceChart` component that only receives Candles and a live Tick. visx or raw d3 are candidates for phase 2. (Note: no web chart library runs in React Native; portability comes from the isolated component and the pure TS merge hook, not from Recharts.)
+
+**Q10. How does the browser talk to the database for the Watchlist?** Route Handlers vs Server Actions; Drizzle vs Prisma.
+**A:** Next.js Route Handlers (`/api/watchlist`), Zod-validated with schemas in `packages/protocol`, Clerk `auth()` per request. Drizzle ORM with the Neon serverless driver; one table `watchlist_items (user_id, symbol, created_at)`, no users table.
+
+**Q11. Testing strategy.** Unit (Vitest) for simulation, feed client with fake WebSocket, protocol schemas, merge hook, route handlers; component tests with Testing Library by accessible role; Playwright E2E in two projects: `public` (no secrets, real seeded feed server) and `authed` (Clerk testing token + Neon, skipped when env is absent). Coverage reported, not gated.
+**Follow-up:** user asked what "authed E2E depending on CI secrets" means; explained Clerk testing token, Neon URL as GitHub repository secrets, dedicated test user, skip when absent.
+**A:** Accepted. E2E runs in CI only (not in the hooks' `check` script); authed project uses GitHub secrets.
+
+**Q12. How realistic is the simulation?** Curated list of ~25 vs bigger; always-open vs real market hours.
+**A:** Always open (a main reason for mocking). Seeded random walk per Symbol with per-symbol volatility; price fully determined by seed + Symbol + clock, so history is reproducible and restarts are stateless. ~1 tick/s/symbol with bursts. Snapshot on subscribe carries price, previous close, timestamp. User asked for an alternative to "universe": settled on **Market**. Market of ~100 Stocks with list virtualisation (TanStack Virtual) from the start; virtualised rows mounting/unmounting gives visible-only subscriptions for free. Accessibility of the virtualised list is an explicit requirement.
+
+**Q13. Which prod-ready features are in phase 1?** 
+**A:** In: search (client-side, debounced), sorting (alphabetical, top gainers, top losers; gainers/losers re-sorted on a throttle, not per tick), connection status indicator + stale-price dimming, change vs previous close with direction flash, not-found page and per-page error boundaries, sign-in prompt on star, empty states, dark mode (system), keyboard navigation and focus management incl. virtualised list, `Intl` formatting. Out (named in README): pagination, portfolios/holdings, trading, alerts, notifications, multiple watchlists, settings, i18n copy, PWA/offline, analytics.
+
+**Q14. Code organisation inside `apps/web`?** Feature folders vs layer folders.
+**A:** Feature folders (`src/features/{market,stock,watchlist,feed}`), thin `src/app` routes, `src/components/ui` for untouched shadcn primitives, `src/lib` for cross-cutting utilities. Features import from `lib`, `components/ui` and packages, never from each other except through a public `index.ts`. Tests live next to the file they test. Monorepo tree: `apps/web`, `apps/feed`, `packages/protocol`, `packages/feed-client`, `packages/config`.
+
+**Q15. Toolchain across the monorepo.** Turborepo vs plain `pnpm -r`; oxlint + Prettier vs user's suggestion of Biome.
+**A:** Turborepo for `check`/`build`/`dev` with caching; one root `pnpm dev` starts feed + web. Biome replaces oxlint and Prettier (single tool, built-in a11y/React/Next rules; Prettier config files removed). Latest stable Next/React/Tailwind v4/shadcn pinned at scaffold time; Node 22, pnpm 10. `drizzle-kit` scripts with committed migrations.
+
+**Q16. README shape?**
+**A:** Ten short sections: what it is, quick start, architecture (Mermaid diagram), front-end design rules linking to ADRs, repository layout, testing, deployment, decisions table (ADR index), not in phase 1 + phase 2 intent, working with Claude Code. ADRs remain the source of *why*; README summarises *what*. `CONTEXT.md` linked as the glossary. Per-app/package READMEs for detail.
+
+**Q17. Deployment and environments?**
+**A:** Vercel project rooted at `apps/web` (prod on `main`, preview per PR). Railway service rooted at `apps/feed` with `/health`. One feed server and one Neon database shared by production and previews. Env vars: public feed WS URL (browser), feed HTTP URL + Clerk secret + `DATABASE_URL` (Next server), Clerk publishable key (both); feed URLs default to localhost. Feed server CORS allows localhost + Vercel origins via env. CI: `turbo run check build` job + Playwright job.
+
+> You can find the design handoff documents in the following folder: /Users/samahannan/Downloads/sarwatch-design
+
+Reviewed `SARWATCH-HANDOFF.md` (design spec, tokens, states, motion, a11y, open questions) against the decisions above.
+
+**Q18. Design deltas (16 items) against the decisions.**
+**A:** All recommendations accepted. Highlights: no price flash (supersedes the flash in Q7/Q13); Watchlist is a tab on the list page, not a route (Clerk protects API routes only); light default theme with persisted toggle; selected symbol, tab and sort live in URL search params; routes `/` (marketing), `/markets`, `/markets/[symbol]`; Market modelled as a 24/7 exchange with Trading Days starting 00:00 UTC so the 1D chart keeps the design's empty right side; Recharts kept, candlesticks as a custom shape; snapshot carries day open/high/low/prev close; movers' sparklines from downsampled 1D candles; Market of 100 with dynamic copy; marketing page + mascot are in scope, built last, not to be cut, with a subagent reviewing the copy for a natural, serious tone and no catchphrases; "Soon" placeholders ship static; per-row stale dimming after 30 s; Clerk `UserButton` styled via appearance; touch tooltip via press-and-drag; Sarwa name conflict is not an issue.
+
+> Confirmed, commit the docs and run /to-spec
+
+## 2026-12-20 — Spec (`/to-spec`)
+
+> Seams match, go ahead and write the spec
+
+Four test seams agreed: Price Feed protocol (socket + candles HTTP), Watchlist HTTP API, feature components via Testing Library, browser via Playwright. Spec published as [#2](https://github.com/samahannan/sarwatch/issues/2) with `ready-for-agent`.
+
+## 2026-12-21 — Tickets (`/to-tickets`)
+
+> Push the branch, open the PR, then run /to-tickets
+>
+> for the design docs feel free to copy the handoff md and the four svgs
+
+Copied `SARWATCH-HANDOFF.md` and the four logo SVGs into `docs/design/` (the 13 MB canvas export stays out of git).
+
