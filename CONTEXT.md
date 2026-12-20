@@ -37,7 +37,7 @@ The open, high, low and close price of a Stock over one fixed time bucket. Histo
 _Avoid_: Bar, OHLC, data point
 
 **Period**:
-The span of history shown on a chart (1D, 1W, 1M, 3M, 1Y, 5Y). Each Period implies a Candle bucket size.
+The span of history shown on a chart (1D, 1W, 1M, 1Y, 5Y). Each Period implies a Candle bucket size.
 _Avoid_: Range, timeframe, interval
 
 **Trading Day**:
