@@ -1,23 +1,19 @@
 type Env = Record<string, string | undefined>;
 
 /**
- * Whether the browser side of sign-in is set up: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is present.
- * The root layout mounts `ClerkProvider` only then (ADR-0003, amended); without it the app boots
- * with no Clerk and every sign-in entry point explains how to enable it. An empty or
- * whitespace-only value counts as absent.
+ * Whether sign-in is set up (ADR-0003, amended): the Clerk publishable key, the Clerk secret key
+ * and `DATABASE_URL` are all present. Empty or whitespace-only values count as absent.
+ *
+ * It is the single switch. The root layout (a server component) computes it and passes only the
+ * boolean to the browser, which mounts `ClerkProvider` when true; the proxy runs `clerkMiddleware`
+ * and the Watchlist Route Handlers call `auth()` only when true. Otherwise the app boots without
+ * Clerk, every sign-in entry point explains how to enable it, and the Watchlist API answers 503.
  */
-export function isClerkUiConfigured(env: Env = process.env): boolean {
-  return !!env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim();
+export function isAuthConfigured(env: Env = process.env): boolean {
+  return ["NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "CLERK_SECRET_KEY", "DATABASE_URL"].every(
+    (key) => !!env[key]?.trim(),
+  );
 }
-
-/**
- * Whether the server side is set up too: both Clerk keys. The proxy runs `clerkMiddleware` and the
- * Watchlist Route Handlers call `auth()` only then; otherwise they answer 503 or do nothing.
- */
-export function isClerkConfigured(env: Env = process.env): boolean {
-  return isClerkUiConfigured(env) && !!env.CLERK_SECRET_KEY?.trim();
-}
-
 /** Body of the 503 the Watchlist API answers when sign-in is not set up. */
 export const AUTH_NOT_CONFIGURED = { code: "auth_not_configured" } as const;
 

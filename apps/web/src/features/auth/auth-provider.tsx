@@ -27,7 +27,7 @@ export function useAppAuth(): AppAuth {
 }
 
 /**
- * `configured` comes from the server (`isClerkUiConfigured`); when true the tree must already be
+ * `configured` comes from the server (`isAuthConfigured`); when true the tree must already be
  * inside `<ClerkProvider>`. Components never import Clerk's hooks directly, so none of them
  * break when the keys are absent.
  */

@@ -30,29 +30,32 @@ afterEach(() => {
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "pk_test_x");
   vi.stubEnv("CLERK_SECRET_KEY", "sk_test_x");
+  vi.stubEnv("DATABASE_URL", "postgres://test");
   db.clear();
   auth.mockResolvedValue({ userId: "user_1" });
 });
 
-describe("without Clerk keys", () => {
-  beforeEach(() => {
-    vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "");
-    vi.stubEnv("CLERK_SECRET_KEY", "");
-  });
+describe.each(["NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "CLERK_SECRET_KEY", "DATABASE_URL"])(
+  "without %s",
+  (missing) => {
+    beforeEach(() => {
+      vi.stubEnv(missing, "");
+    });
 
-  it("answers 503 auth_not_configured to GET, PUT and DELETE without calling auth()", async () => {
-    for (const res of [
-      await GET(),
-      await PUT(req("PUT"), ctx("AAPL")),
-      await DELETE(req("DELETE"), ctx("AAPL")),
-    ]) {
-      expect(res.status).toBe(503);
-      expect(await res.json()).toEqual({ code: "auth_not_configured" });
-    }
-    expect(auth).not.toHaveBeenCalled();
-    expect(db.size).toBe(0);
-  });
-});
+    it("answers 503 auth_not_configured to GET, PUT and DELETE without calling auth()", async () => {
+      for (const res of [
+        await GET(),
+        await PUT(req("PUT"), ctx("AAPL")),
+        await DELETE(req("DELETE"), ctx("AAPL")),
+      ]) {
+        expect(res.status).toBe(503);
+        expect(await res.json()).toEqual({ code: "auth_not_configured" });
+      }
+      expect(auth).not.toHaveBeenCalled();
+      expect(db.size).toBe(0);
+    });
+  },
+);
 
 describe("signed out", () => {
   beforeEach(() => auth.mockResolvedValue({ userId: null }));

@@ -6,7 +6,7 @@ import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/features/auth";
 import { FeedProvider } from "@/features/feed";
-import { isClerkUiConfigured } from "@/lib/auth-config";
+import { isAuthConfigured } from "@/lib/auth-config";
 import { QueryProvider } from "@/lib/query-provider";
 
 const sora = Sora({
@@ -57,7 +57,7 @@ const clerkAppearance = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   // Without Clerk keys the app boots with no ClerkProvider (ADR-0003, amendment).
-  const configured = isClerkUiConfigured();
+  const configured = isAuthConfigured();
   const page = (
     <html
       lang="en"

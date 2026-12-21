@@ -1,29 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { authNotConfiguredResponse, isClerkConfigured, isClerkUiConfigured } from "./auth-config";
+import { authNotConfiguredResponse, isAuthConfigured } from "./auth-config";
 
-describe("isClerkConfigured", () => {
-  const both = { NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_x", CLERK_SECRET_KEY: "sk_test_x" };
+describe("isAuthConfigured", () => {
+  const all = {
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_x",
+    CLERK_SECRET_KEY: "sk_test_x",
+    DATABASE_URL: "postgres://x",
+  };
 
-  it("is true with both keys", () => {
-    expect(isClerkConfigured(both)).toBe(true);
+  it("is true with the publishable key, the secret key and the database URL", () => {
+    expect(isAuthConfigured(all)).toBe(true);
   });
 
   it.each([
-    ["no keys", {}],
-    ["empty keys", { NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "", CLERK_SECRET_KEY: "" }],
-    ["only the publishable key", { NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_x" }],
-    ["only the secret key", { CLERK_SECRET_KEY: "sk_test_x" }],
-    ["whitespace", { ...both, CLERK_SECRET_KEY: "  " }],
+    ["nothing", {}],
+    [
+      "empty values",
+      { NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "", CLERK_SECRET_KEY: "", DATABASE_URL: "" },
+    ],
+    ["no publishable key", { ...all, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: undefined }],
+    ["no secret key", { ...all, CLERK_SECRET_KEY: undefined }],
+    ["no database URL", { ...all, DATABASE_URL: undefined }],
+    ["whitespace", { ...all, CLERK_SECRET_KEY: "  " }],
   ])("is false with %s", (_name, env) => {
-    expect(isClerkConfigured(env)).toBe(false);
-  });
-});
-
-describe("isClerkUiConfigured", () => {
-  it("needs only the publishable key", () => {
-    expect(isClerkUiConfigured({ NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_x" })).toBe(true);
-    expect(isClerkUiConfigured({ CLERK_SECRET_KEY: "sk_test_x" })).toBe(false);
-    expect(isClerkUiConfigured({ NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: " " })).toBe(false);
+    expect(isAuthConfigured(env)).toBe(false);
   });
 });
 

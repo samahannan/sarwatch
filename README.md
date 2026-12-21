@@ -40,11 +40,13 @@ pnpm dev
 
 | Variable | What it enables |
 |---|---|
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | the Sign in button and Clerk's sign-in modal. Without it the app mounts no `ClerkProvider` |
-| `CLERK_SECRET_KEY` | the `/api/watchlist` routes (Clerk's proxy and `auth()`). Without it (or without the publishable key) they answer `503 {"code":"auth_not_configured"}` |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk's sign-in modal and the Sign in button |
+| `CLERK_SECRET_KEY` | verifying the session (Clerk's proxy and `auth()`) |
 | `DATABASE_URL` | the Neon table that stores the Watchlist |
 
-Ask a teammate for the keys. All three are needed together; everything else in `.env.example` works as is (see the 2026-12-21 amendments to ADR-0003). Restart `pnpm dev` after editing `.env`. `.claude/hooks` call `pnpm` from `PATH`, so the corepack shim must be on `PATH` for non-interactive shells too.
+Sign-in turns on only when all three are set. With any one missing the app mounts no `ClerkProvider`, Sign in shows the explanation dialog, and `/api/watchlist` answers `503 {"code":"auth_not_configured"}`. `NEXT_PUBLIC_*` values and the on/off decision are baked in at build time, so rebuild after changing `.env` (the Turborepo build hashes the root `.env`).
+
+Ask a teammate for the keys. everything else in `.env.example` works as is (see the 2026-12-21 amendments to ADR-0003). Restart `pnpm dev` after editing `.env`. `.claude/hooks` call `pnpm` from `PATH`, so the corepack shim must be on `PATH` for non-interactive shells too.
 
 ## 3. Architecture
 
@@ -64,7 +66,7 @@ flowchart LR
 ```
 
 - **Browser.** Renders the app and holds two kinds of state (see section 4). It opens one WebSocket to the feed for live Ticks and calls the feed over HTTP for Candles.
-- **Next.js on Vercel.** Renders the shell (layout, navigation, the Market's names and Symbols) and hosts the Watchlist as plain HTTP Route Handlers under `/api/watchlist` (ADR-0006). The Market list is a static module in `packages/protocol` that both the web app and the feed import, so `/`, `/markets` and `/markets/[symbol]` are prerendered at build with no request to the feed: a feed outage leaves the names on screen and only the prices show their reconnecting state (ADR-0005). The feed still serves `GET /stocks` for other clients. Only `/api/*` goes through Clerk's proxy; browsing is public. With no Clerk keys the app boots without Clerk at all (ADR-0003, amended).
+- **Next.js on Vercel.** Renders the shell (layout, navigation, the Market's names and Symbols) and hosts the Watchlist as plain HTTP Route Handlers under `/api/watchlist` (ADR-0006). The Market list is a static module in `packages/protocol` that both the web app and the feed import, so `/` and `/markets/[symbol]` are prerendered at build and `/markets` renders per request (so the URL's tab, sort and selection are in the server HTML), all with no request to the feed: a feed outage leaves the names on screen and only the prices show their reconnecting state (ADR-0005). The feed still serves `GET /stocks` for other clients. Only `/api/*` goes through Clerk's proxy; browsing is public. With no Clerk keys the app boots without Clerk at all (ADR-0003, amended).
 - **Feed server on Railway.** A framework-free Node process serving `GET /stocks`, `GET /candles`, `GET /health` and the WebSocket on one port. Prices come from a pure seeded simulation, so two servers with the same seed agree to the cent and chart history never disagrees with the live price (ADR-0001, ADR-0007).
 - **Clerk.** Identity and sign-in. It has no part in browsing, and is optional to run the app.
 - **Neon.** One table, `watchlist_items (user_id, symbol, created_at)`, accessed with Drizzle. There is no users table; Clerk owns identity.
@@ -129,7 +131,7 @@ CONTEXT.md             glossary of domain terms
 | Playwright `public-no-auth` | The app started with the Clerk and database variables empty: the list renders, Sign in and a star click open the "Sign-in isn't set up" dialog, `/api/watchlist` answers 503 `auth_not_configured` | `e2e/public-no-auth/` | `pnpm e2e --project=public-no-auth` |
 | Playwright `authed` | Star, Watchlist tab, unstar, persistence, signed in as a Clerk test user against the real database | `e2e/authed/` ([setup](e2e/authed/README.md)) | `pnpm e2e --project=authed` |
 
-`pnpm check` runs the format check, lint (Biome), typecheck (including `e2e/`) and every Vitest test through Turborepo. It does not run Playwright. CI (`.github/workflows/ci.yml`) runs `check` and `build` in one job, the `public`, `public-mobile` and `public-no-auth` projects in an `e2e` job, and `authed` in a separate `e2e-authed` job that is skipped with a notice when the Clerk and database secrets are missing (pull requests from forks). One-time browser install: `pnpm e2e:install`. Playwright boots its own feed (port 4100, seed `e2e-fixed`) and two web servers: port 3100 reads the Clerk keys from the root `.env` or the environment (the public projects need no database), and port 3110 (`public-no-auth`) is started with the Clerk and database variables empty and builds into its own `.next-no-auth` directory.
+`pnpm check` runs the format check, lint (Biome), typecheck (including `e2e/`) and every Vitest test through Turborepo. It does not run Playwright. CI (`.github/workflows/ci.yml`) runs `check` and `build` in one job, the `public`, `public-mobile` and `public-no-auth` projects in an `e2e` job, and `authed` in a separate `e2e-authed` job that is skipped with a notice when the Clerk and database secrets are missing (pull requests from forks). One-time browser install: `pnpm e2e:install`. Playwright boots its own feed (port 4100, seed `e2e-fixed`) and two web servers: port 3100 reads the Clerk and database values from the root `.env` or the environment (in CI only the publishable key is passed, so it runs keyless and the specs that need Clerk's modal skip), and port 3110 (`public-no-auth`) is started with those variables empty and builds into its own `.next-no-auth` directory. It is started only when that project is selected or no project is.
 
 ## 7. Deployment
 
@@ -183,9 +185,9 @@ A good deploy log shows the install, tsup's `ESM Build success`, then `node dist
 | Variable (Vercel) | Value | Used by |
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | `https://sarwatchfeed-production.up.railway.app` | the browser; the WebSocket URL is derived by swapping `https` for `wss` |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | from the Clerk dashboard | browser and server; optional (without it, no sign-in) |
-| `CLERK_SECRET_KEY` | from the Clerk dashboard | server; optional (without it, `/api/watchlist` answers 503) |
-| `DATABASE_URL` | Neon connection string | server; optional (without it, no Watchlist) |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | from the Clerk dashboard | browser and server; optional; sign-in needs all three |
+| `CLERK_SECRET_KEY` | from the Clerk dashboard | server; optional; sign-in needs all three |
+| `DATABASE_URL` | Neon connection string | server; optional; sign-in needs all three |
 
 `NEXT_PUBLIC_*` values are inlined at build time, so redeploy after changing them.
 

@@ -138,6 +138,10 @@ test("a focused row stays focused while it is scrolled out of the virtual range 
 });
 
 test("Escape closes the sign-in modal", async ({ page }) => {
+  test.skip(
+    !process.env.E2E_AUTH_CONFIGURED,
+    "Needs Clerk's real modal (publishable key, secret key and DATABASE_URL); public-no-auth covers the keyless dialog.",
+  );
   await page.goto("/markets");
   await page.getByRole("button", { name: "Sign in" }).click();
   const modal = page.locator(".cl-modalContent, .cl-modalBackdrop").first();

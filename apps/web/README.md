@@ -28,12 +28,12 @@ Read from the root `.env` (see `.env.example`; `next.config.ts` loads it). On Ve
 | Variable | Where | Meaning |
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | browser | Feed base URL; the WebSocket URL swaps `http` for `ws` |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | both | Clerk publishable key. Optional: without it the app mounts no `ClerkProvider` and Sign in explains how to enable it |
-| `CLERK_SECRET_KEY` | server | Clerk secret key. Optional: without it (or the publishable key) the proxy does nothing and `/api/watchlist` answers 503 `auth_not_configured` |
-| `DATABASE_URL` | server | Neon connection string for the Watchlist. Optional |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | both | Clerk publishable key. Optional, but sign-in is on only when all three of this and the next two are set; otherwise no `ClerkProvider` is mounted and Sign in explains how to enable it |
+| `CLERK_SECRET_KEY` | server | Clerk secret key. Optional (see above); unless all three are set the proxy does nothing and `/api/watchlist` answers 503 `auth_not_configured` |
+| `DATABASE_URL` | server | Neon connection string for the Watchlist. Optional (see above) |
 | `NEXT_DIST_DIR` | build | Next output directory, default `.next`. The `public-no-auth` E2E server sets it so its build does not clash |
 
-Availability is decided in one place, `src/lib/auth-config.ts` (`isClerkUiConfigured` for the layout, `isClerkConfigured` for the proxy and the Watchlist routes), and components read auth through `useAppAuth` from `features/auth`, never Clerk's hooks. See the README's "Enable sign-in and watchlists".
+Availability is decided in one place, `src/lib/auth-config.ts` (`isAuthConfigured`: all three variables present; the layout, the proxy and the Watchlist routes share it, and only the resulting boolean reaches the browser), and components read auth through `useAppAuth` from `features/auth`, never Clerk's hooks. See the README's "Enable sign-in and watchlists".
 
 ## Scripts
 

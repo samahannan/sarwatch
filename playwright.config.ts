@@ -43,6 +43,29 @@ function webSecrets(): Record<string, string> {
   return out;
 }
 
+// Sign-in is on only with all three values (`isAuthConfigured` in the app). Public specs that
+// need Clerk's real modal read this flag and skip otherwise; `public-no-auth` covers the keyless app.
+process.env.E2E_AUTH_CONFIGURED = [
+  "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY",
+  "CLERK_SECRET_KEY",
+  "DATABASE_URL",
+].every((key) => !!envValue(key))
+  ? "1"
+  : "";
+
+/** Projects named on the command line (`--project=a`, `--project a`, `-p a`); empty means all. */
+function selectedProjects(argv: string[]): string[] {
+  const names: string[] = [];
+  argv.forEach((arg, i) => {
+    if (arg.startsWith("--project=")) names.push(arg.slice("--project=".length));
+    else if (arg === "--project" || arg === "-p") names.push(argv[i + 1] ?? "");
+  });
+  return names;
+}
+const selected = selectedProjects(process.argv);
+// The keyless server is only built and started when its project can run.
+const runNoAuth = selected.length === 0 || selected.includes("public-no-auth");
+
 /** Everything the authed project needs; without all of it the project is skipped. */
 const AUTHED_ENV = [
   "CLERK_SECRET_KEY",
@@ -63,6 +86,22 @@ if (runAuthed) {
       "See e2e/authed/README.md.",
   );
 }
+
+const noAuthServer = {
+  command: webCommand(NO_AUTH_WEB_PORT),
+  url: `http://localhost:${NO_AUTH_WEB_PORT}/markets`,
+  env: {
+    // Explicitly empty, so neither the process environment nor the root `.env` supplies them.
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "",
+    CLERK_SECRET_KEY: "",
+    DATABASE_URL: "",
+    NEXT_PUBLIC_API_URL: API_URL,
+    // Its own build output, so it does not clash with the server above.
+    NEXT_DIST_DIR: ".next-no-auth",
+  },
+  reuseExistingServer: !process.env.CI,
+  timeout: process.env.CI ? 300_000 : 120_000,
+};
 
 export default defineConfig({
   testDir: "./e2e",
@@ -119,20 +158,6 @@ export default defineConfig({
       // A cold production build can take a while on a CI runner.
       timeout: process.env.CI ? 300_000 : 120_000,
     },
-    {
-      command: webCommand(NO_AUTH_WEB_PORT),
-      url: `http://localhost:${NO_AUTH_WEB_PORT}/markets`,
-      env: {
-        // Explicitly empty, so neither the process environment nor the root `.env` supplies them.
-        NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "",
-        CLERK_SECRET_KEY: "",
-        DATABASE_URL: "",
-        NEXT_PUBLIC_API_URL: API_URL,
-        // Its own build output, so it does not clash with the server above.
-        NEXT_DIST_DIR: ".next-no-auth",
-      },
-      reuseExistingServer: !process.env.CI,
-      timeout: process.env.CI ? 300_000 : 120_000,
-    },
+    ...(runNoAuth ? [noAuthServer] : []),
   ],
 });
