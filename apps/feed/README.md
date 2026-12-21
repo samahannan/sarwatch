@@ -23,7 +23,7 @@ The Price Feed server: a plain Node + TypeScript process (no framework; `ws` for
 
 ### Allowed origins
 
-Entries are `scheme://host[:port]`. Exact entries match exactly. An entry may contain `*`, which matches one or more of `[a-z0-9-]` inside one host label (never a dot), anchored, with the scheme required to match: `https://sarwatch-*.vercel.app` matches `https://sarwatch-git-feat-x-team.vercel.app`, not `https://sarwatch-a.b.vercel.app` or `http://...`. Everything else in an entry is matched literally. Entries that are not origins, or whose last two host labels contain `*` (`https://*.com`), are dropped. Production value: `ALLOWED_ORIGINS=https://sarwatch.vercel.app,https://sarwatch-*.vercel.app`.
+Entries are `scheme://host[:port]`. Exact entries match exactly. An entry may contain `*`, which matches one or more of `[a-z0-9-]` inside one host label (never a dot), anchored, with the scheme required to match: `https://sarwatch-*-myteam.vercel.app` matches `https://sarwatch-git-feat-x-myteam.vercel.app`, not `https://sarwatch-a.b-myteam.vercel.app` or `http://...`. Everything else in an entry is matched literally, and matching is case-insensitive (entries are lowercased when loaded). Entries that are not origins, or whose last two host labels contain `*` (`https://*.com`), are dropped. Production value: `ALLOWED_ORIGINS=https://sarwatch.vercel.app,https://sarwatch-*-<vercel-team-slug>.vercel.app`, where `<vercel-team-slug>` is the account or team slug that Vercel appends to preview URLs. Avoid the broader `https://sarwatch-*.vercel.app`: anyone can create a Vercel project named `sarwatch-x`, and its URL would match.
 
 At startup the feed logs `allowed origins: ...`. A WebSocket upgrade from a disallowed origin gets a 403 and one `rejected WebSocket upgrade from origin ...` warning per origin, so a wrong value shows up in the logs.
 
@@ -81,4 +81,7 @@ Server to client:
 
 ## Deployment (Railway)
 
-Service root directory `apps/feed`, config file `/apps/feed/railway.json` (Railway does not follow the root directory for config files, so set the path in Settings), build `pnpm run build`, start `pnpm run start`, health check `GET /health`. Railway injects `PORT`; set `ALLOWED_ORIGINS` and optionally `FEED_SIMULATION_SEED`. The root README's Deployment section has the full steps and the shared-monorepo alternative.
+Two setups work; the root README's Deployment section has the full steps for both. In both, `@sarwatch/protocol` is bundled by tsup, so the runtime needs only `ws`. The maintainer should confirm the first Railway build log after merge. Railway injects `PORT`; set `ALLOWED_ORIGINS` and optionally `FEED_SIMULATION_SEED`.
+
+- **A: Root Directory `apps/feed`.** Config file `/apps/feed/railway.json` (Railway does not follow the root directory for config files, so set the path in Settings): build `pnpm run build`, start `pnpm run start`, health check `GET /health`.
+- **B: repo root.** Build `pnpm install --frozen-lockfile && pnpm --filter @sarwatch/feed build`, start `pnpm --filter @sarwatch/feed start`, health check `/health`, watch paths `["apps/feed/**", "packages/protocol/**", "pnpm-lock.yaml"]`. The committed `apps/feed/railway.json` assumes setup A, so enter these in the dashboard or use a config file that carries them.
