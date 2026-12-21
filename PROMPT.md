@@ -156,3 +156,5 @@ Wave 4 shipped (#24, #18, #19, #20). Copy review done by a separate agent (10 fi
 
 Asked: dark theme (answer: derive a dark palette in the same warm family, keep the toggle) and marketing copy (answer: keep the reviewed copy). Unpacked the boards into `docs/design/martistel/` with a derived handoff. Parent #28 with tickets for tokens/fonts/shared components, app screens, and marketing + mascot.
 
+Martistel look shipped (#29–#31). Review: no behavioural change found; fixed 44px touch targets on the nav link and chart-type toggle, Soon tag case inside Sora headings, one-column Coming later on phone with an accent H2, mascot shadow, badge stroke, ring-token test, Figtree price-column measurement. Deviations recorded in `docs/design/martistel/DEVIATIONS.md`. Verifier PASS: 333 unit tests, forced build, 107 E2E incl. 3 authed, no Geist references left.
+
