@@ -164,3 +164,7 @@ Martistel look shipped (#29–#31). Review: no behavioural change found; fixed 4
 
 Ledger PR #34 closed unmerged; Martistel stays. Prototype on branch `proto/yellow` (3224a5f): five candidates for the cream `fill`, with text-contrast measurements. Verdict: B Sand `#F7EBD6`; light `up` darkened to `#097640` to keep 4.5:1 on it. Applied to the tokens on `main` via PR; the Price list card on the yellow band is unchanged for now.
 
+> let's update the logo to this, the S sits in an orange square so it reads as an app icon, not a letter.
+
+Logo: the S now sits in a coral rounded tile with a sand glyph and dark dot; wordmark in `ink`; matching SVG favicon. Screenshots retaken.
+
