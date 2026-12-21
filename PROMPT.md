@@ -1,6 +1,13 @@
 # Prompt log
 
-A chronological record of the prompts used to drive this project with Claude Code. Each entry notes the date, the stage of the workflow it belongs to, and the prompt verbatim.
+A chronological record of the prompts used to drive this project with Claude Code. Each entry notes the date and the stage of the workflow it belongs to.
+
+How to read it:
+
+- Quoted lines (`>`) are my prompts. "(screenshot)" marks where I attached an image, and bracketed text in a quote summarises a long pasted prompt.
+- Plain text after a prompt is a short summary of what came out of it, with links to the issues and PRs.
+- The grilling Q&A answers are summaries of each decision, not transcripts.
+- The stages follow the workflow in [`CLAUDE.md`](CLAUDE.md): plan (grilling), spec, tickets, implementation in waves by agents, review, and a human merge.
 
 ---
 
@@ -40,6 +47,8 @@ A chronological record of the prompts used to drive this project with Claude Cod
 ### Grilling Q&A
 
 _Each question the session asked, with the answer that was settled on. Appended as we go._
+
+In short: prices are simulated by a standalone Node feed server over a real WebSocket, with a Finnhub-shaped protocol so real data is a later swap (Q1, Q2, Q6, Q12). The repo is a pnpm + Turborepo monorepo whose shared packages stay free of React and DOM for a future React Native client (Q3, Q15). The Watchlist uses Clerk and Neon behind plain HTTP Route Handlers (Q4, Q5, Q10). On the front end, the server renders the shell and names while every price is client-rendered (Q8). Live Ticks go into a Zustand store and request data into TanStack Query (Q7). Recharts draws the charts (Q9), the code is organised in feature folders (Q14), and testing runs from unit tests to Playwright (Q11).
 
 **Q1. Where do live prices come from?** Mocked vs free third-party provider vs hybrid.
 **A:** Mocked, behind a swappable `PriceFeed` boundary. The mock should behave as closely as possible to a real market-data API (same shape of protocol, realistic ticks and history). Reasons: no API keys to share, markets are closed outside trading hours, deterministic for tests.
@@ -126,7 +135,7 @@ Copied `SARWATCH-HANDOFF.md` and the four logo SVGs into `docs/design/` (the 13 
 
 Working the frontier in waves, one PR per wave. Wave 1: #4 scaffold, #5 shell, #6 protocol + feed, #7 feed client, #8 Market list with live prices.
 
-Wave 1 shipped as [PR #22](https://github.com/samahannan/sarwatch/pull/22) (#4–#8). Review round fixed 16 findings; verifier PASS (79 tests); live list confirmed in Chrome. Two environment fixes made along the way: a corepack pnpm shim in the nvm bin dir (pnpm 9 refused the pnpm 10 pin), and the root `.env` reload in next.config.
+Wave 1 shipped as [PR #22](https://github.com/samahannan/sarwatch/pull/22) (#4–#8). Review round fixed 16 findings; verifier PASS (79 tests); live list confirmed in Chrome. One setup fix along the way: `next.config` reloads the root `.env`, which Next otherwise ignores.
 
 > PR merged, let's continue ticket work
 
@@ -164,7 +173,24 @@ Martistel look shipped (#29–#31). Review: no behavioural change found; fixed 4
 
 Ledger PR #34 closed unmerged; Martistel stays. Prototype on branch `proto/yellow` (3224a5f): five candidates for the cream `fill`, with text-contrast measurements. Verdict: B Sand `#F7EBD6`; light `up` darkened to `#097640` to keep 4.5:1 on it. Applied to the tokens on `main` via PR; the Price list card on the yellow band is unchanged for now.
 
-> Some thoughts while testing manually: [marketing: Mobile app item + icons, smooth anchor scroll, slower ticker; app: logo → marketing, header separation, light by default]
+> Some thoughts while testing manually:
+>
+> Marketing page:
+>
+> 1- what isn’t here: add mobile app + add relevant icons next to the numbers
+>
+> 2- clicking on a menu item should animate scroll not just jump to the section
+>
+> 3- make the stock ticker slower
+>
+> app:
+>
+> - logo should take me to marketing page
+>
+> - there should be a visual separation between the header and the content below it, they’re too crowded
+>
+> - make sure app and marketing page always default to light mode until user changes it
+>
 > Let's use the following assets instead of the numbers/icons in the What isn't here yet section also lets add short text like in the image
 
 QA round 1 (#36) and illustrated Soon items (#37) on `feat/qa-round-1`. Review caught that global smooth scrolling animated Next route transitions (detail page landed 56px down on phones); scoped to the marketing page with Next's `data-scroll-behavior` guard. Soon items use the maintainer's four illustrations (tokenised inline SVG) plus an in-house Mobile app one; copy review applied two accuracy fixes. Verifier PASS: 334 unit tests, 111 E2E incl. 3 authed.
@@ -173,11 +199,23 @@ QA round 1 (#36) and illustrated Soon items (#37) on `feat/qa-round-1`. Review c
 
 Logo: the S now sits in a coral rounded tile with a sand glyph and dark dot; wordmark in `ink`; matching SVG favicon. Screenshots retaken.
 
-> I dont like how the right section is, it has an unnecessary horizontal scroll and the user has to scroll down to the bottom to see the top gainers/movers. Can you come up with some variations of this section, use the /prototype skill.
+> I dont like how the right section is, it has an unnecessary horizontal scroll and the user has to scroll down to the bottom to see the top gainers/movers. Can you come up with some variations of this section, use the /prototype skill. One option can be the top gainers can be to the top of the chart, and the top of the stock details section aligns with the start of the list to its left
 > let's go with C but I dont want that right section to have it's own scrollbar, i want it to scroll with the whole body as i scroll. Only the left section should be fixed. It's okay if the whole page is scrollable
 
 Prototype on branch `proto/pane-layout` (4815b40): four right-pane layouts. Verdict: C (movers as a vertical sidebar beside the detail, indices under it) with the page scrolling and only the left list pinned (#40). Review caught the footer pushing the pinned list under the app bar at the end of the page; the pinned section is now sized to stay put at every scroll position.
 
+
+> (screenshot) the yellow color doesnt work well with clerk's account settings pane
+
+Clerk also used the yellow primary for text, so the account panel's active item and links were unreadable on its light grey. Clerk's primary colour is now `ink`; its primary button is styled directly as our yellow button (#41).
+
+> (screenshot) i want to avoid this outline highlight when i click on the chart
+
+Recharts focused an internal layer on click, and the browser drew its outline around the plot. That layer is not keyboard-reachable and the chart is a labelled image, so the outline is now removed; keyboard focus rings elsewhere are unchanged (#42).
+
+> claude's comment makes sense here let's fix it: https://github.com/samahannan/sarwatch/pull/42
+
+The automated review pointed out that the sticky app bar could hide a focused control (WCAG 2.4.11). App pages now pad scrolling by the app bar's height, so focus always lands in view; the marketing page is unchanged (#44).
 
 ## 2026-12-21 — Final review
 
@@ -195,4 +233,4 @@ Split into three tickets: #45 feed limits, #46 market list without the feed plus
 
 #46 shipped as #50: the 100 Symbols live in `packages/protocol`, so `/` and the stock pages are prerendered and no page asks the feed for anything on the server. Without all three of the Clerk and database values the app runs keyless and Sign in explains how to turn it on (ADR-0003 amended). Indices removed. Review fixes: one server-side switch over all three values, CI runs the real sign-in modal, the dialog says to rebuild production builds, and a test fails if a page starts fetching from the feed on the server.
 
-#47 on `feat/frontend-quality`: direction read as "up", "down" or "unchanged" by screen readers, zero change neutral everywhere (supersedes handoff §12), immediate reconnect on `online` and tab focus, offline after 8 attempts with a Retry now button and a slow retry every 60 s, subscriptions kept 5 s with dimmed stale quotes, Period and chart type in the stock page URL, one shared staleness clock. Review found a flaky Retry now test (rewritten on a fake clock) and a detail page that could stay offline for good (banner added there). The route loading skeletons were removed again, reversing E3: the pages no longer wait for data, and the skeleton was what visitors without JavaScript saw.
+#47 shipped as #51: direction read as "up", "down" or "unchanged" by screen readers, zero change neutral everywhere (supersedes handoff §12), immediate reconnect on `online` and tab focus, offline after 8 attempts with a Retry now button and a slow retry every 60 s, subscriptions kept 5 s with dimmed stale quotes, Period and chart type in the stock page URL, one shared staleness clock. Review found a flaky Retry now test (rewritten on a fake clock) and a detail page that could stay offline for good (banner added there). The route loading skeletons were removed again, reversing E3: the pages no longer wait for data, and the skeleton was what visitors without JavaScript saw.

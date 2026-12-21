@@ -1,7 +1,4 @@
 {
-  "enabledPlugins": {
-    "agentic-workflow@samahannan-plugins": false
-  },
   "hooks": {
     "PreToolUse": [
       {

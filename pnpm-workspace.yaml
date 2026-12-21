@@ -1,3 +1,8 @@
 packages:
   - apps/*
   - packages/*
+
+# esbuild's install script only re-checks its prebuilt binary; tsup and tsx work without it.
+# Listing it keeps `pnpm install` from printing the "Ignored build scripts" warning.
+ignoredBuiltDependencies:
+  - esbuild

@@ -15,3 +15,4 @@ test-results/
 .turbo/
 .vercel/
 /out/
+.claude/settings.local.json
