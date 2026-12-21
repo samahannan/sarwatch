@@ -9,7 +9,7 @@ import {
 import { type WebSocket, WebSocketServer } from "ws";
 import { DEFAULT_PORT, DEFAULT_SEED, isOriginAllowed } from "./config.js";
 import { findStock, MARKET } from "./market-data.js";
-import { dayStats, priceAt } from "./simulation.js";
+import { dayStats, priceAt, tradingDayStart } from "./simulation.js";
 
 export { DEFAULT_PORT, resolvePort } from "./config.js";
 
@@ -38,6 +38,7 @@ export interface FeedServer {
 const MISSED_PONGS_ALLOWED = 2;
 const BURST_CHANCE = 0.08;
 const BURST_GAP_MS = 60;
+const MAX_PAYLOAD_BYTES = 64 * 1024;
 
 export async function createFeedServer(options: FeedServerOptions = {}): Promise<FeedServer> {
   const seed = options.seed ?? DEFAULT_SEED;
@@ -59,8 +60,23 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
     if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
   };
 
+  const sendSnapshot = (ws: WebSocket, symbol: string, ts: number) => {
+    const { price, open, high, low, prevClose } = dayStats(seed, symbol, ts);
+    send(ws, { type: "snapshot", symbol, price, ts, open, high, low, prevClose });
+  };
+
+  const lastDay = new Map<string, number>();
+
   function broadcastTick(symbol: string) {
     const ts = clock.now();
+    const day = tradingDayStart(ts);
+    const previousDay = lastDay.get(symbol);
+    lastDay.set(symbol, day);
+    if (previousDay !== undefined && previousDay !== day) {
+      // New Trading Day: Previous Close, open, high and low changed, so resend the snapshot.
+      for (const ws of subscribers.get(symbol) ?? []) sendSnapshot(ws, symbol, ts);
+      return;
+    }
     const msg: ServerMessage = { type: "tick", symbol, price: priceAt(seed, symbol, ts), ts };
     for (const ws of subscribers.get(symbol) ?? []) send(ws, msg);
   }
@@ -95,6 +111,7 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
       subscribers.delete(symbol);
       tickers.get(symbol)?.stop();
       tickers.delete(symbol);
+      lastDay.delete(symbol);
     }
   }
 
@@ -129,8 +146,8 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
     }
     if (msg.type === "unsubscribe") return unsubscribe(ws, msg.symbol);
     const ts = clock.now();
-    const { price, open, high, low, prevClose } = dayStats(seed, msg.symbol, ts);
-    send(ws, { type: "snapshot", symbol: msg.symbol, price, ts, open, high, low, prevClose });
+    sendSnapshot(ws, msg.symbol, ts);
+    if (!tickers.has(msg.symbol)) lastDay.set(msg.symbol, tradingDayStart(ts));
     subscribe(ws, msg.symbol);
   }
 
@@ -160,7 +177,7 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
     json(404, { error: "not found" });
   });
 
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_PAYLOAD_BYTES });
   http.on("upgrade", (req, socket, head) => {
     const origin = req.headers.origin;
     if (origin && !isOriginAllowed(origin, allowedOrigins)) {

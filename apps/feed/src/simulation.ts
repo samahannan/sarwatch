@@ -1,7 +1,9 @@
 import { findStock } from "./market-data.js";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
-const SAMPLE_INTERVAL_MS = 60_000;
+/** Matches the 1D Candle resolution (5 minutes). */
+const SAMPLE_INTERVAL_MS = 5 * 60_000;
+const MAX_CACHED_DAYS = 2000;
 /** Octave k varies on a 2^k second lattice; 2^22 s is about 48 days. */
 const OCTAVES = 23;
 /** Drift is measured from this instant so long-range history stays plausible. */
@@ -87,15 +89,41 @@ export interface DayStats {
   price: number;
 }
 
-/** Open (= Previous Close), high and low of the Trading Day so far, sampled each minute plus now. */
+/**
+ * Derived data: prices sampled every SAMPLE_INTERVAL_MS from the start of a Trading Day, per
+ * (seed, Symbol, Trading Day). Only ever extended; never changes what dayStats returns.
+ */
+const sampleCache = new Map<string, number[]>();
+
+function samplesFor(seed: string, symbol: string, start: number, tMs: number): number[] {
+  const key = `${seed}\u0000${symbol}\u0000${start}`;
+  let samples = sampleCache.get(key);
+  if (!samples) {
+    if (sampleCache.size >= MAX_CACHED_DAYS) {
+      const oldest = sampleCache.keys().next().value;
+      if (oldest !== undefined) sampleCache.delete(oldest);
+    }
+    samples = [];
+    sampleCache.set(key, samples);
+  }
+  // samples[i] is the price at start + (i + 1) * interval; only samples strictly before tMs count.
+  while (start + (samples.length + 1) * SAMPLE_INTERVAL_MS < tMs) {
+    samples.push(priceAt(seed, symbol, start + (samples.length + 1) * SAMPLE_INTERVAL_MS));
+  }
+  return samples;
+}
+
+/** Open (= Previous Close), high and low of the Trading Day so far, sampled every 5 minutes plus now. */
 export function dayStats(seed: string, symbol: string, tMs: number): DayStats {
   const start = tradingDayStart(tMs);
   const open = priceAt(seed, symbol, start);
   const price = priceAt(seed, symbol, tMs);
   let high = Math.max(open, price);
   let low = Math.min(open, price);
-  for (let t = start + SAMPLE_INTERVAL_MS; t < tMs; t += SAMPLE_INTERVAL_MS) {
-    const p = priceAt(seed, symbol, t);
+  const samples = samplesFor(seed, symbol, start, tMs);
+  const count = Math.max(0, Math.ceil((tMs - start) / SAMPLE_INTERVAL_MS) - 1);
+  for (let i = 0; i < count; i++) {
+    const p = samples[i] as number;
     if (p > high) high = p;
     if (p < low) low = p;
   }

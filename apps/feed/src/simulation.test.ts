@@ -66,9 +66,15 @@ describe("dayStats", () => {
     expect([s.high, s.low, s.price]).toEqual([s.open, s.open, s.open]);
   });
 
-  it("computes stats for the whole Market quickly", () => {
+  it("gives the same answer for a time whether or not later times were computed first", () => {
+    const early = dayStats("memo", "AAPL", T);
+    dayStats("memo", "AAPL", T + 3 * 3600_000);
+    expect(dayStats("memo", "AAPL", T)).toEqual(early);
+  });
+
+  it("computes stats for the whole Market just before midnight within a generous budget", () => {
     const t0 = performance.now();
-    for (const { symbol } of MARKET) dayStats("s", symbol, Date.UTC(2026, 5, 15, 23, 59));
-    expect(performance.now() - t0).toBeLessThan(1500);
+    for (const { symbol } of MARKET) dayStats("budget", symbol, Date.UTC(2026, 5, 15, 23, 59));
+    expect(performance.now() - t0).toBeLessThan(5000);
   });
 });

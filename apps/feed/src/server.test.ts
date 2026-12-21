@@ -183,6 +183,35 @@ describe("WebSocket", () => {
     expect(pings.filter((p) => p === '{"type":"ping"}').length).toBeGreaterThanOrEqual(2);
   });
 
+  it("keeps a client that answers pings connected past two ping intervals", async () => {
+    const { port } = await start({ pingIntervalMs: 40 });
+    const c = await Client.connect(port);
+    await new Promise((r) => setTimeout(r, 40 * 6));
+    expect(c.ws.readyState).toBe(WebSocket.OPEN);
+    expect(c.messages.filter((m) => m.type === "ping").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("pushes a fresh snapshot on the first Tick of a new Trading Day", async () => {
+    const lastSecond = Date.UTC(2026, 5, 15, 23, 59, 59);
+    let now = lastSecond;
+    const { port } = await start({ seed: "roll", clock: { now: () => now } });
+    const c = await Client.connect(port);
+    c.send({ type: "subscribe", symbol: "AAPL" });
+    await c.waitFor((m) => m.some((x) => x.type === "tick"));
+    now = Date.UTC(2026, 5, 16, 0, 0, 1);
+    await c.waitFor((m) => m.filter((x) => x.type === "snapshot").length >= 2);
+    const snapshots = c.messages.filter((m) => m.type === "snapshot");
+    const next = dayStats("roll", "AAPL", Date.UTC(2026, 5, 16, 0, 0, 1));
+    expect(snapshots[1]).toMatchObject({
+      prevClose: next.prevClose,
+      open: next.open,
+      ts: Date.UTC(2026, 5, 16, 0, 0, 1),
+    });
+    expect(snapshots[1]?.type === "snapshot" && snapshots[1].prevClose).not.toBe(
+      snapshots[0]?.type === "snapshot" && snapshots[0].prevClose,
+    );
+  });
+
   it("rejects upgrades from origins that are not allowed", async () => {
     const { port } = await start();
     await expect(Client.connect(port, { origin: "https://evil.example.com" })).rejects.toThrow();
