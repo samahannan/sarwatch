@@ -205,12 +205,12 @@ describe("MoversRow", () => {
     expect(screen.getByRole("link")).toHaveTextContent("AAPL");
   });
 
-  it("dims the figures while the feed is not live", async () => {
+  it("dims the whole tile, sparkline included, while the feed is not live", async () => {
     const { feed } = setup(["AAPL"], "reconnecting");
     feed.snapshot("AAPL", 101);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(250);
     });
-    expect(screen.getByTestId("mover-figures-AAPL")).toHaveClass("opacity-50");
+    expect(screen.getByRole("link")).toHaveClass("opacity-50");
   });
 });

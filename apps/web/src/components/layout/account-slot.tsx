@@ -24,7 +24,7 @@ export function AccountSlot() {
     <SignInButton mode="modal">
       <button
         type="button"
-        className="type-small inline-flex min-h-11 items-center rounded-full bg-blue px-4 text-white"
+        className="type-small inline-flex min-h-11 items-center rounded-full bg-blue px-4 text-on-blue"
       >
         Sign in
       </button>

@@ -140,7 +140,7 @@ function DeskList({ stocks, selectedSymbol, onSelect }: MarketListProps) {
     <div className="flex min-h-0 flex-1 flex-col">
       <div
         aria-hidden="true"
-        className="type-micro -mx-3 mt-2 flex items-center gap-3 overflow-hidden px-3 py-1 text-mute [scrollbar-gutter:stable]"
+        className="type-micro -mx-3 mt-2 flex items-center gap-3 overflow-hidden px-3 py-1 text-mute [scrollbar-gutter:stable] @max-[460px]:hidden"
       >
         <span className="min-w-0 flex-1">Stock</span>
         <span className="flex shrink-0 items-center gap-3">

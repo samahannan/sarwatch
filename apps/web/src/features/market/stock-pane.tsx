@@ -22,7 +22,7 @@ export function StockPane({
     <section
       aria-labelledby={stock ? TITLE_ID : undefined}
       aria-label={stock ? undefined : "Selected stock"}
-      className="min-h-0 min-w-0 max-w-210 flex-1 overflow-y-auto pb-6"
+      className="@container min-h-0 min-w-0 max-w-210 flex-[1_0_300px] overflow-y-auto pb-6"
     >
       {stock && (
         <>

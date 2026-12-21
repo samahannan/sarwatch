@@ -3,13 +3,15 @@ import type { Stock } from "@sarwatch/protocol";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { FeedProvider } from "@/features/feed";
 import { createQueryClient } from "@/lib/query-provider";
 import { MarketView } from "./market-view";
 
+let push: MockInstance<History["pushState"]>;
+let replace: MockInstance<History["replaceState"]>;
+
 const nav = vi.hoisted(() => ({
-  replace: vi.fn<(url: string) => void>(),
   params: new URLSearchParams(),
   listeners: new Set<() => void>(),
 }));
@@ -21,7 +23,6 @@ vi.mock("next/navigation", async () => {
     return () => nav.listeners.delete(l);
   };
   return {
-    useRouter: () => ({ replace: nav.replace }),
     usePathname: () => "/markets",
     // Reactive like the real hook, so URL changes re-render the component.
     useSearchParams: () => useSyncExternalStore(subscribe, () => nav.params),
@@ -123,8 +124,13 @@ beforeEach(() => {
   vi.stubGlobal("fetch", () => new Promise(() => {}));
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-01-05T12:00:00Z"));
-  nav.replace.mockReset();
-  nav.replace.mockImplementation((url) => navigate(url.split("?")[1] ?? ""));
+  // Next syncs the History API into `useSearchParams`; the mock does the same.
+  push = vi
+    .spyOn(window.history, "pushState")
+    .mockImplementation((_s, _t, url) => navigate(String(url).split("?")[1] ?? ""));
+  replace = vi
+    .spyOn(window.history, "replaceState")
+    .mockImplementation((_s, _t, url) => navigate(String(url).split("?")[1] ?? ""));
   nav.params = new URLSearchParams();
 });
 afterEach(() => {
@@ -249,7 +255,7 @@ describe("sort", () => {
       ),
     );
     expect(screen.getByRole("button", { name: "Sort: Top gainers" })).toBeInTheDocument();
-    expect(nav.replace).toHaveBeenCalledWith("/markets?sort=gainers", { scroll: false });
+    expect(replace).toHaveBeenCalledWith(null, "", "/markets?sort=gainers");
     await waitFor(() => expect(order()).toEqual(["TSLA", "MSFT", "AAPL", "NVDA"]));
   });
 
@@ -259,7 +265,7 @@ describe("sort", () => {
     setup();
     await u.click(screen.getByRole("button", { name: "Sort: Top losers" }));
     await u.click(await screen.findByRole("menuitemradio", { name: "Symbol" }));
-    expect(nav.replace).toHaveBeenCalledWith("/markets", { scroll: false });
+    expect(replace).toHaveBeenCalledWith(null, "", "/markets");
   });
 
   it("applies ?sort=gainers on load, with snapshot-less Stocks last", () => {

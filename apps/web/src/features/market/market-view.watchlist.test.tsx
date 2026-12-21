@@ -3,7 +3,7 @@ import type { Stock } from "@sarwatch/protocol";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { FeedProvider } from "@/features/feed";
 import { createQueryClient } from "@/lib/query-provider";
 import { stubChartSize } from "@/test/chart-env";
@@ -17,13 +17,15 @@ const clerk = vi.hoisted(() => ({
   openSignIn: vi.fn(),
 }));
 vi.mock("@clerk/nextjs", () => ({
-  useAuth: () => ({ isSignedIn: clerk.isSignedIn }),
+  useAuth: () => ({ isSignedIn: clerk.isSignedIn, userId: clerk.isSignedIn ? "user_1" : null }),
   useClerk: () => ({ openSignIn: clerk.openSignIn }),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
+let push: MockInstance<History["pushState"]>;
+let replace: MockInstance<History["replaceState"]>;
+
 const nav = vi.hoisted(() => ({
-  replace: vi.fn<(url: string) => void>(),
   params: new URLSearchParams(),
   listeners: new Set<() => void>(),
 }));
@@ -34,7 +36,6 @@ vi.mock("next/navigation", async () => {
     return () => nav.listeners.delete(l);
   };
   return {
-    useRouter: () => ({ replace: nav.replace }),
     usePathname: () => "/markets",
     useSearchParams: () => useSyncExternalStore(subscribe, () => nav.params),
   };
@@ -120,9 +121,18 @@ beforeEach(() => {
       return Promise.resolve(new Response(null, { status: 204 }));
     }),
   );
-  nav.replace.mockReset();
-  nav.replace.mockImplementation((url) => navigate(url.split("?")[1] ?? ""));
+  // Next syncs the History API into `useSearchParams`; the mock does the same.
+  push = vi
+    .spyOn(window.history, "pushState")
+    .mockImplementation((_s, _t, url) => navigate(String(url).split("?")[1] ?? ""));
+  replace = vi
+    .spyOn(window.history, "replaceState")
+    .mockImplementation((_s, _t, url) => navigate(String(url).split("?")[1] ?? ""));
   nav.params = new URLSearchParams("tab=watchlist");
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 function setup() {
@@ -162,15 +172,13 @@ describe("tabs", () => {
     const user = userEvent.setup();
     expect(screen.getByRole("tab", { name: "All" })).toHaveAttribute("aria-selected", "true");
     await user.click(screen.getByRole("tab", { name: /^Watchlist/ }));
-    expect(nav.replace).toHaveBeenLastCalledWith("/markets?sort=gainers&tab=watchlist", {
-      scroll: false,
-    });
+    expect(replace).toHaveBeenLastCalledWith(null, "", "/markets?sort=gainers&tab=watchlist");
     expect(screen.getByRole("tab", { name: /^Watchlist/ })).toHaveAttribute(
       "aria-selected",
       "true",
     );
     await user.click(screen.getByRole("tab", { name: "All" }));
-    expect(nav.replace).toHaveBeenLastCalledWith("/markets?sort=gainers", { scroll: false });
+    expect(replace).toHaveBeenLastCalledWith(null, "", "/markets?sort=gainers");
     navigate("tab=watchlist");
     expect(screen.getByRole("tab", { name: /^Watchlist/ })).toHaveAttribute(
       "aria-selected",
@@ -261,7 +269,7 @@ describe("states", () => {
     setup();
     expect(await screen.findByRole("heading", { name: "Nothing starred yet" })).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Browse all stocks" }));
-    expect(nav.replace).toHaveBeenLastCalledWith("/markets", { scroll: false });
+    expect(replace).toHaveBeenLastCalledWith(null, "", "/markets");
     expect(order()).toHaveLength(4);
   });
 

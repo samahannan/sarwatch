@@ -221,3 +221,8 @@
   );
   animation: skeleton-sweep 1.6s ease-in-out infinite;
 }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-sweep::after {
+    display: none;
+  }
+}

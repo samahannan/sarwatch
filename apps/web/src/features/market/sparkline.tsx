@@ -1,6 +1,6 @@
 "use client";
 
-import { useCandles } from "@/features/stock/use-candles";
+import { useCandles } from "@/features/stock";
 import { cn } from "@/lib/utils";
 import { downsample, toPolylinePoints } from "./sparkline-points";
 

@@ -35,9 +35,9 @@ interface MarketRowProps {
  * four-digit price with cents fits without widening (handoff 12).
  */
 export const DESK_COLUMNS = {
-  price: "w-[84px]",
-  change: "w-[76px]",
-  percent: "w-[72px]",
+  price: "w-[84px] @max-[460px]:w-auto",
+  change: "w-[76px] @max-[460px]:w-auto",
+  percent: "w-[72px] @max-[460px]:w-auto",
 } as const;
 
 export function MarketRow({
@@ -78,36 +78,49 @@ export function MarketRow({
   const dim = (!live || stale) && "opacity-50";
   const sign = isUp(change) ? "text-up" : "text-down";
   const figures = desk ? (
-    <span data-testid={`figures-${symbol}`} className={cn("flex shrink-0 items-center gap-3", dim)}>
+    <span
+      data-testid={`figures-${symbol}`}
+      className={cn(
+        "flex shrink-0 items-center gap-3 @max-[460px]:flex-col @max-[460px]:items-end @max-[460px]:gap-0",
+        dim,
+      )}
+    >
       {quote ? (
         <>
           <span className={cn("type-body text-right text-ink tabular-nums", DESK_COLUMNS.price)}>
             {formatPrice(quote.price)}
           </span>
-          <span
-            className={cn(
-              "type-caption whitespace-nowrap text-right tabular-nums",
-              DESK_COLUMNS.change,
-              sign,
-            )}
-          >
-            {formatChangeAmount(change)}
-          </span>
-          <span
-            className={cn(
-              "type-caption whitespace-nowrap text-right tabular-nums",
-              DESK_COLUMNS.percent,
-              sign,
-            )}
-          >
-            {formatSignedPercent(changePercent)}
+          <span className="flex items-center gap-3 @max-[460px]:gap-1">
+            <span
+              className={cn(
+                "type-caption whitespace-nowrap text-right tabular-nums",
+                DESK_COLUMNS.change,
+                sign,
+              )}
+            >
+              {formatChangeAmount(change)}
+            </span>
+            <span
+              className={cn(
+                "type-caption whitespace-nowrap text-right tabular-nums @max-[460px]:before:content-['('] @max-[460px]:after:content-[')']",
+                DESK_COLUMNS.percent,
+                sign,
+              )}
+            >
+              {formatSignedPercent(changePercent)}
+            </span>
           </span>
         </>
       ) : (
         <>
-          <span aria-hidden="true" className="my-0.5 h-4 w-[84px] rounded-lg bg-fill" />
-          <span aria-hidden="true" className="my-0.5 h-3 w-[76px] rounded-lg bg-fill" />
-          <span aria-hidden="true" className="my-0.5 h-3 w-[72px] rounded-lg bg-fill" />
+          <span
+            aria-hidden="true"
+            className="my-0.5 h-4 w-[84px] rounded-lg bg-fill @max-[460px]:w-16"
+          />
+          <span
+            aria-hidden="true"
+            className="my-0.5 h-3 w-[148px] rounded-lg bg-fill @max-[460px]:w-24"
+          />
         </>
       )}
     </span>

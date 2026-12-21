@@ -3,14 +3,16 @@ import type { Stock } from "@sarwatch/protocol";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { FeedProvider } from "@/features/feed";
 import { createQueryClient } from "@/lib/query-provider";
 import { stubChartSize } from "@/test/chart-env";
 import { MarketView } from "./market-view";
 
+let push: MockInstance<History["pushState"]>;
+let replace: MockInstance<History["replaceState"]>;
+
 const nav = vi.hoisted(() => ({
-  replace: vi.fn<(url: string) => void>(),
   params: new URLSearchParams(),
   listeners: new Set<() => void>(),
 }));
@@ -22,7 +24,6 @@ vi.mock("next/navigation", async () => {
     return () => nav.listeners.delete(l);
   };
   return {
-    useRouter: () => ({ replace: nav.replace }),
     usePathname: () => "/markets",
     // Reactive like the real hook, so URL changes re-render the component.
     useSearchParams: () => useSyncExternalStore(subscribe, () => nav.params),
@@ -120,8 +121,13 @@ const paneHeading = () =>
 beforeEach(() => {
   // Candles and sparklines fetch; these tests are about selection, so requests never settle.
   vi.stubGlobal("fetch", () => new Promise(() => {}));
-  nav.replace.mockReset();
-  nav.replace.mockImplementation((url) => navigate(url.split("?")[1] ?? ""));
+  // Next syncs the History API into `useSearchParams`; the mock does the same.
+  push = vi
+    .spyOn(window.history, "pushState")
+    .mockImplementation((_s, _t, url) => navigate(String(url).split("?")[1] ?? ""));
+  replace = vi
+    .spyOn(window.history, "replaceState")
+    .mockImplementation((_s, _t, url) => navigate(String(url).split("?")[1] ?? ""));
   nav.params = new URLSearchParams();
 });
 afterEach(() => {
@@ -157,7 +163,30 @@ describe("split view (from 720px)", () => {
     expect(rowButton(/Microsoft/)).toHaveAttribute("aria-pressed", "false");
     expect(paneHeading()).toHaveTextContent("Apple Inc.");
     expect(screen.getByRole("region", { name: "Apple Inc." })).toBeInTheDocument();
-    expect(nav.replace).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    expect(replace).toHaveBeenCalledWith(null, "", "/markets?symbol=AAPL");
+  });
+
+  it("keeps the pane on the same Stock while a live gainers sort reorders the list", async () => {
+    vi.useFakeTimers();
+    nav.params = new URLSearchParams("sort=gainers");
+    const feed = setup();
+    expect(paneHeading()).toHaveTextContent("Apple Inc.");
+    // The first Stock was written to the URL once, so the pane no longer follows row one.
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledWith(null, "", "/markets?sort=gainers&symbol=AAPL");
+
+    feed.snapshot("AAPL", 99, 100);
+    feed.snapshot("MSFT", 101, 100);
+    feed.snapshot("NVDA", 105, 100);
+    feed.snapshot("TSLA", 110, 100);
+    act(() => {
+      vi.advanceTimersByTime(3_500);
+    });
+    expect(within(rowList()).getAllByRole("listitem")[0]).toHaveTextContent("TSLA");
+    expect(paneHeading()).toHaveTextContent("Apple Inc.");
+    expect(replace).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 
   it("falls back to the first Stock in the current order for an invalid Symbol", () => {
@@ -179,7 +208,7 @@ describe("split view (from 720px)", () => {
     const user = userEvent.setup();
     setup();
     await user.click(rowButton(/Tesla/));
-    expect(nav.replace).toHaveBeenCalledWith("/markets?symbol=TSLA", { scroll: false });
+    expect(push).toHaveBeenCalledWith(null, "", "/markets?symbol=TSLA");
     expect(rowButton(/Tesla/)).toHaveAttribute("aria-pressed", "true");
     expect(rowButton(/Apple/)).toHaveAttribute("aria-pressed", "false");
     expect(paneHeading()).toHaveTextContent("Tesla, Inc.");
@@ -190,9 +219,7 @@ describe("split view (from 720px)", () => {
     const user = userEvent.setup();
     setup();
     await user.click(rowButton(/Tesla/));
-    expect(nav.replace).toHaveBeenCalledWith("/markets?sort=gainers&symbol=TSLA", {
-      scroll: false,
-    });
+    expect(push).toHaveBeenCalledWith(null, "", "/markets?sort=gainers&symbol=TSLA");
   });
 
   it("selects with the keyboard", async () => {
@@ -200,10 +227,10 @@ describe("split view (from 720px)", () => {
     setup();
     rowButton(/NVIDIA/).focus();
     await user.keyboard("{Enter}");
-    expect(nav.replace).toHaveBeenCalledWith("/markets?symbol=NVDA", { scroll: false });
+    expect(push).toHaveBeenCalledWith(null, "", "/markets?symbol=NVDA");
     rowButton(/Microsoft/).focus();
     await user.keyboard(" ");
-    expect(nav.replace).toHaveBeenLastCalledWith("/markets?symbol=MSFT", { scroll: false });
+    expect(push).toHaveBeenLastCalledWith(null, "", "/markets?symbol=MSFT");
   });
 
   it("does not steal focus when the selection changes", async () => {
@@ -212,6 +239,32 @@ describe("split view (from 720px)", () => {
     const tesla = rowButton(/Tesla/);
     await user.click(tesla);
     expect(tesla).toHaveFocus();
+  });
+
+  it("sizes the list pane as a container and the right pane to stay at least 300px", () => {
+    setup();
+    const left = rowList().closest(".\\@container");
+    expect(left).not.toBeNull();
+    expect(left).toHaveClass("desk:flex-[0_1_520px]", "desk:min-w-0");
+    expect(screen.getByRole("region", { name: "Apple Inc." })).toHaveClass(
+      "flex-[1_0_300px]",
+      "max-w-210",
+    );
+  });
+
+  it("collapses the figures and hides the column header in a narrow list pane", () => {
+    setup();
+    expect(screen.getByTestId("figures-AAPL")).toHaveClass("@max-[460px]:flex-col");
+    const header = screen.getByText("Change %").closest("div[aria-hidden]");
+    expect(header).toHaveClass("@max-[460px]:hidden");
+  });
+
+  it("wraps the list in a tabpanel labelled by the active tab", () => {
+    setup();
+    const panel = screen.getByRole("tabpanel");
+    expect(panel).toHaveAccessibleName("All");
+    expect(screen.getByRole("tab", { name: "All" })).toHaveAttribute("aria-controls", panel.id);
+    expect(panel).toContainElement(rowList());
   });
 
   it("restores the selection on back and forward", () => {
@@ -285,7 +338,7 @@ describe("split view (from 720px)", () => {
     expect(tiles).toHaveLength(3);
     expect(tiles[0]).toHaveAccessibleName(/^TSLA, /);
     await user.click(tiles[0] as HTMLElement);
-    expect(nav.replace).toHaveBeenCalledWith("/markets?symbol=TSLA", { scroll: false });
+    expect(push).toHaveBeenCalledWith(null, "", "/markets?symbol=TSLA");
     expect(rowButton(/Tesla/)).toHaveAttribute("aria-pressed", "true");
     expect(paneHeading()).toHaveTextContent("Tesla, Inc.");
   });

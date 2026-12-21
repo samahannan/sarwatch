@@ -8,6 +8,7 @@ import { Sparkline } from "./sparkline";
 
 const TILE =
   "flex w-32 shrink-0 snap-start flex-col items-start gap-1 rounded-xl bg-fill p-3 text-left";
+const DIM = "opacity-50";
 
 /** A Mover: a link to the Stock's detail, or a button when `onSelect` is given (split view). */
 export function MoverTile({ symbol, onSelect }: { symbol: string; onSelect?: () => void }) {
@@ -25,10 +26,7 @@ export function MoverTile({ symbol, onSelect }: { symbol: string; onSelect?: () 
     <>
       <span className="type-small font-medium text-ink">{symbol}</span>
       <Sparkline symbol={symbol} up={up} />
-      <span
-        data-testid={`mover-figures-${symbol}`}
-        className={cn("flex flex-col", !live && "opacity-50")}
-      >
+      <span data-testid={`mover-figures-${symbol}`} className="flex flex-col">
         <span className="type-caption text-mute tabular-nums">{price}</span>
         <span className={cn("type-caption tabular-nums", up ? "text-up" : "text-down")}>
           {up ? "▲" : "▼"} {pct}
@@ -38,11 +36,11 @@ export function MoverTile({ symbol, onSelect }: { symbol: string; onSelect?: () 
   );
 
   return onSelect ? (
-    <button type="button" aria-label={label} onClick={onSelect} className={TILE}>
+    <button type="button" aria-label={label} onClick={onSelect} className={cn(TILE, !live && DIM)}>
       {content}
     </button>
   ) : (
-    <Link href={`/markets/${symbol}`} aria-label={label} className={TILE}>
+    <Link href={`/markets/${symbol}`} aria-label={label} className={cn(TILE, !live && DIM)}>
       {content}
     </Link>
   );

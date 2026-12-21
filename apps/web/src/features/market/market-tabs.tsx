@@ -7,6 +7,10 @@ export type MarketTab = "all" | "watchlist";
 
 const TABS: MarketTab[] = ["all", "watchlist"];
 
+/** The tabpanel the tabs control, and each tab's id (for `aria-labelledby`). */
+export const TABPANEL_ID = "market-tabpanel";
+export const tabId = (tab: MarketTab) => `market-tab-${tab}`;
+
 interface MarketTabsProps {
   value: MarketTab;
   onChange: (tab: MarketTab) => void;
@@ -49,8 +53,10 @@ export function MarketTabs({ value, onChange, watchlistCount }: MarketTabsProps)
             ref={(el) => {
               refs.current[tab] = el;
             }}
+            id={tabId(tab)}
             type="button"
             role="tab"
+            aria-controls={TABPANEL_ID}
             aria-selected={active}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(tab)}
