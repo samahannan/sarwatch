@@ -95,8 +95,8 @@ Logo lockup: the S sits in a coral rounded tile (16/64 radius) as an app icon, s
 Supersedes the "fixed to the viewport, the pane scrolls on its own" rule of handoff 5.2 (ticket #40). A prototype branch compared four pane layouts (`proto/pane-layout`, commit `4815b40`, variant C): the verdict was C, a movers sidebar beside the detail, with one change, that the pane has no scrollbar of its own.
 
 - The **page scrolls**. The right pane is in normal flow with no overflow. The app bar is sticky.
-- The **left section** (title, search, tabs, sort, column header, rows) is `position: sticky` below the app bar at `calc(100dvh - var(--app-bar-h))`; its row list is the scroller (and the desktop virtualiser's scroll element). `--app-bar-h` is 56px on a phone and 64px from 720px.
-- The pane is the detail on the left and a 176px sidebar on the right: **Top movers today** as five full-width rows (Symbol over price, Change % pill; coral, sky, fill in turn), then **Indices** stacked. No horizontal scrolling. Under 560px of pane width (about 800px windows) the sidebar drops below the detail as two columns, movers and indices.
+- The **left section** (title, search, tabs, sort, column header, rows) is `position: sticky` below the app bar at `calc(100dvh - var(--app-bar-h) - var(--footer-h))` (`--footer-h` is the 64px footer plus 8px page padding, so the section ends short of the page end and stays pinned through the last scroll); its row list is the scroller (and the desktop virtualiser's scroll element). `--app-bar-h` is 56px on a phone and 64px from 720px.
+- The pane is the detail on the left and a 176px sidebar on the right: **Top movers today** as five full-width rows (Symbol over price, Change % pill; coral, sky, fill in turn), then **Indices** stacked. No horizontal scrolling. The sidebar sits beside the detail from about 1192px windows (560px of pane width); below that it drops under the detail, as columns that stack to one when narrow.
 - The Watchlist tab hides the sidebar; the detail takes the whole pane.
 - Phone unchanged: horizontal mover tiles.
 
