@@ -158,3 +158,8 @@ Asked: dark theme (answer: derive a dark palette in the same warm family, keep t
 
 Martistel look shipped (#29–#31). Review: no behavioural change found; fixed 44px touch targets on the nav link and chart-type toggle, Soon tag case inside Sora headings, one-column Coming later on phone with an accent H2, mascot shadow, badge stroke, ring-token test, Figtree price-column measurement. Deviations recorded in `docs/design/martistel/DEVIATIONS.md`. Verifier PASS: 333 unit tests, forced build, 107 E2E incl. 3 authed, no Geist references left.
 
+> Some thoughts while testing manually: [marketing: Mobile app item + icons, smooth anchor scroll, slower ticker; app: logo → marketing, header separation, light by default]
+> Let's use the following assets instead of the numbers/icons in the What isn't here yet section also lets add short text like in the image
+
+QA round 1 (#36) and illustrated Soon items (#37) on `feat/qa-round-1`. Review caught that global smooth scrolling animated Next route transitions (detail page landed 56px down on phones); scoped to the marketing page with Next's `data-scroll-behavior` guard. Soon items use the maintainer's four illustrations (tokenised inline SVG) plus an in-house Mobile app one; copy review applied two accuracy fixes. Verifier PASS: 334 unit tests, 111 E2E incl. 3 authed.
+
