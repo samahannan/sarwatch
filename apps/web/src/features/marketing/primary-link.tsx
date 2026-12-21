@@ -8,7 +8,7 @@ export function PrimaryLink({ children, className }: { children: ReactNode; clas
     <Link
       href="/markets"
       className={cn(
-        "type-small inline-flex items-center justify-center bg-blue px-6 text-on-blue",
+        "inline-flex min-h-11 items-center justify-center rounded-md bg-blue px-6 text-[14px] leading-5 font-semibold text-on-blue",
         className,
       )}
     >

@@ -11,14 +11,14 @@ type EmptyStateProps = {
   title: string;
   body: string;
   action: EmptyStateAction;
-  /** `primary` is the blue pill; only the page's primary action (Sign in) should use it. */
+  /** `primary` is the blue (yellow) button; only the page's primary action (Sign in) should use it. */
   variant?: "default" | "primary";
   /** Heading level of the title. Defaults to h1: these pages have no other main heading. */
   titleAs?: "h1" | "h2";
   className?: string;
 };
 
-const pillBase = "type-small inline-flex min-h-11 items-center justify-center rounded-full px-6";
+const pillBase = "type-small inline-flex min-h-11 items-center justify-center rounded-md px-6";
 const pills = {
   default: `${pillBase} bg-fill text-ink`,
   primary: `${pillBase} bg-blue text-on-blue`,

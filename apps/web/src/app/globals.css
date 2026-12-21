@@ -9,34 +9,46 @@
   --breakpoint-desk: 720px;
 }
 
-/* Handoff section 3.1 colour tokens. */
+/* Martistel look (docs/design/martistel/MARTISTEL-HANDOFF.md): warm neutrals, orange accent, yellow primary. */
 :root {
-  --bg: #ffffff;
-  --ink: #0a0a0a;
-  --mute: #6b6b6b;
-  --faint: #9a9a9a;
-  --line: #8a8a8a;
-  --fill: #f3f3f3;
-  --blue: #1554f0;
-  --on-blue: #ffffff;
-  --star: #1554f0;
+  --bg: #f9f9f9;
+  --ink: #5a4847;
+  --mute: #7a6665;
+  --faint: #a8999a;
+  --line: #7a6665;
+  --fill: #fff4e2;
+  --blue: #f3df9a;
+  --on-blue: #3a2c2b;
+  --star: #ff794a;
+  --accent: #e9571f;
   --up: #0a7d45;
   --down: #cf222e;
-  --radius: 0.75rem;
+  --sky: #55bfe7;
+  --coral: #ff794a;
+  --sun: #f3df9a;
+  --on-panel: #3a2c2b;
+  --separator: #e6e4e5;
+  --radius: 6px;
 }
 
 .dark {
-  --bg: #0b0b0c;
-  --ink: #f4f4f4;
-  --mute: #9c9c9c;
-  --faint: #5e5e5e;
-  --line: #6f6f6f;
-  --fill: #1b1b1d;
-  --blue: #1554f0;
-  --on-blue: #ffffff;
-  --star: #5b8cff;
+  --bg: #1e1714;
+  --ink: #f3ebe3;
+  --mute: #b8a9a1;
+  --faint: #7e7069;
+  --line: #8e7f77;
+  --fill: #2b221e;
+  --blue: #f3df9a;
+  --on-blue: #3a2c2b;
+  --star: #ff8a5e;
+  --accent: #ff9a70;
   --up: #3ccb7f;
   --down: #ff6b6b;
+  --sky: #55bfe7;
+  --coral: #ff794a;
+  --sun: #f3df9a;
+  --on-panel: #3a2c2b;
+  --separator: #3a2f2a;
 }
 
 /* shadcn semantic variables, mapped onto the tokens above. */
@@ -54,18 +66,18 @@
   --secondary-foreground: var(--ink);
   --muted: var(--fill);
   --muted-foreground: var(--mute);
-  --accent: var(--fill);
   --accent-foreground: var(--ink);
   --destructive: var(--down);
-  --border: var(--line);
-  --input: var(--line);
+  --border: var(--separator);
+  --input: var(--separator);
   --ring: var(--star);
 }
 
 @theme inline {
   --font-sans:
-    var(--font-geist-sans), Geist, Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-heading: var(--font-sans);
+    var(--font-figtree), Figtree, Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-sora), Sora, Figtree, sans-serif;
+  --font-heading: var(--font-display);
 
   --color-bg: var(--bg);
   --color-ink: var(--ink);
@@ -76,15 +88,20 @@
   --color-blue: var(--blue);
   --color-on-blue: var(--on-blue);
   --color-star: var(--star);
+  --color-accent: var(--accent);
   --color-up: var(--up);
   --color-down: var(--down);
+  --color-sky: var(--sky);
+  --color-coral: var(--coral);
+  --color-sun: var(--sun);
+  --color-on-panel: var(--on-panel);
+  --color-separator: var(--separator);
 
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -98,13 +115,14 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  /* One 6px radius for buttons, inputs, tiles, cards and menus; 4px for chips; pills use rounded-full. */
+  --radius-sm: 4px;
+  --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-3xl: var(--radius);
+  --radius-4xl: var(--radius);
 }
 
 @layer base {
@@ -112,7 +130,7 @@
     @apply border-border;
   }
   html {
-    @apply font-sans;
+    font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
@@ -120,69 +138,117 @@
     @apply bg-background text-foreground type-body;
   }
   :focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 2px solid var(--star);
     outline-offset: 2px;
   }
 }
 
-/* Handoff section 3.2 type styles. Usage: className="type-caption". */
+/* Coloured panels (sky, coral, sun): the star ring would vanish, so the ring turns dark there. */
+.focus-on-panel:focus-visible,
+.focus-on-panel :focus-visible {
+  outline-color: var(--on-panel);
+}
+
+/* Type styles (Martistel handoff "Type"). Usage: className="type-caption". Lowercase only on Sora display utilities. */
+@utility font-display {
+  font-family: var(--font-display);
+}
 @utility type-body {
   font-size: 15px;
   line-height: 20px;
-  font-weight: 400;
+  font-weight: 500;
 }
 @utility type-small {
   font-size: 14px;
   line-height: 20px;
-  font-weight: 500;
+  font-weight: 600;
 }
 @utility type-caption {
   font-size: 13px;
   line-height: 16px;
-  font-weight: 400;
+  font-weight: 500;
 }
 @utility type-micro {
   font-size: 12px;
   line-height: 16px;
-  font-weight: 400;
+  font-weight: 500;
 }
 @utility type-tag {
   font-size: 11px;
   line-height: 16px;
-  font-weight: 500;
+  font-weight: 600;
 }
 @utility type-page-title {
+  font-family: var(--font-display);
   font-size: 28px;
   line-height: 32px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-transform: lowercase;
+  color: var(--accent);
 }
 @utility type-section-title {
-  font-size: 15px;
+  font-family: var(--font-display);
+  font-size: 14px;
   line-height: 20px;
-  font-weight: 600;
+  font-weight: 700;
+  text-transform: lowercase;
+  color: var(--ink);
 }
 @utility type-empty-title {
   font-size: 17px;
   line-height: 24px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
-/* Handoff section 3.2 marketing styles: H1 52/34, H2 40/28, lead 17/26. */
-@utility type-marketing-h1 {
+/* Marketing styles: H1 52/34, H2 40/28, lead 17/26. */
+@utility type-display-h1 {
+  font-family: var(--font-display);
   font-size: 34px;
   line-height: 1.08;
-  font-weight: 600;
+  font-weight: 800;
   letter-spacing: -0.035em;
+  color: var(--accent);
+  @variant desk {
+    font-size: 52px;
+  }
+}
+@utility type-display-h2 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-transform: lowercase;
+  @variant desk {
+    font-size: 40px;
+  }
+}
+@utility type-lead {
+  font-size: 17px;
+  line-height: 26px;
+  font-weight: 500;
+  color: var(--mute);
+}
+/* Old marketing names, kept until the marketing page moves to type-display-* (ticket #31). */
+@utility type-marketing-h1 {
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: var(--accent);
   @variant desk {
     font-size: 52px;
   }
 }
 @utility type-marketing-h2 {
+  font-family: var(--font-display);
   font-size: 28px;
   line-height: 1.1;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.03em;
+  text-transform: lowercase;
   @variant desk {
     font-size: 40px;
   }
@@ -190,7 +256,13 @@
 @utility type-marketing-lead {
   font-size: 17px;
   line-height: 26px;
-  font-weight: 400;
+  font-weight: 500;
+}
+
+@utility type-price {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
 /* Handoff section 9: logo dot scales in once on load. */
@@ -233,6 +305,7 @@
 .skeleton-sweep {
   position: relative;
   overflow: hidden;
+  border-radius: var(--radius);
 }
 .skeleton-sweep::after {
   content: "";

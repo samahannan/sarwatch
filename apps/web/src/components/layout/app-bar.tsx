@@ -5,7 +5,7 @@ import { AccountSlot } from "./account-slot";
 import { PrimaryNavLink } from "./primary-nav-link";
 import { ThemeToggle } from "./theme-toggle";
 
-const navItem = "type-small inline-flex min-h-11 items-center gap-2 rounded-lg px-3";
+const navItem = "type-small inline-flex h-8 items-center gap-2 rounded-md px-2";
 
 export function AppBar() {
   return (
@@ -18,7 +18,10 @@ export function AppBar() {
         <Logo className="h-7 w-auto" />
       </Link>
       <nav aria-label="Primary" className="ml-4 hidden items-center gap-1 desk:flex">
-        <PrimaryNavLink href="/markets" className={`${navItem} hover:bg-fill`}>
+        <PrimaryNavLink
+          href="/markets"
+          className={`${navItem} text-mute hover:bg-fill aria-[current=page]:bg-sun aria-[current=page]:text-on-panel`}
+        >
           Markets
         </PrimaryNavLink>
         <span className={`${navItem} text-mute`}>

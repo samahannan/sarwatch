@@ -45,6 +45,10 @@ Database scripts, run from the repo root:
 - `pnpm db:generate` writes a migration into `apps/web/drizzle/` after you change `src/db/schema.ts`.
 - `pnpm db:migrate` applies the migrations to `DATABASE_URL`.
 
+## Look and feel
+
+The Martistel tokens (`bg`, `ink`, `mute`, `faint`, `line`, `fill`, `blue`, `on-blue`, `star`, `accent`, `up`, `down`, `sky`, `coral`, `sun`, `on-panel`, `separator`) live in `src/app/globals.css` for light (`:root`) and dark (`.dark`) and are mapped into Tailwind and shadcn's semantic variables; components use token classes, never hex values. Fonts are Sora (display, `font-display`) and Figtree (body), loaded in `src/app/layout.tsx` with `next/font/google`. Design source: [`docs/design/martistel/MARTISTEL-HANDOFF.md`](../../docs/design/martistel/MARTISTEL-HANDOFF.md), which supersedes decision 2 of the original handoff.
+
 ## Accessibility
 
 Handoff sections 9 and 10 are enforced by automated checks, all run by `pnpm check` or `pnpm e2e`:
@@ -54,6 +58,6 @@ Handoff sections 9 and 10 are enforced by automated checks, all run by `pnpm che
 - `e2e/public/keyboard.spec.ts`: Tab order with a visible focus ring, sort menu keys, tablist and radiogroup arrows, focus retained by virtualised rows, Escape closing the sign-in modal.
 - `e2e/public/roles.spec.ts`: roles, names, landmarks and one `h1` per page in the real DOM, plus the chart's error `alert` and loading `status`.
 - `e2e/public/motion.spec.ts`: with `prefers-reduced-motion: reduce`, no animation or transition runs on `/markets` or `/` (the mascot, its chips and the ticker strip are at rest and fully visible), and the logo dot and skeleton sweep are static.
-- `src/app/tokens.test.ts`: `ink` and `mute`, and the direction colours `up` and `down`, reach 4.5:1 on `bg` and `fill` in both themes, and `on-blue` on `blue` too. `faint` is exempt because it is only for disabled and "coming soon" content.
+- `src/app/tokens.test.ts`: `ink`, `mute`, `up` and `down` reach 4.5:1 on `bg` and `fill` in both themes, `on-blue` on `blue` and `on-panel` on `sky`, `coral` and `sun` too, `accent` reaches 3:1 (large display text only), and the dark `star` focus ring reaches 3:1 on `bg` and `fill`. `faint` is exempt because it is only for disabled and "coming soon" content.
 
 Accepted exception: figures dim to 50% opacity while the feed is offline or stale (handoff 5.4). That is a temporary state and is not held to the contrast minimum; axe flags those figures, so the reconnecting-state audit excludes only the dimmed figures and the Movers, never the rule.

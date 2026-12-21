@@ -4,7 +4,7 @@ import { Logo } from "@/components/logo";
 import { copy } from "./copy";
 import { PrimaryLink } from "./primary-link";
 
-const anchor = "type-small inline-flex min-h-11 items-center rounded-lg px-3 hover:bg-fill";
+const anchor = "type-small inline-flex min-h-11 items-center rounded-md px-3 hover:bg-fill";
 
 /** Marketing header (handoff 7): 56px on phone, 72px from 720px. */
 export function MarketingHeader() {
@@ -27,10 +27,8 @@ export function MarketingHeader() {
       </nav>
       <div className="ml-auto flex items-center gap-1">
         <ThemeToggle />
-        <PrimaryLink className="min-h-11 rounded-full desk:hidden">
-          {copy.header.openAppShort}
-        </PrimaryLink>
-        <PrimaryLink className="hidden min-h-11 rounded-full desk:inline-flex">
+        <PrimaryLink className="min-h-11 desk:hidden">{copy.header.openAppShort}</PrimaryLink>
+        <PrimaryLink className="hidden min-h-11 desk:inline-flex">
           {copy.header.openApp}
         </PrimaryLink>
       </div>

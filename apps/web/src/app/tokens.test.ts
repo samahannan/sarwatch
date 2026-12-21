@@ -37,38 +37,34 @@ describe("colour contrast (handoff 3.1)", () => {
     expect(contrast("#777777", "#ffffff")).toBeCloseTo(4.48, 1);
   });
 
-  for (const [theme, values] of Object.entries(themes)) {
-    for (const text of ["ink", "mute"]) {
-      for (const surface of ["bg", "fill"]) {
-        it(`${theme}: ${text} on ${surface} is at least 4.5:1`, () => {
-          const fg = values[text];
-          const bg = values[surface];
-          if (!fg || !bg) throw new Error(`missing token ${text} or ${surface} in ${theme}`);
-          expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
-        });
-      }
-    }
+  // Text pairs: [foreground, background, minimum ratio]. `up`/`down` carry the Change figures,
+  // `on-blue` labels the primary button, `on-panel` the coloured marketing panels, `accent` the
+  // display headings and the logo. `star` is the focus ring, a non-text indicator (3:1).
+  const pairs: [string, string, number][] = [];
+  for (const text of ["ink", "mute", "up", "down"]) {
+    for (const surface of ["bg", "fill"]) pairs.push([text, surface, 4.5]);
   }
+  // `accent` is only used at display sizes (28px bold and up, WCAG "large text": 3:1).
+  for (const surface of ["bg", "fill"]) pairs.push(["accent", surface, 3]);
+  pairs.push(["on-blue", "blue", 4.5]);
+  for (const panel of ["sky", "coral", "sun"]) pairs.push(["on-panel", panel, 4.5]);
+  // Focus ring on the coloured panels switches to `on-panel` (`.focus-on-panel`), tested above.
+  const ringPairs: [string, string, number][] = [
+    ["star", "bg", 3],
+    ["star", "fill", 3],
+  ];
 
-  // Direction colours carry the Change figures, so they must read on both surfaces; `on-blue` is
-  // the label on the blue primary action.
   for (const [theme, values] of Object.entries(themes)) {
-    for (const text of ["up", "down"]) {
-      for (const surface of ["bg", "fill"]) {
-        it(`${theme}: ${text} on ${surface} is at least 4.5:1`, () => {
-          const fg = values[text];
-          const bg = values[surface];
-          if (!fg || !bg) throw new Error(`missing token ${text} or ${surface} in ${theme}`);
-          expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
-        });
-      }
+    // The light `star` is the design value (#FF794A, 2.5:1 on bg): reported in the handoff review, not changed here.
+    const themePairs = theme === "dark" ? [...pairs, ...ringPairs] : pairs;
+    for (const [text, surface, min] of themePairs) {
+      it(`${theme}: ${text} on ${surface} is at least ${min}:1`, () => {
+        const fg = values[text];
+        const bg = values[surface];
+        if (!fg || !bg) throw new Error(`missing token ${text} or ${surface} in ${theme}`);
+        expect(contrast(fg, bg)).toBeGreaterThanOrEqual(min);
+      });
     }
-    it(`${theme}: on-blue on blue is at least 4.5:1`, () => {
-      const fg = values["on-blue"];
-      const bg = values.blue;
-      if (!fg || !bg) throw new Error(`missing token on-blue or blue in ${theme}`);
-      expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
-    });
   }
 
   // `faint` is exempt: it is reserved for disabled text and "coming soon" values, which WCAG
