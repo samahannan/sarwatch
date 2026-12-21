@@ -158,6 +158,12 @@ Asked: dark theme (answer: derive a dark palette in the same warm family, keep t
 
 Martistel look shipped (#29–#31). Review: no behavioural change found; fixed 44px touch targets on the nav link and chart-type toggle, Soon tag case inside Sora headings, one-column Coming later on phone with an accent H2, mascot shadow, badge stroke, ring-token test, Figtree price-column measurement. Deviations recorded in `docs/design/martistel/DEVIATIONS.md`. Verifier PASS: 333 unit tests, forced build, 107 E2E incl. 3 authed, no Geist references left.
 
+> Let's throw that change away, keep the design we currently have on main but let's come up with a better light yellow than this one, it doesnt work in the marketing app or the app itself, it doesnt contrast well with the things around it
+> I didn't mean the bg but the #dfd1b9 fill
+> let's go with B
+
+Ledger PR #34 closed unmerged; Martistel stays. Prototype on branch `proto/yellow` (3224a5f): five candidates for the cream `fill`, with text-contrast measurements. Verdict: B Sand `#F7EBD6`; light `up` darkened to `#097640` to keep 4.5:1 on it. Applied to the tokens on `main` via PR; the Price list card on the yellow band is unchanged for now.
+
 > Some thoughts while testing manually: [marketing: Mobile app item + icons, smooth anchor scroll, slower ticker; app: logo → marketing, header separation, light by default]
 > Let's use the following assets instead of the numbers/icons in the What isn't here yet section also lets add short text like in the image
 

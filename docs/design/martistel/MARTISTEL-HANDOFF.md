@@ -29,12 +29,12 @@ Same token names as before, new values. Light is the design; dark is derived her
 | `mute` | `#7A6665` | `#B8A9A1` | Secondary text, captions, axis labels |
 | `faint` | `#A8999A` | `#7E7069` | Disabled and "Soon" values only (not 4.5:1) |
 | `line` | `#7A6665` | `#8E7F77` | Unstarred star outline, chart reference and hover lines |
-| `fill` | `#FFF4E2` | `#2B221E` | The one surface tint: search field, pills, monogram discs, selected row, skeletons, tiles |
+| `fill` | `#F7EBD6` | `#2B221E` | The one surface tint: search field, pills, monogram discs, selected row, skeletons, tiles. Deepened from the board's `#FFF4E2` (2026-12-21) so it separates from the paper background; light `up` moved to `#097640` to keep 4.5:1 on it. |
 | `blue` | `#F3DF9A` | `#F3DF9A` | Primary button background. Named `blue` for continuity; it is yellow. |
 | `on-blue` | `#3A2C2B` | `#3A2C2B` | Text on the primary button |
 | `star` | `#FF794A` | `#FF8A5E` | Starred star, logo dot, active markers |
 | `accent` | `#E9571F` | `#FF9A70` | Display headings (page title, marketing H1, feature titles) |
-| `up` | `#0A7D45` | `#3CCB7F` | Positive change, rising chart |
+| `up` | `#097640` | `#3CCB7F` | Positive change, rising chart |
 | `down` | `#CF222E` | `#FF6B6B` | Negative change, falling chart |
 | `sky` | `#55BFE7` | `#55BFE7` | Marketing hero panel, "charts" card, closing band, one mover tile colour |
 | `coral` | `#FF794A` | `#FF794A` | Marketing "watchlist" card, mascot body, one mover tile colour |
