@@ -86,3 +86,16 @@ test("press-and-drag on the chart shows the tooltip on touch", async ({
   await expect(page.getByText(/^O \d.* · H \d.* · L \d.* · C \d/)).toBeVisible();
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 });
+
+test("clicking the chart does not draw a focus outline", async ({ page }) => {
+  await page.goto("/markets/AAPL");
+  const chart = page.getByRole("img", { name: /share price/ });
+  await expect(chart).toBeVisible({ timeout: 20_000 });
+  const box = await chart.boundingBox();
+  if (!box) throw new Error("chart has no box");
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const outline = await page.evaluate(
+    () => getComputedStyle(document.activeElement as Element).outlineStyle,
+  );
+  expect(outline).toBe("none");
+});
