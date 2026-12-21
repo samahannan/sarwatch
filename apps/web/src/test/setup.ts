@@ -17,6 +17,9 @@ Object.defineProperty(window, "matchMedia", {
   }),
 });
 
+// jsdom does not implement scrolling; the window virtualizer calls it.
+window.scrollTo = () => {};
+
 afterEach(() => {
   cleanup();
   window.localStorage.clear();

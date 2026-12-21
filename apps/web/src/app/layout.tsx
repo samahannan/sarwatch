@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { GeistSans } from "geist/font/sans";
 import { ThemeProvider } from "next-themes";
+import { FeedProvider } from "@/features/feed";
 import { AppBar } from "@/components/layout/app-bar";
 
 export const metadata: Metadata = {
@@ -14,8 +15,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" suppressHydrationWarning className={GeistSans.variable}>
       <body className="flex min-h-dvh flex-col">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
-          <AppBar />
-          <main className="flex-1">{children}</main>
+          <FeedProvider>
+            <AppBar />
+            <main className="flex-1">{children}</main>
+          </FeedProvider>
           <footer className="type-caption px-5 py-6 text-mute desk:px-8">
             Market data is for information only, not investment advice.
           </footer>
