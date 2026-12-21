@@ -68,14 +68,15 @@ const candlesFor = (url: URL, first = 200, last = 195) =>
 
 function setup(embed = false) {
   const feed = createFakeFeed();
+  const queryClient = createQueryClient({ retry: false });
   render(
-    <QueryClientProvider client={createQueryClient({ retry: false })}>
+    <QueryClientProvider client={queryClient}>
       <FeedProvider createClient={() => feed.client}>
         <StockDetail symbol="AAPL" name="Apple Inc." embed={embed} />
       </FeedProvider>
     </QueryClientProvider>,
   );
-  return feed;
+  return Object.assign(feed, { queryClient });
 }
 
 beforeEach(() => {
@@ -197,6 +198,26 @@ describe("StockDetail", () => {
     await user.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
     expect(chart()).toHaveAccessibleName(/past month/);
+  });
+
+  it("keeps a working chart when a background refetch fails", async () => {
+    const feed = setup();
+    feed.snapshot("AAPL", 194.21, 195);
+    await screen.findByRole("img");
+    const chartBox = chart().parentElement?.parentElement;
+
+    // The 1D interval refetch hits a feed outage: the data already shown must stay untouched.
+    handler = () => new Response("nope", { status: 500 });
+    await act(() => feed.queryClient.refetchQueries({ queryKey: ["candles", "AAPL", "1D"] }));
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+    expect(chart()).toHaveAccessibleName(/today/);
+    expect(chartBox).not.toHaveClass("opacity-[0.08]");
+
+    // A load that leaves the selected Period with nothing still reports the failure.
+    await userEvent.setup().click(screen.getByRole("tab", { name: "1M" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load the 1M chart");
   });
 
   it("fills the Today block from the live store", () => {

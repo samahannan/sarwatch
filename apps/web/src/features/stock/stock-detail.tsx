@@ -6,13 +6,13 @@ import { useState } from "react";
 import { useLivePrice } from "@/features/feed";
 import { formatChange, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import type { ChartType } from "./candle-series";
 import { ChartTypeToggle } from "./chart-type-toggle";
 import { Fundamentals } from "./fundamentals";
 import { PeriodTabs } from "./period-tabs";
 import { PriceChart } from "./price-chart";
 import { TodayStats } from "./today-stats";
 import { TradeActions } from "./trade-actions";
-import type { ChartType } from "./candle-series";
 import { type CandlesData, useCandles } from "./use-candles";
 import { chartLabel, PERIOD_LABELS, useChartSeries } from "./use-chart-series";
 
@@ -46,7 +46,10 @@ export function StockDetail({ symbol, name, embed = false }: StockDetailProps) {
   } = useChartSeries(shown?.candles, shownPeriod, quote);
 
   const loading = candles.isFetching && (candles.isPlaceholderData || !candles.isSuccess);
-  const failed = candles.isError && !candles.isFetching;
+  // Only a load that left the selected Period with no Candles is a failure the user must see. A
+  // failed background refetch (1D and 1W poll on an interval) keeps the data it already had, so the
+  // chart stays as it is and the next interval or a Period switch retries quietly.
+  const failed = candles.isError && !candles.isFetching && shown?.period !== period;
   const sign = change?.sign ?? "up";
 
   return (
