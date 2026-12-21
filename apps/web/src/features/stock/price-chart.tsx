@@ -15,8 +15,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { Direction } from "@/features/feed";
 import { type ChartConfig, ChartContainer } from "@/components/ui/chart";
+import type { Direction } from "@/features/feed";
 import { formatAmount, formatPrice } from "@/lib/format";
 import { useIsDesktop } from "@/lib/use-is-desktop";
 import { cn } from "@/lib/utils";

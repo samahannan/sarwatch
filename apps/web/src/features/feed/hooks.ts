@@ -58,5 +58,8 @@ export const STALE_AFTER_MS = 30_000;
 export function useIsStale(lastUpdateAt: number | undefined): boolean {
   const { store } = useFeedContext();
   useEffect(() => store.getState().retainClock(), [store]);
-  return useStore(store, (s) => lastUpdateAt !== undefined && s.now - lastUpdateAt > STALE_AFTER_MS);
+  return useStore(
+    store,
+    (s) => lastUpdateAt !== undefined && s.now - lastUpdateAt > STALE_AFTER_MS,
+  );
 }

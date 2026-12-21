@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import {
+  type CandlesQuery,
   CandlesQuerySchema,
   PERIOD_CONFIG,
   PERIODS,
@@ -7,6 +8,7 @@ import {
   parseClientMessage,
   parseServerMessage,
   periodRange,
+  type Resolution,
   StocksResponseSchema,
   SymbolSchema,
 } from "./index";
@@ -96,6 +98,10 @@ describe("periodRange", () => {
 });
 
 describe("CandlesQuerySchema", () => {
+  it("types the parsed resolution as the Resolution union, with no cast", () => {
+    expectTypeOf<CandlesQuery["resolution"]>().toEqualTypeOf<Resolution>();
+  });
+
   const base = { symbol: "AAPL", from: "0", to: "1000" };
   it("accepts minutes and Finnhub letter codes", () => {
     expect(CandlesQuerySchema.parse({ ...base, resolution: "60" }).resolution).toBe(60);

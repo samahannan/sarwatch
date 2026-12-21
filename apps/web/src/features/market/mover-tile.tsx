@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { ChangeFigure } from "@/components/change-figure";
-import { getChange, getChangePercent, getDirection, useIsLive, useLivePrice } from "@/features/feed";
+import {
+  getChange,
+  getChangePercent,
+  getDirection,
+  useIsLive,
+  useLivePrice,
+} from "@/features/feed";
 import { formatPercent, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Sparkline } from "./sparkline";

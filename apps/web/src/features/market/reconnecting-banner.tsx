@@ -17,7 +17,9 @@ export function ReconnectingBanner() {
   return (
     <div
       className={
-        reconnecting ? "type-small mt-4 flex items-center gap-3 rounded-lg bg-fill px-4 py-3" : undefined
+        reconnecting
+          ? "type-small mt-4 flex items-center gap-3 rounded-lg bg-fill px-4 py-3"
+          : undefined
       }
     >
       <div role="status" aria-label="Connection status" className="min-w-0 flex-1">

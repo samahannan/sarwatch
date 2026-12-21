@@ -1,7 +1,7 @@
-import type { ComponentProps } from "react";
 import type { FeedClient, FeedListener } from "@sarwatch/feed-client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, within } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeedProvider } from "@/features/feed";
 import { createQueryClient } from "@/lib/query-provider";

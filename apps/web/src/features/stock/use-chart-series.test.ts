@@ -117,9 +117,7 @@ describe("chartLabel", () => {
   });
   it("says unchanged for a flat Change", () => {
     const change = { change: 0, changePercent: 0, sign: "flat" as const };
-    expect(chartLabel("Apple Inc.", "1D", change)).toBe(
-      "Apple Inc. share price, today: unchanged",
-    );
+    expect(chartLabel("Apple Inc.", "1D", change)).toBe("Apple Inc. share price, today: unchanged");
   });
   it("appends the chart kind in candle mode", () => {
     const change = { change: -1.44, changePercent: -0.742, sign: "down" as const };

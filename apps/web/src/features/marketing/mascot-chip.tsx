@@ -1,7 +1,7 @@
 "use client";
 
-import { getChange, getChangePercent, getDirection, useLivePrice } from "@/features/feed";
 import { DIRECTION_TEXT, directionGlyph } from "@/components/change-figure";
+import { getChange, getChangePercent, getDirection, useLivePrice } from "@/features/feed";
 import { formatPrice, formatSignedPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 

@@ -1,8 +1,9 @@
+import { findMarketStock, MARKET_STOCKS } from "@sarwatch/protocol";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { findMarketStock, MARKET_STOCKS } from "@sarwatch/protocol";
-import { StockDetail, StockHeader } from "@/features/stock";
+import { Suspense } from "react";
+import { StockDetail, StockHeader, StockPageDetail } from "@/features/stock";
 import { StarButton } from "@/features/watchlist";
 // The Market is a static list (no feed request), so every Stock page is prerendered at build.
 // Any other Symbol renders on demand and ends in `notFound()`.
@@ -40,7 +41,11 @@ export default async function StockPage({ params }: PageProps<"/markets/[symbol]
       <div className="mt-2">
         <StockHeader symbol={symbol} name={name} />
       </div>
-      <StockDetail symbol={symbol} name={name} />
+      {/* `useSearchParams` opts the body out of prerendering; the fallback is the default view, so
+          the static HTML is the same skeleton as before and the URL's view applies on hydration. */}
+      <Suspense fallback={<StockDetail symbol={symbol} name={name} />}>
+        <StockPageDetail symbol={symbol} name={name} />
+      </Suspense>
     </div>
   );
 }

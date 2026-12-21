@@ -9,6 +9,7 @@ import { formatChange, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ChartType } from "./candle-series";
 import { ChartTypeToggle } from "./chart-type-toggle";
+import { DEFAULT_CHART_TYPE, DEFAULT_PERIOD } from "./detail-url";
 import { Fundamentals } from "./fundamentals";
 import { PeriodTabs } from "./period-tabs";
 import { PriceChart } from "./price-chart";
@@ -22,14 +23,28 @@ interface StockDetailProps {
   name: string;
   /** Split-view pane: 44px price, 280px chart, no trade actions and no Fundamentals. */
   embed?: boolean;
+  /**
+   * Controls the Period and chart type from outside (the page keeps them in the URL). Without it
+   * they are local state, as in the split-view pane.
+   */
+  view?: {
+    period: Period;
+    chartType: ChartType;
+    onPeriodChange: (period: Period) => void;
+    onChartTypeChange: (type: ChartType) => void;
+  };
 }
 
 const pill = "type-small inline-flex min-h-11 items-center justify-center rounded-lg bg-fill px-5";
 
 /** Price, Change, chart, Period tabs and the Today block for one Stock (handoff 6.1). */
-export function StockDetail({ symbol, name, embed = false }: StockDetailProps) {
-  const [chartType, setChartType] = useState<ChartType>("line");
-  const [period, setPeriod] = useState<Period>("1D");
+export function StockDetail({ symbol, name, embed = false, view }: StockDetailProps) {
+  const [localChartType, setLocalChartType] = useState<ChartType>(DEFAULT_CHART_TYPE);
+  const [localPeriod, setLocalPeriod] = useState<Period>(DEFAULT_PERIOD);
+  const chartType = view?.chartType ?? localChartType;
+  const period = view?.period ?? localPeriod;
+  const setChartType = view?.onChartTypeChange ?? setLocalChartType;
+  const setPeriod = view?.onPeriodChange ?? setLocalPeriod;
   const quote = useLivePrice(symbol);
   const candles = useCandles(symbol, period);
 

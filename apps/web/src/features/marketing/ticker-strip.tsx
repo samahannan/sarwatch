@@ -1,8 +1,14 @@
 "use client";
 
 import type { Stock } from "@sarwatch/protocol";
-import { getChange, getChangePercent, getDirection, useIsLive, useLivePrice } from "@/features/feed";
 import { DIRECTION_TEXT, directionGlyph } from "@/components/change-figure";
+import {
+  getChange,
+  getChangePercent,
+  getDirection,
+  useIsLive,
+  useLivePrice,
+} from "@/features/feed";
 import { formatPrice, formatSignedPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
