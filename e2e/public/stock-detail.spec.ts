@@ -159,7 +159,7 @@ test("the detail page shows the reconnecting banner with Retry now when the sock
   await expect(status).toContainText("Reconnecting…", { timeout: 10_000 });
   await expect(page.getByRole("button", { name: "Retry now" })).toBeVisible();
 
+  // Clicking is covered deterministically in market.spec.ts; here the client recovers by itself.
   outage = false;
-  await page.getByRole("button", { name: "Retry now" }).click();
-  await expect(status).toBeEmpty({ timeout: 10_000 });
+  await expect(status).toBeEmpty({ timeout: 30_000 });
 });

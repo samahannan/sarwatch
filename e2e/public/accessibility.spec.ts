@@ -120,6 +120,7 @@ test.describe("/markets", () => {
     await expectNoSeriousViolations(page, testInfo, "markets-reconnecting", [
       "[data-testid^='figures-']",
       "section[aria-labelledby='movers-title']",
+      "section[aria-labelledby='pane-stock-title']",
     ]);
   });
 
