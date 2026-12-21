@@ -1,5 +1,5 @@
-import { createFeedClient } from "@sarwatch/feed-client";
 import type { FeedClient } from "@sarwatch/feed-client";
+import { createFeedClient } from "@sarwatch/feed-client";
 import { getWebSocketUrl } from "@/lib/api";
 import type { FeedStore } from "./store";
 
@@ -54,6 +54,9 @@ export function createFeedSession(
         if (mine.count === 0 && shared.get(symbol) === mine) {
           shared.delete(symbol);
           mine.stop();
+          // The quote stops being maintained once nobody listens, so a later mount must not
+          // show it; it reads as absent (skeleton) until the new subscription's snapshot.
+          store.getState().dropQuote(symbol);
         }
       };
     },

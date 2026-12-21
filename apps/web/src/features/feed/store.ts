@@ -22,6 +22,8 @@ export interface FeedState {
   setStatus(status: FeedStatus): void;
   applySnapshot(message: SnapshotMessage, now: number): void;
   applyTick(message: TickMessage, now: number): void;
+  /** Forget a Symbol's quote, so it reads as absent until its next snapshot. */
+  dropQuote(symbol: string): void;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -36,6 +38,12 @@ export function createFeedStore() {
     status: "connecting",
     lastTickAt: null,
     setStatus: (status) => set({ status }),
+    dropQuote: (symbol) =>
+      set((s) => {
+        if (!(symbol in s.quotes)) return {};
+        const { [symbol]: _dropped, ...quotes } = s.quotes;
+        return { quotes };
+      }),
     applySnapshot: (m, now) =>
       set((s) => ({
         lastTickAt: now,
