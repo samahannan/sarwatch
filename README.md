@@ -120,7 +120,7 @@ Two deployables, one feed and one database for everything: the web app on Vercel
 
 | | URL |
 |---|---|
-| Web (Vercel, root directory `apps/web`) | <https://sarwatch.vercel.app> |
+| Web (Vercel, root directory `apps/web`) | <https://sarwatch.vercel.app>; previews at `https://sarwatch-git-<branch>-samahannans-projects.vercel.app` |
 | Feed (Railway) | <https://sarwatchfeed-production.up.railway.app> (`GET /health` returns `{"ok":true}`) |
 
 ### The origins rule (read this first)
@@ -128,23 +128,23 @@ Two deployables, one feed and one database for everything: the web app on Vercel
 The feed only accepts browsers from `localhost` and from origins listed in `ALLOWED_ORIGINS`. Anything else gets a 403 on the WebSocket upgrade and no CORS headers: the site then shows "Reconnecting...", skeleton prices and "Couldn't load the 1D chart". Set this on the Railway service:
 
 ```
-ALLOWED_ORIGINS=https://sarwatch.vercel.app,https://sarwatch-*-<vercel-team-slug>.vercel.app
+ALLOWED_ORIGINS=https://sarwatch.vercel.app,https://sarwatch-*-samahannans-projects.vercel.app
 ```
 
-`<vercel-team-slug>` is the account or team slug that Vercel appends to preview URLs (`https://sarwatch-git-feat-x-<vercel-team-slug>.vercel.app`); find it in any preview URL or in the Vercel team settings. The broader `https://sarwatch-*.vercel.app` is discouraged: anyone can create a Vercel project named `sarwatch-x` and its URL would match, which would let their pages read the feed from visitors' browsers. Pinning the team slug limits the wildcard to your own previews.
+`samahannans-projects` is the team slug Vercel appends to this project's preview URLs (`https://sarwatch-git-main-samahannans-projects.vercel.app`); a different team would use its own slug. The broader `https://sarwatch-*.vercel.app` is discouraged: anyone can create a Vercel project named `sarwatch-x` and its URL would match, which would let their pages read the feed from visitors' browsers. Pinning the team slug limits the wildcard to your own previews.
 
-Entries are comma-separated, scheme included, no path. A `*` matches one or more letters, digits or hyphens within a single host label (never a dot), so `https://sarwatch-*-<vercel-team-slug>.vercel.app` covers preview URLs such as `https://sarwatch-git-feat-x-myteam.vercel.app` (slug `myteam`) but not `https://sarwatch-a.b-myteam.vercel.app`, and the scheme must match. Matching is case-insensitive. A pattern whose last two labels contain `*` (such as `https://*.com`) is ignored. At startup the feed logs the list it loaded, and it logs each rejected origin once, so a wrong value is visible in the Railway logs.
+Entries are comma-separated, scheme included, no path. A `*` matches one or more letters, digits or hyphens within a single host label (never a dot), so `https://sarwatch-*-samahannans-projects.vercel.app` covers preview URLs such as `https://sarwatch-git-feat-x-samahannans-projects.vercel.app` but not `https://sarwatch-a.b-samahannans-projects.vercel.app`, and the scheme must match. Matching is case-insensitive. A pattern whose last two labels contain `*` (such as `https://*.com`) is ignored. At startup the feed logs the list it loaded, and it logs each rejected origin once, so a wrong value is visible in the Railway logs.
 
 ### Feed on Railway
 
-The feed bundles to `dist/main.js` with tsup. `@sarwatch/protocol` ships TypeScript source, so tsup bundles it in and the runtime needs only `ws`; `tsx` is a dev dependency used by `pnpm dev` and Playwright, never in production. Both setups below build and start the same bundle. The maintainer should confirm the first Railway build log after this merges: it should show the feed build running and `node dist/main.js` starting, then `GET /health` returning `{"ok":true}`.
+The feed bundles to `dist/main.js` with tsup. `@sarwatch/protocol` ships TypeScript source, so tsup bundles it in and the runtime needs only `ws`; `tsx` is a dev dependency used by `pnpm dev` and Playwright, never in production. Both setups below build and start the same bundle. The live service uses Setup A. After this merges, confirm the first Railway build log: it should show the feed build running and `node dist/main.js` starting, then `GET /health` returning `{"ok":true}`.
 
-**Setup A: Root Directory `apps/feed`.**
+**Setup A: Root Directory `apps/feed` (the live service).**
 
 1. New service from this GitHub repo; Settings, Root Directory: `apps/feed`.
 2. [`apps/feed/railway.json`](apps/feed/railway.json) sets the build command (`pnpm run build`), start command (`pnpm run start`) and health check path `/health`. Railway does not follow the root directory for config files, so set Settings, Config as Code, file path to `/apps/feed/railway.json`. Alternatively enter the same commands and health check path in the dashboard.
 
-**Setup B: repo root (a shared monorepo).**
+**Setup B: repo root (alternative, for a shared monorepo).**
 
 1. New service from this GitHub repo; leave Root Directory at the repo root.
 2. Build command `pnpm install --frozen-lockfile && pnpm --filter @sarwatch/feed build`, start command `pnpm --filter @sarwatch/feed start`, health check path `/health`.
@@ -155,7 +155,7 @@ Either way: set the variables below, then Networking: generate a public domain.
 
 | Variable (Railway) | Value |
 |---|---|
-| `ALLOWED_ORIGINS` | `https://sarwatch.vercel.app,https://sarwatch-*-<vercel-team-slug>.vercel.app` |
+| `ALLOWED_ORIGINS` | `https://sarwatch.vercel.app,https://sarwatch-*-samahannans-projects.vercel.app` |
 | `PORT` | injected by Railway; do not set it |
 | `FEED_SIMULATION_SEED` | optional; defaults to `sarwatch`. Same seed, same prices |
 

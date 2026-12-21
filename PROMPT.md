@@ -144,3 +144,7 @@ Wave 3 shipped (#14–#17). Review found no blockers; fixed 4 should-fixes of su
 
 Wave 4 on `feat/polish-docs-marketing`: #24 CSS-first desktop shell, #18 accessibility + motion audit, #19 deployment config + README, #20 marketing page + mascot (last, with the copy-review subagent).
 
+> Railway root directory is apps/feed, preview URLs are https://sarwatch-git-main-samahannans-projects.vercel.app/
+
+Wave 4 shipped (#24, #18, #19, #20). Copy review done by a separate agent (10 findings, applied, summary on #20). Branch review: no blockers; fixed the sr-only overflow that made the split view taller than the viewport (the flaky no-scroll test), live mascot chips (ADR-0005), phone row format regression, marketing page resilience with hourly revalidation, ADR amendments instead of rewrites, Railway setups documented (A is live), narrower preview-origin wildcard with the real team slug, audit coverage additions. Verifier PASS: 316 unit tests, 106 E2E incl. 3 authed, bundled feed healthy.
+
