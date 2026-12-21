@@ -15,6 +15,10 @@ loadEnvConfig(
 const nextConfig: NextConfig = {
   // Stop `next dev` from generating AGENTS.md; agent guidance lives in CLAUDE.md.
   agentRules: false,
+  experimental: {
+    // Also writes an upgrade-reminder block into AGENTS.md on every `next dev`.
+    agentUpgrade: false,
+  },
   // Workspace packages ship TypeScript source.
   transpilePackages: ["@sarwatch/protocol", "@sarwatch/feed-client"],
 };
