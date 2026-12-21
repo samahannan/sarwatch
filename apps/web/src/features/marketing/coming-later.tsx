@@ -22,7 +22,7 @@ function Badge({ index }: { index: number }) {
       viewBox="0 0 64 64"
       className="block overflow-visible"
     >
-      <g fill="none" stroke="var(--line)" strokeWidth="1.5" strokeLinejoin="round">
+      <g fill="none" stroke="var(--ink)" strokeWidth="1.5" strokeLinejoin="round">
         {shapes[index]}
       </g>
       <text
@@ -48,11 +48,11 @@ export function ComingLater() {
       aria-labelledby="coming-later-heading"
       className="mx-auto w-full max-w-280 scroll-mt-4 px-5 py-12 desk:px-8 desk:py-20"
     >
-      <h2 id="coming-later-heading" className="type-display-h2 text-ink">
+      <h2 id="coming-later-heading" className="type-display-h2 text-accent">
         {copy.comingLater.heading}
       </h2>
       <p className="type-lead mt-3 max-w-140">{copy.comingLater.body}</p>
-      <ul className="mt-8 grid grid-cols-2 gap-x-8 gap-y-8 desk:mt-12 desk:grid-cols-4">
+      <ul className="mt-8 grid grid-cols-1 gap-x-8 gap-y-8 desk:mt-12 desk:grid-cols-4">
         {copy.comingLater.items.map((item, index) => (
           <li key={item}>
             <Badge index={index} />
