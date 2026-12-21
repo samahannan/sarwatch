@@ -6,7 +6,7 @@ export {
   useIsLive,
   useIsStale,
   useLivePrice,
-  useOfflineSince,
+  useReconnecting,
 } from "./hooks";
 export type { Quote } from "./store";
 export type { SortDirection } from "./use-throttled-sorted-symbols";

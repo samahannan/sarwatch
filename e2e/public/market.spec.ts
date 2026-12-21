@@ -112,6 +112,9 @@ test("shows the reconnecting banner when the feed drops, then clears it", async 
 
   await page.goto("/markets");
   await expect(page.getByText("100 stocks · Live")).toBeVisible({ timeout: 10_000 });
+  // Wait for a price so the banner can say when prices were last received; dropping the feed
+  // before the first snapshot would show the shorter "Reconnecting…" instead.
+  await expect(page.getByTestId("figures-AAPL")).toContainText("$", { timeout: 10_000 });
   const status = page.getByRole("status", { name: "Connection status" });
   await expect(status).toBeEmpty();
 

@@ -154,9 +154,17 @@ describe("market list", () => {
     );
   });
 
-  it("shows no banner before any tick was received", () => {
+  it("says only Reconnecting… when the feed drops before any tick was received", () => {
     const feed = setup();
     feed.setStatus("reconnecting");
+    expect(screen.getByRole("status", { name: "Connection status" })).toHaveTextContent(
+      /^Reconnecting…$/,
+    );
+  });
+
+  it("shows no banner while connecting for the first time", () => {
+    const feed = setup();
+    feed.setStatus("connecting");
     expect(screen.getByRole("status", { name: "Connection status" })).toBeEmptyDOMElement();
   });
 
