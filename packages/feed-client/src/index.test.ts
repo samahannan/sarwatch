@@ -194,4 +194,59 @@ describe("feed client", () => {
     c.subscribe("AAPL", () => {});
     expect(FakeSocket.all).toHaveLength(1);
   });
+
+  it("starts in connecting status", () => {
+    expect(make().getStatus()).toBe("connecting");
+  });
+
+  it("warns about a kind again after a reconnect", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const c = make({ random: () => 0 });
+    c.subscribe("AAPL", () => {});
+    last().open();
+    last().receive("not json");
+    last().receive("not json");
+    expect(warn).toHaveBeenCalledTimes(1);
+    last().drop();
+    vi.advanceTimersByTime(1);
+    last().open();
+    last().receive("not json");
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not resubscribe a Symbol that was unsubscribed while reconnecting", () => {
+    const c = make({ random: () => 0 });
+    const offAapl = c.subscribe("AAPL", () => {});
+    c.subscribe("MSFT", () => {});
+    last().open();
+    last().drop();
+    expect(c.getStatus()).toBe("reconnecting");
+    offAapl();
+    vi.advanceTimersByTime(1);
+    last().open();
+    expect(last().sent).toEqual([{ type: "subscribe", symbol: "MSFT" }]);
+  });
+
+  it("flushes on requestAnimationFrame when it is available", () => {
+    const frames: Array<() => void> = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: () => void) => frames.push(cb));
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    try {
+      const c = make();
+      const got: FeedMessage[] = [];
+      c.subscribe("AAPL", (m) => got.push(m));
+      last().open();
+      last().receive(snap("AAPL"));
+      last().receive(tick("AAPL", 101));
+      last().receive(tick("AAPL", 102));
+      vi.advanceTimersByTime(100); // the setTimeout fallback must not be used
+      expect(got).toHaveLength(1);
+      expect(frames).toHaveLength(1);
+      frames[0]?.();
+      expect(got).toHaveLength(2);
+      expect(got[1]).toMatchObject({ type: "tick", price: 102 });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

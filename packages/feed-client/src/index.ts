@@ -204,6 +204,7 @@ export function createFeedClient(options: FeedClientOptions): FeedClient {
       if (socket !== s) return;
       isOpen = true;
       attempts = 0;
+      warned.clear(); // warn once per kind per connection
       setStatus("live");
       armWatchdog();
       for (const symbol of listeners.keys()) send({ type: "subscribe", symbol });

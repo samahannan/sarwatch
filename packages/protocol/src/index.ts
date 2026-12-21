@@ -4,7 +4,7 @@ import { z } from "zod";
 export const SymbolSchema = z
   .string()
   .regex(/^[A-Z]{1,5}$/, "Symbol must be 1-5 uppercase letters");
-export type Symbol = z.infer<typeof SymbolSchema>;
+export type StockSymbol = z.infer<typeof SymbolSchema>;
 
 export const StockSchema = z.object({ symbol: SymbolSchema, name: z.string().min(1) });
 export type Stock = z.infer<typeof StockSchema>;
@@ -69,7 +69,7 @@ export type TickMessage = z.infer<typeof TickMessageSchema>;
 export const ERROR_CODES = ["unknown_symbol", "invalid_message"] as const;
 export const ErrorMessageSchema = z.object({
   type: z.literal("error"),
-  code: z.string(),
+  code: z.enum(ERROR_CODES),
   message: z.string(),
   symbol: z.string().optional(),
 });
