@@ -66,7 +66,7 @@ describe("formatTimeTick", () => {
   const ts = Date.UTC(2026, 2, 12, 15);
   it("labels per Period", () => {
     expect(formatTimeTick(ts, "1W")).toBe("Thu");
-    expect(formatTimeTick(ts, "1M")).toBe("12 Mar");
+    expect(formatTimeTick(ts, "1M")).toBe("Mar 12");
     expect(formatTimeTick(ts, "1Y")).toBe("Mar 26");
   });
 });
@@ -75,8 +75,8 @@ describe("formatTooltipTime", () => {
   const ts = Date.UTC(2026, 2, 12, 11, 5);
   it("discloses UTC and adds the time on 1D and 1W", () => {
     expect(formatTooltipTime(ts, "1D")).toMatch(/^11:05\sAM UTC$/);
-    expect(formatTooltipTime(ts, "1W")).toMatch(/^12 Mar 2026, 11:05\sAM UTC$/);
-    expect(formatTooltipTime(ts, "1M")).toBe("12 Mar 2026");
-    expect(formatTooltipTime(ts, "5Y")).toBe("12 Mar 2026");
+    expect(formatTooltipTime(ts, "1W")).toMatch(/^Mar 12, 2026, 11:05\sAM UTC$/);
+    expect(formatTooltipTime(ts, "1M")).toBe("Mar 12, 2026");
+    expect(formatTooltipTime(ts, "5Y")).toBe("Mar 12, 2026");
   });
 });

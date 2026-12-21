@@ -51,7 +51,7 @@ describe("chart time formats", () => {
   const ts = Date.UTC(2026, 2, 12, 11, 5);
   it("formats in UTC by default", () => {
     expect(formatClock(ts)).toMatch(/^11:05\sAM$/);
-    expect(formatDate(ts)).toBe("12 Mar 2026");
+    expect(formatDate(ts)).toBe("Mar 12, 2026");
     expect(formatClock(ts, "Asia/Tokyo")).toMatch(/^8:05\sPM$/);
     expect(formatClock(Date.UTC(2026, 2, 12, 0, 0))).toMatch(/^12:00\sAM$/);
     expect(formatAmount(195)).toBe("195.00");

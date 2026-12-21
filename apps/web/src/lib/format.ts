@@ -60,9 +60,9 @@ export function formatClock(ts: number, timeZone: string = CHART_TIME_ZONE): str
   return formatTime(ts, { locale: NUMBER_LOCALE, timeZone });
 }
 
-/** "12 Mar 2026" */
+/** "Mar 12, 2026" */
 export function formatDate(ts: number, timeZone: string = CHART_TIME_ZONE): string {
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(NUMBER_LOCALE, {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -72,17 +72,21 @@ export function formatDate(ts: number, timeZone: string = CHART_TIME_ZONE): stri
 
 /** "Mon" */
 export function formatWeekday(ts: number, timeZone: string = CHART_TIME_ZONE): string {
-  return new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone }).format(ts);
+  return new Intl.DateTimeFormat(NUMBER_LOCALE, { weekday: "short", timeZone }).format(ts);
 }
 
-/** "12 Mar" */
+/** "Mar 12" */
 export function formatDayMonth(ts: number, timeZone: string = CHART_TIME_ZONE): string {
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone }).format(ts);
+  return new Intl.DateTimeFormat(NUMBER_LOCALE, {
+    day: "numeric",
+    month: "short",
+    timeZone,
+  }).format(ts);
 }
 
 /** "Mar 26": month and two-digit year. */
 export function formatMonthYear(ts: number, timeZone: string = CHART_TIME_ZONE): string {
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(NUMBER_LOCALE, {
     month: "short",
     year: "2-digit",
     timeZone,

@@ -115,8 +115,8 @@ export function formatTimeTick(ts: number, period: Period): string {
 }
 
 /**
- * Hover pill text after the price, with the zone disclosed: "11:05 AM UTC" on 1D, "12 Mar 2026,
- * 11:05 AM UTC" on 1W, "12 Mar 2026" otherwise.
+ * Hover pill text after the price, with the zone disclosed: "11:05 AM UTC" on 1D, "Mar 12, 2026,
+ * 11:05 AM UTC" on 1W, "Mar 12, 2026" otherwise.
  */
 export function formatTooltipTime(ts: number, period: Period): string {
   if (period === "1D") return `${formatClock(ts)} UTC`;
