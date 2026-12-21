@@ -283,3 +283,16 @@ test("the phone-only movers list and indices are not visible at 1280px", async (
   expect(visibleLists).toBe(1);
   await expect(page.getByRole("region", { name: "Indices" })).toHaveCount(1);
 });
+
+test("app pages pad scroll targets below the sticky app bar; the marketing page does not", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "public", "desktop-only");
+  await page.goto("/markets/AAPL");
+  const padding = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingTop);
+  const bar = await page.getByRole("banner").boundingBox();
+  expect(await padding()).toBe(`${Math.round(bar?.height ?? 0)}px`);
+  await page.goto("/");
+  expect(await padding()).toBe("auto");
+});
