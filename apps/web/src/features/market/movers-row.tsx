@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useFeedContext, useThrottledSortedSymbols } from "@/features/feed";
+import { cn } from "@/lib/utils";
 import { MoverTile, MoverTileSkeleton } from "./mover-tile";
 import { MOVER_COUNT, selectMovers } from "./select-movers";
 
@@ -12,30 +13,39 @@ import { MOVER_COUNT, selectMovers } from "./select-movers";
 export function MoversRow({
   symbols,
   onSelect,
+  limit = MOVER_COUNT,
+  compact = false,
 }: {
   symbols: readonly string[];
   /** Renders tiles as buttons instead of links (the split view). */
   onSelect?: (symbol: string) => void;
+  /** How many tiles: five on the phone, three in the split-view pane. */
+  limit?: number;
+  /** Split-view pane: no bleed to the screen edges and no top margin. */
+  compact?: boolean;
 }) {
   const { store } = useFeedContext();
   const ranked = useThrottledSortedSymbols(symbols, "abs");
   // Read the quotes only when the ranking changes, never per Tick.
   const movers = useMemo(
-    () => (ranked ? selectMovers(ranked, store.getState().quotes) : []),
-    [ranked, store],
+    () => (ranked ? selectMovers(ranked, store.getState().quotes, limit) : []),
+    [ranked, store, limit],
   );
 
   return (
-    <section aria-labelledby="movers-title" className="mt-6">
+    <section aria-labelledby="movers-title" className={cn(!compact && "mt-6")}>
       <h2 id="movers-title" className="type-section-title">
         Top movers today
       </h2>
       <ul
         aria-labelledby="movers-title"
-        className="list-none -mx-5 mt-3 flex snap-x gap-3 overflow-x-auto px-5 scroll-pl-5 desk:-mx-8 desk:px-8 desk:scroll-pl-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className={cn(
+          "mt-3 flex list-none snap-x gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          !compact && "-mx-5 scroll-pl-5 px-5 desk:-mx-8 desk:scroll-pl-8 desk:px-8",
+        )}
       >
         {movers.length === 0
-          ? Array.from({ length: MOVER_COUNT }, (_, i) => (
+          ? Array.from({ length: limit }, (_, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders
               <li key={i} className="shrink-0">
                 <MoverTileSkeleton />

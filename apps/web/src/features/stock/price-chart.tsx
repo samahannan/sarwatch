@@ -2,7 +2,7 @@
 
 import type { Candle, Period } from "@sarwatch/protocol";
 import { PERIOD_CONFIG } from "@sarwatch/protocol";
-import { useId, useMemo, useSyncExternalStore } from "react";
+import { useId, useMemo } from "react";
 import {
   Area,
   AreaChart,
@@ -17,6 +17,7 @@ import {
 } from "recharts";
 import { type ChartConfig, ChartContainer } from "@/components/ui/chart";
 import { formatAmount, formatPrice } from "@/lib/format";
+import { useIsDesktop } from "@/lib/use-is-desktop";
 import { cn } from "@/lib/utils";
 import {
   aggregateCandles,
@@ -42,24 +43,12 @@ interface PriceChartProps {
   ariaLabel: string;
   /** Pixel height override; by default 240px on phone and 360px from 720px. */
   height?: number;
+  /** Split-view pane size: a 280px chart (handoff 6). `height` wins when both are given. */
+  embed?: boolean;
   className?: string;
 }
 
-const DESKTOP_QUERY = "(min-width: 720px)";
-
-function subscribeDesktop(onChange: () => void) {
-  const mq = window.matchMedia(DESKTOP_QUERY);
-  mq.addEventListener("change", onChange);
-  return () => mq.removeEventListener("change", onChange);
-}
-
-function useIsDesktop(): boolean {
-  return useSyncExternalStore(
-    subscribeDesktop,
-    () => window.matchMedia(DESKTOP_QUERY).matches,
-    () => false,
-  );
-}
+export const EMBED_CHART_HEIGHT = 280;
 
 const AXIS_TICK = { fill: "var(--mute)", fontSize: 12, lineHeight: "16px" } as const;
 
@@ -90,9 +79,11 @@ export function PriceChart({
   chartType = "line",
   candles,
   ariaLabel,
-  height,
+  height: heightProp,
+  embed = false,
   className,
 }: PriceChartProps) {
+  const height = heightProp ?? (embed ? EMBED_CHART_HEIGHT : undefined);
   const desktop = useIsDesktop();
   const gradientId = `fill-${useId().replace(/:/g, "")}`;
   const color = changeSign === "up" ? "var(--up)" : "var(--down)";

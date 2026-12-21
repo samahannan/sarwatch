@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   formatAmount,
   formatChange,
+  formatChangeAmount,
   formatClock,
   formatDate,
   formatPercent,
   formatPrice,
+  formatSignedPercent,
   formatTime,
 } from "./format";
 
@@ -55,5 +57,21 @@ describe("chart time formats", () => {
     expect(formatClock(ts, "Asia/Tokyo")).toMatch(/^8:05\sPM$/);
     expect(formatClock(Date.UTC(2026, 2, 12, 0, 0))).toMatch(/^12:00\sAM$/);
     expect(formatAmount(195)).toBe("195.00");
+  });
+});
+
+describe("formatChangeAmount", () => {
+  it("shows the glyph and the unsigned value", () => {
+    expect(formatChangeAmount(2.15)).toBe("▲ 2.15");
+    expect(formatChangeAmount(-1234.5)).toBe("▼ 1,234.50");
+    expect(formatChangeAmount(0)).toBe("▲ 0.00");
+  });
+});
+
+describe("formatSignedPercent", () => {
+  it("signs the percent", () => {
+    expect(formatSignedPercent(1.159)).toBe("+1.16%");
+    expect(formatSignedPercent(-0.74)).toBe("-0.74%");
+    expect(formatSignedPercent(0)).toBe("+0.00%");
   });
 });

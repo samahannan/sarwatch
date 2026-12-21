@@ -2,26 +2,68 @@
 
 import type { Stock } from "@sarwatch/protocol";
 import type { Range } from "@tanstack/react-virtual";
-import { defaultRangeExtractor, useWindowVirtualizer } from "@tanstack/react-virtual";
+import {
+  defaultRangeExtractor,
+  useVirtualizer,
+  useWindowVirtualizer,
+} from "@tanstack/react-virtual";
 import type { FocusEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MarketRow, ROW_HEIGHT } from "./market-row";
+import { useIsDesktop } from "@/lib/use-is-desktop";
+import { DESK_COLUMNS, MarketRow, ROW_HEIGHT } from "./market-row";
 
 /** Server render and first client render assume a viewport of about 15 rows (ADR-0005). */
 const INITIAL_RECT = { width: 0, height: ROW_HEIGHT * 15 };
 
+interface MarketListProps {
+  stocks: Stock[];
+  /** Desktop only: the selected Symbol and the selection handler. */
+  selectedSymbol?: string;
+  onSelect?: (symbol: string) => void;
+}
+
 /**
- * Virtualised list using the window scroller: the phone page scrolls as a whole, so the
- * list is a tall container (count x 60px) and only the visible rows are mounted.
- * The focused row is always kept in the rendered range, so scrolling it out of view
- * does not unmount it and drop keyboard focus.
+ * The focused row is always kept in the rendered range, so scrolling it out of view does not
+ * unmount it and drop keyboard focus.
  */
-export function MarketList({ stocks }: { stocks: Stock[] }) {
+function useFocusRetention() {
+  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
+  const rangeExtractor = useCallback(
+    (range: Range) => {
+      const indexes = defaultRangeExtractor(range);
+      if (focusedIndex === null || focusedIndex >= range.count || indexes.includes(focusedIndex)) {
+        return indexes;
+      }
+      return [...indexes, focusedIndex].sort((a, b) => a - b);
+    },
+    [focusedIndex],
+  );
+  const handlers = {
+    onFocus: (event: FocusEvent<HTMLUListElement>) => {
+      const index = (event.target as HTMLElement).closest("li")?.dataset.index;
+      if (index !== undefined) setFocusedIndex(Number(index));
+    },
+    onBlur: () => setFocusedIndex(null),
+  };
+  return { rangeExtractor, handlers };
+}
+
+/**
+ * The phone page scrolls as a whole, so the list uses the window scroller; the split view
+ * (from 720px) scrolls only the list, so it uses the list's own container. Both virtualise: only
+ * the visible rows are mounted.
+ */
+export function MarketList(props: MarketListProps) {
+  return useIsDesktop() ? <DeskList {...props} /> : <PhoneList stocks={props.stocks} />;
+}
+
+/** Window-scrolled list: a tall container (count x 60px) with the visible rows positioned in it. */
+function PhoneList({ stocks }: { stocks: Stock[] }) {
   const ref = useRef<HTMLUListElement>(null);
   const [scrollMargin, setScrollMargin] = useState(0);
-  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
+  const { rangeExtractor, handlers } = useFocusRetention();
 
-  // Content above the list (banner, later search and movers) moves it down the page.
+  // Content above the list (banner, search, movers) moves it down the page.
   useEffect(() => {
     const measure = () => {
       if (ref.current) setScrollMargin(ref.current.getBoundingClientRect().top + window.scrollY);
@@ -33,17 +75,6 @@ export function MarketList({ stocks }: { stocks: Stock[] }) {
     return () => observer.disconnect();
   }, []);
 
-  const rangeExtractor = useCallback(
-    (range: Range) => {
-      const indexes = defaultRangeExtractor(range);
-      if (focusedIndex === null || focusedIndex >= range.count || indexes.includes(focusedIndex)) {
-        return indexes;
-      }
-      return [...indexes, focusedIndex].sort((a, b) => a - b);
-    },
-    [focusedIndex],
-  );
-
   const virtualizer = useWindowVirtualizer({
     count: stocks.length,
     estimateSize: () => ROW_HEIGHT,
@@ -54,20 +85,13 @@ export function MarketList({ stocks }: { stocks: Stock[] }) {
     getItemKey: (index) => stocks[index]?.symbol ?? index,
   });
 
-  const onFocus = (event: FocusEvent<HTMLUListElement>) => {
-    const row = (event.target as HTMLElement).closest("li");
-    const index = row?.dataset.index;
-    if (index !== undefined) setFocusedIndex(Number(index));
-  };
-
   return (
     <ul
       ref={ref}
       aria-label="Stocks"
       className="relative w-full list-none p-0"
       style={{ height: virtualizer.getTotalSize() }}
-      onFocus={onFocus}
-      onBlur={() => setFocusedIndex(null)}
+      {...handlers}
     >
       {virtualizer.getVirtualItems().map((item) => {
         const stock = stocks[item.index];
@@ -90,5 +114,77 @@ export function MarketList({ stocks }: { stocks: Stock[] }) {
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * Split-view left column: the header row stays put and the list below it is the scroll element.
+ * Both are 24px wider than the pane (12px each side) so the selected row's fill can extend 12px
+ * past the text; both reserve the same scrollbar gutter so the figure columns line up.
+ */
+function DeskList({ stocks, selectedSymbol, onSelect }: MarketListProps) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const { rangeExtractor, handlers } = useFocusRetention();
+
+  const virtualizer = useVirtualizer({
+    count: stocks.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => ROW_HEIGHT,
+    overscan: 8,
+    initialRect: INITIAL_RECT,
+    rangeExtractor,
+    getItemKey: (index) => stocks[index]?.symbol ?? index,
+  });
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div
+        aria-hidden="true"
+        className="type-micro -mx-3 mt-2 flex items-center gap-3 overflow-hidden px-3 py-1 text-mute [scrollbar-gutter:stable]"
+      >
+        <span className="min-w-0 flex-1">Stock</span>
+        <span className="flex shrink-0 items-center gap-3">
+          <span className={`${DESK_COLUMNS.price} text-right`}>Price</span>
+          <span className={`${DESK_COLUMNS.change} text-right`}>Change</span>
+          <span className={`${DESK_COLUMNS.percent} text-right`}>Change %</span>
+        </span>
+        <span className="size-11 shrink-0" />
+      </div>
+      <div
+        ref={scrollRef}
+        className="-mx-3 min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
+      >
+        <ul
+          aria-label="Stocks"
+          className="relative w-full list-none p-0"
+          style={{ height: virtualizer.getTotalSize() }}
+          {...handlers}
+        >
+          {virtualizer.getVirtualItems().map((item) => {
+            const stock = stocks[item.index];
+            if (!stock) return null;
+            return (
+              <MarketRow
+                key={stock.symbol}
+                stock={stock}
+                index={item.index}
+                count={stocks.length}
+                desk
+                selected={stock.symbol === selectedSymbol}
+                onSelect={onSelect}
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "100%",
+                  height: ROW_HEIGHT,
+                  transform: `translateY(${item.start}px)`,
+                }}
+              />
+            );
+          })}
+        </ul>
+      </div>
+    </div>
   );
 }

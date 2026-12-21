@@ -14,12 +14,15 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning className={GeistSans.variable}>
-      <body className="flex min-h-dvh flex-col">
+      {/* The /markets split view marks itself `data-split-view`: from 720px the page is exactly the viewport. */}
+      <body className="flex min-h-dvh flex-col desk:has-[[data-split-view]]:h-dvh desk:has-[[data-split-view]]:overflow-hidden">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
           <QueryProvider>
             <FeedProvider>
               <AppBar />
-              <main className="flex-1">{children}</main>
+              <main className="flex-1 desk:has-[[data-split-view]]:flex desk:has-[[data-split-view]]:min-h-0 desk:has-[[data-split-view]]:flex-col">
+                {children}
+              </main>
             </FeedProvider>
           </QueryProvider>
           <footer className="type-caption px-5 py-6 text-mute desk:px-8">

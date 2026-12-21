@@ -35,6 +35,16 @@ export function formatChange(change: number, changePercent: number): string {
   return `${glyph} ${amount.format(Math.abs(change))} (${formatPercent(Math.abs(changePercent))})`;
 }
 
+/** "▲ 2.15": the Change value alone, for the desktop row column. A zero change counts as up. */
+export function formatChangeAmount(change: number): string {
+  return `${change >= 0 ? "▲" : "▼"} ${amount.format(Math.abs(change))}`;
+}
+
+/** "+1.16%" or "-0.74%": a signed Change percent. A zero change is "+0.00%". */
+export function formatSignedPercent(changePercent: number): string {
+  return `${changePercent >= 0 ? "+" : "-"}${formatPercent(Math.abs(changePercent))}`;
+}
+
 /** Hours and minutes in the user's locale, e.g. "12:54 PM". */
 export function formatTime(
   ts: number,

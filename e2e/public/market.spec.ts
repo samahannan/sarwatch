@@ -1,13 +1,18 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
-test("lists the Market with a live count and first rows", async ({ page }) => {
+// From 720px /markets is the split view (rows are buttons that select); on a phone rows are links.
+const isDesk = (testInfo: { project: { name: string } }) => testInfo.project.name === "public";
+const stockRow = (page: Page, desk: boolean, name: RegExp) =>
+  page.getByRole("list", { name: "Stocks" }).getByRole(desk ? "button" : "link", { name });
+
+test("lists the Market with a live count and first rows", async ({ page }, testInfo) => {
+  const desk = isDesk(testInfo);
   await page.goto("/markets");
   await expect(page.getByRole("heading", { name: "Markets" })).toBeVisible();
   await expect(page.getByText("100 stocks · Live")).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByRole("link", { name: /Apple Inc\./ })).toHaveAttribute(
-    "href",
-    "/markets/AAPL",
-  );
+  const apple = stockRow(page, desk, /Apple Inc\./);
+  await expect(apple).toBeVisible();
+  if (!desk) await expect(apple).toHaveAttribute("href", "/markets/AAPL");
 });
 
 test("a price appears and then changes", async ({ page }) => {
@@ -20,11 +25,12 @@ test("a price appears and then changes", async ({ page }) => {
     .not.toBe(first);
 });
 
-test("search filters, shows an empty state and clears", async ({ page }) => {
+test("search filters, shows an empty state and clears", async ({ page }, testInfo) => {
+  const desk = isDesk(testInfo);
   await page.goto("/markets");
   const search = page.getByRole("searchbox", { name: "Search by symbol or name" });
-  const apple = page.getByRole("link", { name: /Apple Inc\./ });
-  const nvidia = page.getByRole("link", { name: /NVIDIA/ });
+  const apple = stockRow(page, desk, /Apple Inc\./);
+  const nvidia = stockRow(page, desk, /NVIDIA/);
   await expect(apple).toBeVisible();
 
   await search.fill("nvda");
@@ -44,7 +50,8 @@ test("search filters, shows an empty state and clears", async ({ page }) => {
   await expect(apple).toBeVisible();
 });
 
-test("sort menu ranks the list by gain", async ({ page }) => {
+test("sort menu ranks the list by gain", async ({ page }, testInfo) => {
+  const desk = isDesk(testInfo);
   await page.goto("/markets");
   const rows = page.getByRole("list", { name: "Stocks" }).getByRole("listitem");
   await expect(page.getByText("100 stocks · Live")).toBeVisible({ timeout: 10_000 });
@@ -57,7 +64,8 @@ test("sort menu ranks the list by gain", async ({ page }) => {
   await expect(page).toHaveURL(/\?sort=gainers/);
   await expect(page.getByRole("button", { name: "Sort: Top gainers" })).toBeVisible();
 
-  // Signed change percent of a row: the glyph carries the direction, the figures are unsigned.
+  // Signed change percent of a row. Phone: the glyph carries the direction and the figures are
+  // unsigned; desktop has a separate signed percent column.
   const changePercents = async (count: number) => {
     const values: number[] = [];
     for (let i = 0; i < count; i++) {
@@ -65,9 +73,10 @@ test("sort menu ranks the list by gain", async ({ page }) => {
         .nth(i)
         .getByTestId(/^figures-/)
         .innerText();
-      const match = text.match(/([▲▼])[^(]*\(([\d.,]+)%\)/);
+      const match = desk ? text.match(/([+-])([\d.,]+)%/) : text.match(/([▲▼])[^(]*\(([\d.,]+)%\)/);
       if (!match) return [];
-      values.push((match[1] === "▼" ? -1 : 1) * Number(match[2]?.replace(/,/g, "")));
+      const negative = match[1] === "▼" || match[1] === "-";
+      values.push((negative ? -1 : 1) * Number(match[2]?.replace(/,/g, "")));
     }
     return values;
   };
@@ -116,7 +125,8 @@ test("shows the reconnecting banner when the feed drops, then clears it", async 
   await expect(page.getByText("100 stocks · Live")).toBeVisible();
 });
 
-test("shows five top movers and hides them while searching", async ({ page }) => {
+test("shows five top movers and hides them while searching", async ({ page }, testInfo) => {
+  test.skip(isDesk(testInfo), "the split view has its own movers (split-view.spec.ts)");
   await page.goto("/markets");
   const movers = page.getByRole("list", { name: "Top movers today" });
   await expect(movers.getByRole("link")).toHaveCount(5, { timeout: 15_000 });
