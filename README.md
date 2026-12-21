@@ -7,7 +7,7 @@ Sarwatch is a mini trading app with a marketing page at `/` and the app itself a
 Features:
 
 - **Marketing page** at `/`: what the app does and what is not built yet, a mascot whose two chips show live AAPL and TSLA prices, and a ticker strip of the whole Market (the number of Stocks and the strip are left out if the feed cannot be reached).
-- **Stock list** at `/markets`: all 100 Stocks with live price and Change, search, sort, Top movers, and a Watchlist tab. From 720px it is a split view with the selected Stock beside the list.
+- **Stock list** at `/markets`: all 100 Stocks with live price and Change, search, sort, Top movers, and a Watchlist tab. From 720px it is a split view: the page scrolls, the list stays pinned under the app bar on the left (its rows scroll inside it), and the selected Stock sits on the right with the Top movers and Indices as a sidebar.
 - **Stock detail** at `/markets/[symbol]`: live price, line or candlestick chart over five Periods, today's figures.
 - **Watchlist**: star a Stock after signing in with Clerk; it is saved in Neon and shown on the Watchlist tab.
 - Light and dark themes, keyboard and screen-reader support, and reduced-motion support throughout.

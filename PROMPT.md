@@ -173,3 +173,8 @@ QA round 1 (#36) and illustrated Soon items (#37) on `feat/qa-round-1`. Review c
 
 Logo: the S now sits in a coral rounded tile with a sand glyph and dark dot; wordmark in `ink`; matching SVG favicon. Screenshots retaken.
 
+> I dont like how the right section is, it has an unnecessary horizontal scroll and the user has to scroll down to the bottom to see the top gainers/movers. Can you come up with some variations of this section, use the /prototype skill.
+> let's go with C but I dont want that right section to have it's own scrollbar, i want it to scroll with the whole body as i scroll. Only the left section should be fixed. It's okay if the whole page is scrollable
+
+Prototype on branch `proto/pane-layout` (4815b40): four right-pane layouts. Verdict: C (movers as a vertical sidebar beside the detail, indices under it) with the page scrolling and only the left list pinned (#40). Review caught the footer pushing the pinned list under the app bar at the end of the page; the pinned section is now sized to stay put at every scroll position.
+
