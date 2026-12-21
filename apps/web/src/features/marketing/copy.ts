@@ -39,7 +39,7 @@ export const copy = {
   },
   comingLater: {
     heading: "What isn't here yet",
-    body: "You can't buy or sell on Sarwatch. For now it only shows prices. These features are planned:",
+    body: "You can't buy or sell on Sarwatch. For now it only shows prices, charts and a watchlist. These features are planned:",
     items: [
       {
         id: "buying-selling",
@@ -55,12 +55,12 @@ export const copy = {
       {
         id: "indices-stats",
         title: "Indices and key stats",
-        body: "The S&P 500, Nasdaq and Dow, plus volume, market cap and P/E.",
+        body: "The S&P 500, Nasdaq 100 and Dow, plus volume, market cap and P/E.",
       },
       {
         id: "mobile-app",
         title: "Mobile app",
-        body: "Prices, charts and your watchlist on your phone.",
+        body: "Use the same prices, charts and watchlist in an app on your phone.",
       },
     ],
   },
