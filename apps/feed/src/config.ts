@@ -14,12 +14,13 @@ export function resolvePort(raw: string | undefined): number {
 
 /**
  * Comma-separated origins. Entries may contain `*` (see `isOriginAllowed`); entries that are not
- * a valid origin or origin pattern are dropped.
+ * a valid origin or origin pattern are dropped. Entries are lowercased: scheme and host are
+ * case-insensitive, and a browser always sends them lowercase.
  */
 export function parseOrigins(raw: string | undefined): string[] {
   return (raw ?? "")
     .split(",")
-    .map((o) => o.trim().replace(/\/$/, ""))
+    .map((o) => o.trim().replace(/\/$/, "").toLowerCase())
     .filter((o) => o !== "" && isValidOriginEntry(o));
 }
 
@@ -75,6 +76,6 @@ function patternFor(entry: string): RegExp | null {
  * matches a preview URL but not `https://sarwatch-a.b.vercel.app`). The scheme must match.
  */
 export function isOriginAllowed(origin: string, allowedOrigins: readonly string[]): boolean {
-  if (LOCALHOST.test(origin) || allowedOrigins.includes(origin)) return true;
+  if (LOCALHOST.test(origin) || allowedOrigins.includes(origin.toLowerCase())) return true;
   return allowedOrigins.some((entry) => entry.includes("*") && patternFor(entry)?.test(origin));
 }

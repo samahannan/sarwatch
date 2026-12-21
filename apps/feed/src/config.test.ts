@@ -9,6 +9,14 @@ describe("parseOrigins", () => {
     ]);
   });
 
+  it("lowercases entries so matching is case-insensitive for exact and wildcard forms", () => {
+    const allowed = parseOrigins("https://Sarwatch.Vercel.app, https://Sarwatch-*-Team.vercel.app");
+    expect(allowed).toEqual(["https://sarwatch.vercel.app", "https://sarwatch-*-team.vercel.app"]);
+    expect(isOriginAllowed("https://sarwatch.vercel.app", allowed)).toBe(true);
+    expect(isOriginAllowed("https://SARWATCH.vercel.app", allowed)).toBe(true);
+    expect(isOriginAllowed("https://sarwatch-abc-team.vercel.app", allowed)).toBe(true);
+  });
+
   it("keeps wildcard patterns", () => {
     expect(parseOrigins("https://sarwatch-*.vercel.app")).toEqual([
       "https://sarwatch-*.vercel.app",
