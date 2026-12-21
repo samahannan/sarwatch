@@ -104,6 +104,15 @@ describe("StockDetail", () => {
     );
   });
 
+  it("uses the embed sizes: 44px price and a 280px chart", async () => {
+    const feed = setup(true);
+    expect(screen.getByTestId("chart-skeleton")).toHaveClass("h-70");
+    feed.snapshot("AAPL", 194.21, 195);
+    expect(screen.getByTestId("price")).toHaveClass("text-[44px]");
+    await screen.findByRole("img");
+    expect(chart().firstElementChild).toHaveStyle({ height: "280px" });
+  });
+
   it("fetches 1D candles for the Trading Day and updates the chart with live ticks", async () => {
     const feed = setup();
     feed.snapshot("AAPL", 194.21, 195);

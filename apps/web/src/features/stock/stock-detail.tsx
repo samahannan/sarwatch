@@ -19,7 +19,7 @@ import { chartLabel, PERIOD_LABELS, useChartSeries } from "./use-chart-series";
 interface StockDetailProps {
   symbol: string;
   name: string;
-  /** Split-view pane: hides the trade actions and Fundamentals. */
+  /** Split-view pane: 44px price, 280px chart, no trade actions and no Fundamentals. */
   embed?: boolean;
 }
 
@@ -58,12 +58,18 @@ export function StockDetail({ symbol, name, embed = false }: StockDetailProps) {
         {quote ? (
           <p
             data-testid="price"
-            className="text-[40px] font-semibold leading-[1.1] tracking-[-0.03em] text-ink desk:text-[56px]"
+            className={cn(
+              "font-semibold leading-[1.1] tracking-[-0.03em] text-ink",
+              embed ? "text-[44px]" : "text-[40px] desk:text-[56px]",
+            )}
           >
             {formatPrice(quote.price)}
           </p>
         ) : (
-          <div aria-hidden="true" className="h-11 w-48 rounded-lg bg-fill desk:h-15" />
+          <div
+            aria-hidden="true"
+            className={cn("w-48 rounded-lg bg-fill", embed ? "h-12" : "h-11 desk:h-15")}
+          />
         )}
         <p data-testid="change-line" className="type-body mt-2 min-h-5">
           {change ? (
@@ -94,6 +100,7 @@ export function StockDetail({ symbol, name, embed = false }: StockDetailProps) {
               period={shownPeriod}
               changeSign={sign}
               chartType={chartType}
+              embed={embed}
               candles={mergedCandles}
               ariaLabel={chartLabel(name, shownPeriod, change, chartType)}
             />
@@ -102,7 +109,7 @@ export function StockDetail({ symbol, name, embed = false }: StockDetailProps) {
           <div
             data-testid="chart-skeleton"
             aria-hidden="true"
-            className="h-60 rounded-xl bg-fill desk:h-90"
+            className={cn("rounded-xl bg-fill", embed ? "h-70" : "h-60 desk:h-90")}
           />
         )}
         {/* Always mounted so assistive technology reliably announces the text added while loading. */}

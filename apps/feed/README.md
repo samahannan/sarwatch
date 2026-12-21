@@ -61,3 +61,7 @@ Server to client:
 ## Tests
 
 `pnpm --filter @sarwatch/feed test` runs the simulation unit tests and integration tests against an in-process server (real `ws` client and `fetch`).
+
+## Environment
+
+The feed reads `PORT`, `ALLOWED_ORIGINS` and `FEED_SIMULATION_SEED` from the root `.env` (see `.env.example`). It needs no Clerk or database values; those are for the web app.

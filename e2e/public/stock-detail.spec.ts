@@ -1,8 +1,17 @@
 import { expect, test } from "@playwright/test";
 
-test("opens a stock from the list and switches Periods", async ({ page }) => {
+test("opens a stock from the list and switches Periods", async ({ page }, testInfo) => {
   await page.goto("/markets");
-  await page.getByRole("link", { name: /Apple Inc\./ }).click();
+  if (testInfo.project.name === "public") {
+    // Split view: a row selects, and "Full page" opens the detail route.
+    await page
+      .getByRole("list", { name: "Stocks" })
+      .getByRole("button", { name: /Apple Inc\./ })
+      .click();
+    await page.getByRole("link", { name: "Full page" }).click();
+  } else {
+    await page.getByRole("link", { name: /Apple Inc\./ }).click();
+  }
 
   await expect(page).toHaveURL(/\/markets\/AAPL$/, { timeout: 20_000 });
   await expect(page).toHaveTitle("AAPL · Sarwatch");
@@ -29,7 +38,7 @@ test("a direct visit to an unknown Symbol shows the not-found state", async ({ p
   await expect(page.getByRole("heading", { name: "We can't find “ZZZZ”" })).toBeVisible();
 
   await page.getByRole("link", { name: "Back to markets" }).click();
-  await expect(page).toHaveURL(/\/markets$/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/markets(\?|$)/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { name: "Markets" })).toBeVisible();
 });
 

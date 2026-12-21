@@ -28,10 +28,18 @@ export function useConnectionStatus(): FeedStatus {
   return useStore(store, (s) => s.status);
 }
 
-/** When prices were last received, but only while the feed is not live; null otherwise. */
-export function useOfflineSince(): number | null {
+/**
+ * Set while the feed has dropped after connecting (`reconnecting` or `offline`); null while live or
+ * still connecting for the first time. `since` is when prices were last received, or null when the
+ * connection dropped before any Tick arrived. Selects null while live so Ticks do not re-render it.
+ */
+export function useReconnecting(): { since: number | null } | null {
   const { store } = useFeedContext();
-  return useStore(store, (s) => (s.status === "live" ? null : s.lastTickAt));
+  const dropped = useStore(store, (s) => s.status === "reconnecting" || s.status === "offline");
+  const since = useStore(store, (s) =>
+    s.status === "reconnecting" || s.status === "offline" ? s.lastTickAt : null,
+  );
+  return dropped ? { since } : null;
 }
 
 /** Cheaper than `useFeedStatus` for rows: does not re-render on every Tick. */

@@ -17,7 +17,7 @@ export function TodayStats({ symbol }: { symbol: string }) {
       <h2 id={`today-${symbol}`} className="type-section-title">
         Today
       </h2>
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 desk:grid-cols-4">
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 desk:grid-cols-4 @max-[480px]:grid-cols-2">
         {items.map(({ label, value }) => (
           <div key={label}>
             <dt className="type-caption text-mute">{label}</dt>
