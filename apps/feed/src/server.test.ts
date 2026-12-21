@@ -116,8 +116,11 @@ describe("GET /candles", () => {
     expect(body.resolution).toBe(resolution);
     expect(body.candles.length).toBeGreaterThan(0);
     const bucket = resolution * 60_000;
+    // Weekly buckets start on Monday 00:00 UTC; the epoch is a Thursday.
+    const offset = resolution === 10_080 ? 4 * 86_400_000 : 0;
     body.candles.forEach((c, i) => {
-      expect(c.ts % bucket).toBe(0);
+      expect(c.ts % bucket).toBe(offset);
+      if (resolution === 10_080) expect(new Date(c.ts).getUTCDay()).toBe(1);
       expect(c.high).toBeGreaterThanOrEqual(Math.max(c.open, c.close));
       expect(c.low).toBeLessThanOrEqual(Math.min(c.open, c.close));
       const prev = body.candles[i - 1];

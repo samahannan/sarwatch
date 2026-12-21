@@ -140,10 +140,13 @@ export interface Candle {
 
 const MINUTE_MS = 60_000;
 const SUBSAMPLES_PER_BUCKET = 12;
+const WEEK_RESOLUTION_MIN = 10_080;
+/** The epoch is a Thursday; weekly buckets are shifted four days so weeks start on Monday 00:00 UTC. */
+const WEEK_GRID_OFFSET_MS = 4 * DAY_MS;
 
 /**
  * Candles on the resolution grid (multiples of the resolution since the epoch, so 1D Candles align
- * to the Trading Day). `nowMs` caps the range: the bucket containing it is partial and closes at
+ * to the Trading Day; weekly buckets are offset to start on Monday 00:00 UTC). `nowMs` caps the range: the bucket containing it is partial and closes at
  * the price at `nowMs`. Open = price at bucket start, so it equals the previous bucket's close.
  * High/low come from interior samples: every minute for 5-minute buckets, otherwise 12 evenly
  * spaced points (hourly buckets use the shared 5-minute samples of `dayStats`).
@@ -160,8 +163,13 @@ export function candlesBetween(
   const stepMs = resolutionMin === 5 ? MINUTE_MS : bucketMs / SUBSAMPLES_PER_BUCKET;
   const shared = stepMs === SAMPLE_INTERVAL_MS;
   const end = Math.min(toMs, nowMs);
+  const offset = resolutionMin === WEEK_RESOLUTION_MIN ? WEEK_GRID_OFFSET_MS : 0;
   const out: Candle[] = [];
-  for (let ts = Math.floor(fromMs / bucketMs) * bucketMs; ts < end; ts += bucketMs) {
+  for (
+    let ts = Math.floor((fromMs - offset) / bucketMs) * bucketMs + offset;
+    ts < end;
+    ts += bucketMs
+  ) {
     const close_t = Math.min(ts + bucketMs, nowMs);
     const open = priceAt(seed, symbol, ts);
     const close = priceAt(seed, symbol, close_t);
