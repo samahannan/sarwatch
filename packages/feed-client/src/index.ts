@@ -28,7 +28,11 @@ export interface FeedClientOptions {
   backoff?: BackoffOptions;
   /** Silence longer than this (two missed 10 s server pings plus slack) counts as a dead connection. */
   pongTimeoutMs?: number;
-  /** Failed reconnect attempts before giving up and going `offline`. Default: never. */
+  /**
+   * Failed reconnect attempts before giving up and going `offline`; after that nothing retries
+   * until the browser goes `online`, the tab becomes visible again, or `retry()` is called.
+   * Default: 8.
+   */
   maxAttempts?: number;
   /** Source of randomness for jitter, in [0, 1). */
   random?: () => number;
@@ -41,10 +45,16 @@ export interface FeedClient {
   onStatusChange(listener: (status: FeedStatus) => void): () => void;
   getLastTickAt(): number | null;
   connect(): void;
+  /**
+   * Reconnect now, skipping any backoff wait, with a fresh attempt budget. A no-op while live or
+   * after `close()`. The browser's `online` event and the tab becoming visible call this too.
+   */
+  retry(): void;
   close(): void;
 }
 
 const OPEN = 1;
+const DEFAULT_MAX_ATTEMPTS = 8;
 const FLUSH_FALLBACK_MS = 16;
 
 export function createFeedClient(options: FeedClientOptions): FeedClient {
@@ -52,7 +62,7 @@ export function createFeedClient(options: FeedClientOptions): FeedClient {
     url,
     createSocket = (u: string) => new WebSocket(u) as unknown as WebSocketLike,
     pongTimeoutMs = 25_000,
-    maxAttempts = Number.POSITIVE_INFINITY,
+    maxAttempts = DEFAULT_MAX_ATTEMPTS,
     random = Math.random,
     now = Date.now,
   } = options;
@@ -64,6 +74,8 @@ export function createFeedClient(options: FeedClientOptions): FeedClient {
   let socket: WebSocketLike | null = null;
   let isOpen = false;
   let closed = false;
+  /** True once `maxAttempts` failed: no automatic retry until `retry()`. */
+  let gaveUp = false;
   let attempts = 0;
   let lastTickAt: number | null = null;
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -186,6 +198,7 @@ export function createFeedClient(options: FeedClientOptions): FeedClient {
     if (closed) return;
     teardownSocket();
     if (attempts >= maxAttempts) {
+      gaveUp = true;
       setStatus("offline");
       return;
     }
@@ -204,6 +217,7 @@ export function createFeedClient(options: FeedClientOptions): FeedClient {
       if (socket !== s) return;
       isOpen = true;
       attempts = 0;
+      gaveUp = false;
       warned.clear(); // warn once per kind per connection
       setStatus("live");
       armWatchdog();
@@ -218,9 +232,40 @@ export function createFeedClient(options: FeedClientOptions): FeedClient {
   }
 
   function connect() {
-    if (closed || socket || reconnectTimer) return;
+    if (closed || gaveUp || socket || reconnectTimer) return;
     open();
   }
+
+  function retry() {
+    if (closed || isOpen) return;
+    // Only a client that has connected (or tried to) has anything to retry.
+    if (!socket && !reconnectTimer && !gaveUp && listeners.size === 0) return;
+    if (reconnectTimer) clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+    teardownSocket();
+    attempts = 0;
+    gaveUp = false;
+    // A dropped feed reads as reconnecting while the new attempt is under way.
+    if (status === "offline") setStatus("reconnecting");
+    open();
+  }
+
+  // Coming back online, or the user returning to the tab, is the moment a retry is most likely to
+  // work, so do not wait out the backoff. The globals are absent in Node, so this is a no-op there.
+  const g = globalThis as {
+    addEventListener?: (type: string, listener: () => void) => void;
+    removeEventListener?: (type: string, listener: () => void) => void;
+    document?: {
+      visibilityState?: string;
+      addEventListener?: (type: string, listener: () => void) => void;
+      removeEventListener?: (type: string, listener: () => void) => void;
+    };
+  };
+  const onVisibility = () => {
+    if (g.document?.visibilityState === "visible") retry();
+  };
+  g.addEventListener?.("online", retry);
+  g.document?.addEventListener?.("visibilitychange", onVisibility);
 
   return {
     subscribe(symbol, listener) {
@@ -262,8 +307,11 @@ export function createFeedClient(options: FeedClientOptions): FeedClient {
     },
     getLastTickAt: () => lastTickAt,
     connect,
+    retry,
     close() {
       closed = true;
+      g.removeEventListener?.("online", retry);
+      g.document?.removeEventListener?.("visibilitychange", onVisibility);
       if (reconnectTimer) clearTimeout(reconnectTimer);
       reconnectTimer = null;
       flushHandle?.cancel();

@@ -182,6 +182,144 @@ describe("feed client", () => {
     expect(c.getStatus()).toBe("offline");
   });
 
+  it("defaults to eight failed reconnect attempts, then stops retrying on its own", () => {
+    const c = make({ random: () => 0 });
+    c.subscribe("AAPL", () => {});
+    for (let i = 0; i < 8; i++) {
+      last().drop();
+      expect(c.getStatus()).toBe("reconnecting");
+      vi.advanceTimersByTime(20_000);
+    }
+    last().drop();
+    expect(c.getStatus()).toBe("offline");
+    const sockets = FakeSocket.all.length;
+    vi.advanceTimersByTime(10 * 60_000);
+    expect(FakeSocket.all).toHaveLength(sockets);
+    expect(vi.getTimerCount()).toBe(0);
+    // A new subscription while offline does not reopen it either.
+    c.subscribe("MSFT", () => {});
+    expect(FakeSocket.all).toHaveLength(sockets);
+  });
+
+  it("retry() reconnects at once from offline, skipping the backoff, and resubscribes", () => {
+    const c = make({ maxAttempts: 0 });
+    const statuses: string[] = [];
+    c.onStatusChange((s) => statuses.push(s));
+    c.subscribe("AAPL", () => {});
+    last().drop();
+    expect(c.getStatus()).toBe("offline");
+    c.retry();
+    expect(c.getStatus()).toBe("reconnecting");
+    expect(FakeSocket.all).toHaveLength(2);
+    last().open();
+    expect(c.getStatus()).toBe("live");
+    expect(last().sent).toEqual([{ type: "subscribe", symbol: "AAPL" }]);
+    expect(statuses).toEqual(["offline", "reconnecting", "live"]);
+  });
+
+  it("retry() while waiting out a backoff reconnects now and cancels the timer", () => {
+    const c = make();
+    c.subscribe("AAPL", () => {});
+    last().open();
+    last().drop();
+    expect(FakeSocket.all).toHaveLength(1);
+    c.retry();
+    expect(FakeSocket.all).toHaveLength(2);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(60_000);
+    expect(FakeSocket.all).toHaveLength(2);
+  });
+
+  it("retry() gives a fresh attempt budget", () => {
+    const c = make({ maxAttempts: 1, random: () => 0 });
+    c.subscribe("AAPL", () => {});
+    last().drop();
+    vi.advanceTimersByTime(1);
+    last().drop();
+    expect(c.getStatus()).toBe("offline");
+    c.retry();
+    last().drop();
+    expect(c.getStatus()).toBe("reconnecting");
+  });
+
+  it("retry() does nothing while live, before any subscription, or after close()", () => {
+    const c = make();
+    c.retry();
+    expect(FakeSocket.all).toHaveLength(0);
+    c.subscribe("AAPL", () => {});
+    last().open();
+    c.retry();
+    expect(FakeSocket.all).toHaveLength(1);
+    expect(last().closed).toBe(false);
+    c.close();
+    c.retry();
+    expect(FakeSocket.all).toHaveLength(1);
+  });
+
+  describe("browser events", () => {
+    let win = new EventTarget();
+    let doc = Object.assign(new EventTarget(), { visibilityState: "visible" });
+    beforeEach(() => {
+      win = new EventTarget();
+      doc = Object.assign(new EventTarget(), { visibilityState: "visible" });
+      vi.stubGlobal("addEventListener", win.addEventListener.bind(win));
+      vi.stubGlobal("removeEventListener", win.removeEventListener.bind(win));
+      vi.stubGlobal("document", doc);
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    function dropped() {
+      const c = make();
+      c.subscribe("AAPL", () => {});
+      last().open();
+      last().drop();
+      return c;
+    }
+
+    it("reconnects at once on the online event", () => {
+      const c = dropped();
+      expect(FakeSocket.all).toHaveLength(1);
+      win.dispatchEvent(new Event("online"));
+      expect(FakeSocket.all).toHaveLength(2);
+      last().open();
+      expect(c.getStatus()).toBe("live");
+    });
+
+    it("reconnects when the tab becomes visible, not when it is hidden", () => {
+      dropped();
+      doc.visibilityState = "hidden";
+      doc.dispatchEvent(new Event("visibilitychange"));
+      expect(FakeSocket.all).toHaveLength(1);
+      doc.visibilityState = "visible";
+      doc.dispatchEvent(new Event("visibilitychange"));
+      expect(FakeSocket.all).toHaveLength(2);
+    });
+
+    it("leaves a live connection alone", () => {
+      make().subscribe("AAPL", () => {});
+      last().open();
+      win.dispatchEvent(new Event("online"));
+      doc.dispatchEvent(new Event("visibilitychange"));
+      expect(FakeSocket.all).toHaveLength(1);
+    });
+
+    it("recovers from offline on online", () => {
+      const c = make({ maxAttempts: 0 });
+      c.subscribe("AAPL", () => {});
+      last().drop();
+      expect(c.getStatus()).toBe("offline");
+      win.dispatchEvent(new Event("online"));
+      expect(FakeSocket.all).toHaveLength(2);
+    });
+
+    it("stops listening after close()", () => {
+      const c = dropped();
+      c.close();
+      win.dispatchEvent(new Event("online"));
+      expect(FakeSocket.all).toHaveLength(1);
+    });
+  });
+
   it("close() goes offline and clears timers", () => {
     const c = make();
     c.subscribe("AAPL", () => {});
