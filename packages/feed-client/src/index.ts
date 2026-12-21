@@ -29,10 +29,9 @@ export interface FeedClientOptions {
   /** Silence longer than this (two missed 10 s server pings plus slack) counts as a dead connection. */
   pongTimeoutMs?: number;
   /**
-   * Failed reconnect attempts before giving up and going `offline`; after that nothing retries
-   * until the browser goes `online`, the tab becomes visible again, or `retry()` is called.
-   * Default: 8. While offline it still tries once every `offlineRetryMs`, so a page left open
-   * recovers by itself.
+   * Failed reconnect attempts before giving up and going `offline`. Default: 8. While offline it
+   * tries only once every `offlineRetryMs`, or at once when the browser goes `online`, the tab
+   * becomes visible again or `retry()` is called.
    */
   maxAttempts?: number;
   /** Pause between the slow background attempts while `offline`. Default 60 s. */
@@ -78,7 +77,7 @@ export function createFeedClient(options: FeedClientOptions): FeedClient {
   let socket: WebSocketLike | null = null;
   let isOpen = false;
   let closed = false;
-  /** True once `maxAttempts` failed: no automatic retry until `retry()`. */
+  /** True once `maxAttempts` failed: only the slow timer, browser events and `retry()` reconnect. */
   let gaveUp = false;
   let attempts = 0;
   let lastTickAt: number | null = null;
@@ -247,10 +246,21 @@ export function createFeedClient(options: FeedClientOptions): FeedClient {
     open();
   }
 
-  function retry() {
+  /**
+   * Reconnect now. `force` is the user's Retry now: it replaces even a socket that is still
+   * opening. The browser events are not forced, so returning to the tab during a slow handshake
+   * lets that handshake finish instead of starting over.
+   */
+  function retry(force: boolean) {
     if (closed || isOpen) return;
     // Only a client that has connected (or tried to) has anything to retry.
     if (!socket && !reconnectTimer && !gaveUp && listeners.size === 0) return;
+    if (socket && !force) {
+      // A handshake is under way: give it a fresh attempt budget and let it finish.
+      attempts = 0;
+      gaveUp = false;
+      return;
+    }
     if (reconnectTimer) clearTimeout(reconnectTimer);
     reconnectTimer = null;
     if (slowTimer) clearTimeout(slowTimer);
@@ -275,9 +285,10 @@ export function createFeedClient(options: FeedClientOptions): FeedClient {
     };
   };
   const onVisibility = () => {
-    if (g.document?.visibilityState === "visible") retry();
+    if (g.document?.visibilityState === "visible") retry(false);
   };
-  g.addEventListener?.("online", retry);
+  const onOnline = () => retry(false);
+  g.addEventListener?.("online", onOnline);
   g.document?.addEventListener?.("visibilitychange", onVisibility);
 
   return {
@@ -320,10 +331,10 @@ export function createFeedClient(options: FeedClientOptions): FeedClient {
     },
     getLastTickAt: () => lastTickAt,
     connect,
-    retry,
+    retry: () => retry(true),
     close() {
       closed = true;
-      g.removeEventListener?.("online", retry);
+      g.removeEventListener?.("online", onOnline);
       g.document?.removeEventListener?.("visibilitychange", onVisibility);
       if (reconnectTimer) clearTimeout(reconnectTimer);
       reconnectTimer = null;

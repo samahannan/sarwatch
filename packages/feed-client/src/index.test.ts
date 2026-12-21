@@ -182,7 +182,7 @@ describe("feed client", () => {
     expect(c.getStatus()).toBe("offline");
   });
 
-  it("defaults to eight failed reconnect attempts, then stops retrying on its own", () => {
+  it("defaults to eight failed reconnect attempts, then only the slow retry remains", () => {
     const c = make({ random: () => 0 });
     c.subscribe("AAPL", () => {});
     for (let i = 0; i < 8; i++) {
@@ -324,6 +324,19 @@ describe("feed client", () => {
       doc.visibilityState = "visible";
       doc.dispatchEvent(new Event("visibilitychange"));
       expect(FakeSocket.all).toHaveLength(2);
+    });
+
+    it("lets a handshake in progress finish when the tab becomes visible; Retry now replaces it", () => {
+      const c = dropped();
+      win.dispatchEvent(new Event("online")); // second socket, still opening
+      expect(FakeSocket.all).toHaveLength(2);
+      doc.dispatchEvent(new Event("visibilitychange"));
+      win.dispatchEvent(new Event("online"));
+      expect(FakeSocket.all).toHaveLength(2);
+      c.retry();
+      expect(FakeSocket.all).toHaveLength(3);
+      last().open();
+      expect(c.getStatus()).toBe("live");
     });
 
     it("leaves a live connection alone", () => {
