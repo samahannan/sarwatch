@@ -1,5 +1,5 @@
-import { parseServerMessage } from "@sarwatch/protocol";
 import type { SnapshotMessage, TickMessage } from "@sarwatch/protocol";
+import { parseServerMessage } from "@sarwatch/protocol";
 
 export type FeedStatus = "connecting" | "live" | "reconnecting" | "offline";
 export type FeedMessage = SnapshotMessage | TickMessage;

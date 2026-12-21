@@ -15,6 +15,21 @@ The Price Feed server: a plain Node + TypeScript process (no framework; `ws` for
 - `GET /health` returns `{"ok":true}`.
 - `GET /stocks` returns `{"stocks":[{"symbol":"AAPL","name":"Apple Inc."}, ...]}`, the whole Market (the data lives in `src/market-data.ts`).
 
+- `GET /candles?symbol=AAPL&resolution=5&from=<ms>&to=<ms>` returns Candles aggregated from the price model.
+  - `symbol`: a Market Symbol (404 `{"code":"unknown_symbol"}` otherwise).
+  - `resolution`: minutes, canonical values `5`, `60`, `240`, `1440`, `10080`. The Finnhub codes `D` (1440) and `W` (10080) are accepted too. The response always reports minutes.
+  - `from`, `to`: unix **milliseconds** (like Tick `ts`; not Finnhub's seconds), `from <= to`. `to` is clamped to the server clock. Use `periodRange(period, now)` from `@sarwatch/protocol` to build the range for a Period (1D starts at the Trading Day start).
+  - Invalid or missing params give 400 `{"code":"invalid_query","error":...}`; a range of more than 5000 Candles gives 400 `{"code":"too_many_candles"}`.
+  - Buckets sit on the resolution grid (multiples of the resolution since the epoch, so daily Candles start at 00:00 UTC). `ts` is the bucket start. A Candle's `open` is the price at its start, which equals the previous Candle's `close`; the first 1D Candle opens at the Previous Close; the current partial bucket closes at the live price. High and low come from interior samples (every minute for 5-minute Candles, otherwise 12 evenly spaced points; hourly Candles share the memoised 5-minute samples with `dayStats`).
+  - Cached with `Cache-Control: public, max-age=N`: 15 s (5 min), 60 s (1 h), 120 s (4 h), 300 s (1 d, 1 w). CORS matches `/stocks`.
+
+```json
+{ "symbol": "AAPL", "resolution": 5, "candles": [
+  { "ts": 1781481600000, "open": 227.9, "high": 228.3, "low": 227.7, "close": 228.1 } ] }
+```
+
+Measured warm on one Symbol: 5Y weekly ~22 ms (262 Candles), 1D 5-minute ~10 ms (288), 1Y daily ~30 ms.
+
 ## WebSocket protocol
 
 Connect to `ws://localhost:4000`. Every message is a JSON object with a `type`. The schemas live in `@sarwatch/protocol`.
@@ -41,7 +56,7 @@ Server to client:
 
 ## Simulation model
 
-`priceAt(seed, symbol, tMs)` in `src/simulation.ts` is a pure function with no state and no wall-clock reads. Each Symbol's log price is a sum of 23 octaves of seeded noise: octave k draws a Gaussian from a hash of (seed, Symbol, k, lattice index) at every 2^k seconds and interpolates smoothly between lattice points, with amplitude proportional to the square root of the period (random-walk scaling) times the Symbol's volatility. A small per-Symbol annual drift is added, the result is scaled by the Symbol's base price, and rounded to cents. Because any instant can be evaluated directly, two servers with the same seed agree to the cent, and history (ticket #11) comes from the same function. A Trading Day starts at 00:00 UTC; Previous Close (and day open) is the price at that boundary; day high and low are taken over one-minute samples since then plus the current price.
+`priceAt(seed, symbol, tMs)` in `src/simulation.ts` is a pure function with no state and no wall-clock reads. Each Symbol's log price is a sum of 23 octaves of seeded noise: octave k draws a Gaussian from a hash of (seed, Symbol, k, lattice index) at every 2^k seconds and interpolates smoothly between lattice points, with amplitude proportional to the square root of the period (random-walk scaling) times the Symbol's volatility. A small per-Symbol annual drift is added, the result is scaled by the Symbol's base price, and rounded to cents. Because any instant can be evaluated directly, two servers with the same seed agree to the cent, and history (`/candles`) comes from the same function. A Trading Day starts at 00:00 UTC; Previous Close (and day open) is the price at that boundary; day high and low are taken over one-minute samples since then plus the current price.
 
 ## Tests
 

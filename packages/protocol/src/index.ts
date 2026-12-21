@@ -18,6 +18,7 @@ export const PeriodSchema = z.enum(PERIODS);
 export type Period = z.infer<typeof PeriodSchema>;
 
 export const CandleSchema = z.object({
+  /** Bucket start, unix milliseconds (like Tick `ts`). */
   ts: z.number(),
   open: z.number(),
   high: z.number(),
@@ -25,6 +26,65 @@ export const CandleSchema = z.object({
   close: z.number(),
 });
 export type Candle = z.infer<typeof CandleSchema>;
+
+const MINUTE_MS = 60_000;
+/** A Trading Day is one UTC calendar day. */
+export const TRADING_DAY_MS = 24 * 60 * MINUTE_MS;
+
+/**
+ * Candle resolutions in minutes. Minutes are canonical (in requests and responses); the Finnhub
+ * codes `D` (1440) and `W` (10080) are also accepted in the query and normalised.
+ */
+export const RESOLUTIONS = [5, 60, 240, 1440, 10080] as const;
+export type Resolution = (typeof RESOLUTIONS)[number];
+
+export const PERIOD_CONFIG: Record<Period, { resolution: Resolution; spanMs: number }> = {
+  /** The 1D span is nominal: the range starts at the start of the current Trading Day. */
+  "1D": { resolution: 5, spanMs: TRADING_DAY_MS },
+  "1W": { resolution: 60, spanMs: 7 * TRADING_DAY_MS },
+  "1M": { resolution: 240, spanMs: 30 * TRADING_DAY_MS },
+  "1Y": { resolution: 1440, spanMs: 365 * TRADING_DAY_MS },
+  "5Y": { resolution: 10080, spanMs: 5 * 365 * TRADING_DAY_MS },
+};
+
+/** Candle range for a Period at `nowMs` (unix ms): `from` inclusive, `to` = now. */
+export function periodRange(
+  period: Period,
+  nowMs: number,
+): { from: number; to: number; resolution: Resolution } {
+  const { resolution, spanMs } = PERIOD_CONFIG[period];
+  const from =
+    period === "1D" ? Math.floor(nowMs / TRADING_DAY_MS) * TRADING_DAY_MS : nowMs - spanMs;
+  return { from, to: nowMs, resolution };
+}
+
+const RESOLUTION_ALIASES: Record<string, string> = { D: "1440", W: "10080" };
+
+const ResolutionSchema = z.preprocess(
+  (v) => (typeof v === "string" ? (RESOLUTION_ALIASES[v] ?? v) : v),
+  z.coerce.number().refine((n): n is Resolution => (RESOLUTIONS as readonly number[]).includes(n), {
+    message: `resolution must be one of ${RESOLUTIONS.join(", ")} (minutes) or D, W`,
+  }),
+) as unknown as z.ZodType<Resolution, unknown>;
+
+/** Query of `GET /candles`. `from` and `to` are unix milliseconds (not Finnhub's seconds). */
+export const CandlesQuerySchema = z
+  .object({
+    symbol: SymbolSchema,
+    resolution: ResolutionSchema,
+    from: z.coerce.number().int().nonnegative(),
+    to: z.coerce.number().int().nonnegative(),
+  })
+  .refine((q) => q.from <= q.to, { message: "from must not be after to", path: ["from"] });
+export type CandlesQuery = z.infer<typeof CandlesQuerySchema>;
+
+/** Response body of `GET /candles`; `resolution` is in minutes. */
+export const CandlesResponseSchema = z.object({
+  symbol: SymbolSchema,
+  resolution: z.number(),
+  candles: z.array(CandleSchema),
+});
+export type CandlesResponse = z.infer<typeof CandlesResponseSchema>;
 
 // Client -> server
 

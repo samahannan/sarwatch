@@ -1,7 +1,7 @@
-import { act, render, screen, within } from "@testing-library/react";
-import { renderToString } from "react-dom/server";
 import type { FeedClient, FeedListener, FeedStatus } from "@sarwatch/feed-client";
 import type { Stock } from "@sarwatch/protocol";
+import { act, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeedProvider } from "@/features/feed";
 import { MarketCaption } from "./market-caption";

@@ -1,5 +1,5 @@
-export { FeedProvider } from "./feed-provider";
 export { getChange, getChangePercent, isUp } from "./derive";
+export { FeedProvider } from "./feed-provider";
 export {
   useConnectionStatus,
   useFeedStatus,
@@ -8,5 +8,5 @@ export {
   useLivePrice,
   useOfflineSince,
 } from "./hooks";
-export { SORT_THROTTLE_MS, useThrottledSortedSymbols } from "./use-throttled-sorted-symbols";
 export type { Quote } from "./store";
+export { SORT_THROTTLE_MS, useThrottledSortedSymbols } from "./use-throttled-sorted-symbols";

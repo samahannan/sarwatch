@@ -1,6 +1,8 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import {
+  CandlesQuerySchema,
+  type CandlesResponse,
   parseClientMessage,
   type ServerMessage,
   type StocksResponse,
@@ -9,7 +11,7 @@ import {
 import { type WebSocket, WebSocketServer } from "ws";
 import { DEFAULT_PORT, DEFAULT_SEED, isOriginAllowed } from "./config.js";
 import { findStock, MARKET } from "./market-data.js";
-import { dayStats, priceAt, tradingDayStart } from "./simulation.js";
+import { candlesBetween, dayStats, priceAt, tradingDayStart } from "./simulation.js";
 
 export { DEFAULT_PORT, resolvePort } from "./config.js";
 
@@ -39,6 +41,9 @@ const MISSED_PONGS_ALLOWED = 2;
 const BURST_CHANCE = 0.08;
 const BURST_GAP_MS = 60;
 const MAX_PAYLOAD_BYTES = 64 * 1024;
+const MAX_CANDLES = 5000;
+/** Cache-Control max-age in seconds per resolution (minutes). */
+const CANDLE_MAX_AGE: Record<number, number> = { 5: 15, 60: 60, 240: 120, 1440: 300, 10080: 300 };
 
 export async function createFeedServer(options: FeedServerOptions = {}): Promise<FeedServer> {
   const seed = options.seed ?? DEFAULT_SEED;
@@ -174,6 +179,34 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
     }
     if (req.method === "GET" && path === "/health") return json(200, { ok: true });
     if (req.method === "GET" && path === "/stocks") return json(200, stocksBody);
+    if (req.method === "GET" && path === "/candles") {
+      const url = new URL(req.url ?? "", "http://localhost");
+      const parsed = CandlesQuerySchema.safeParse(Object.fromEntries(url.searchParams));
+      if (!parsed.success) {
+        return json(400, { code: "invalid_query", error: parsed.error.issues[0]?.message });
+      }
+      const { symbol, resolution, from } = parsed.data;
+      if (!findStock(symbol)) {
+        return json(404, { code: "unknown_symbol", error: `Unknown symbol ${symbol}` });
+      }
+      const now = clock.now();
+      const to = Math.min(parsed.data.to, now);
+      const bucketMs = resolution * 60_000;
+      const count = Math.ceil((to - Math.floor(from / bucketMs) * bucketMs) / bucketMs);
+      if (count > MAX_CANDLES) {
+        return json(400, {
+          code: "too_many_candles",
+          error: `Range yields ${count} candles; the maximum is ${MAX_CANDLES}`,
+        });
+      }
+      const body: CandlesResponse = {
+        symbol,
+        resolution,
+        candles: candlesBetween(seed, symbol, from, to, resolution, now),
+      };
+      res.setHeader("cache-control", `public, max-age=${CANDLE_MAX_AGE[resolution]}`);
+      return json(200, body);
+    }
     json(404, { error: "not found" });
   });
 

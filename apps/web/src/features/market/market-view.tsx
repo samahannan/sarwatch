@@ -9,8 +9,8 @@ import { useThrottledSortedSymbols } from "@/features/feed";
 import { IndicesRow } from "./indices-row";
 import { MarketList } from "./market-list";
 import { SearchField } from "./search-field";
-import { filterStocks, parseSort, sortBySymbol } from "./sort";
 import type { SortKey } from "./sort";
+import { filterStocks, parseSort, sortBySymbol } from "./sort";
 import { SortMenu } from "./sort-menu";
 
 export const SEARCH_DEBOUNCE_MS = 150;

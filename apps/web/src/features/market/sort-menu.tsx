@@ -8,8 +8,8 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { parseSort, SORT_OPTIONS, sortLabel } from "./sort";
 import type { SortKey } from "./sort";
+import { parseSort, SORT_OPTIONS, sortLabel } from "./sort";
 
 /** Handoff 5.3: a button showing the current sort, opening a menu of radio items. */
 export function SortMenu({

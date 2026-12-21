@@ -1,5 +1,5 @@
-import { StocksResponseSchema } from "@sarwatch/protocol";
 import type { Stock } from "@sarwatch/protocol";
+import { StocksResponseSchema } from "@sarwatch/protocol";
 
 const DEFAULT_API_URL = "http://localhost:4000";
 

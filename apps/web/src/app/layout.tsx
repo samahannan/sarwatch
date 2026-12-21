@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { GeistSans } from "geist/font/sans";
 import { ThemeProvider } from "next-themes";
-import { FeedProvider } from "@/features/feed";
 import { AppBar } from "@/components/layout/app-bar";
+import { FeedProvider } from "@/features/feed";
 
 export const metadata: Metadata = {
   title: "sarwatch",

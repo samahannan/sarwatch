@@ -1,7 +1,7 @@
-import { act, fireEvent, render, waitFor, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import type { FeedClient, FeedListener } from "@sarwatch/feed-client";
 import type { Stock } from "@sarwatch/protocol";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeedProvider } from "@/features/feed";
 import { MarketView } from "./market-view";
