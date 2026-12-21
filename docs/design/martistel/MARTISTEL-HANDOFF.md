@@ -20,29 +20,7 @@ Handoff decisions 1 (flat canvas), 3 (direction on the Change only, never on the
 
 ## Tokens
 
-Same token names as before, new values. Light is the design; dark is derived here (no dark board exists) and must pass the contrast test (4.5:1 for `ink`, `mute`, `up`, `down` on `bg` and `fill`; `on-blue` on `blue`).
-
-| Token | Light | Dark (derived) | Use |
-|---|---|---|---|
-| `bg` | `#F9F9F9` | `#1E1714` | Page background |
-| `ink` | `#5A4847` | `#F3EBE3` | Primary text and icons (warm brown / cream) |
-| `mute` | `#7A6665` | `#B8A9A1` | Secondary text, captions, axis labels |
-| `faint` | `#A8999A` | `#7E7069` | Disabled and "Soon" values only (not 4.5:1) |
-| `line` | `#7A6665` | `#8E7F77` | Unstarred star outline, chart reference and hover lines |
-| `fill` | `#FFF4E2` | `#2B221E` | The one surface tint: search field, pills, monogram discs, selected row, skeletons, tiles |
-| `blue` | `#F3DF9A` | `#F3DF9A` | Primary button background. Named `blue` for continuity; it is yellow. |
-| `on-blue` | `#3A2C2B` | `#3A2C2B` | Text on the primary button |
-| `star` | `#FF794A` | `#FF8A5E` | Starred star, logo dot, active markers |
-| `accent` | `#E9571F` | `#FF9A70` | Display headings (page title, marketing H1, feature titles) |
-| `up` | `#0A7D45` | `#3CCB7F` | Positive change, rising chart |
-| `down` | `#CF222E` | `#FF6B6B` | Negative change, falling chart |
-| `sky` | `#55BFE7` | `#55BFE7` | Marketing hero panel, "charts" card, closing band, one mover tile colour |
-| `coral` | `#FF794A` | `#FF794A` | Marketing "watchlist" card, mascot body, one mover tile colour |
-| `sun` | `#F3DF9A` | `#F3DF9A` | Marketing "what's in the app" band, active nav pill, active tab |
-| `on-panel` | `#3A2C2B` | `#3A2C2B` | Text on `sky`, `coral`, `sun` panels (always dark) |
-| `separator` | `#E6E4E5` | `#3A2F2A` | Hairlines where the templates use `#E6E4E5` |
-
-Dark values that fail the contrast test may be nudged; keep the hue family.
+The token values in this section were superseded by the Ledger palette (paper and navy with a green accent). The current light and dark values, the band tokens and the contrast rules are in [`docs/design/PALETTE.md`](../PALETTE.md). Token names are unchanged apart from the new `green`, `green-text` and band tokens; the roles below (for example `blue` as the primary button, `accent` for display headings) still apply.
 
 ## Type
 

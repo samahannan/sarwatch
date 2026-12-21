@@ -52,6 +52,12 @@ describe("colour contrast (handoff 3.1)", () => {
   // `accent` is only used on display headings of 28px bold or more (WCAG large text: 3:1), never on small text.
   for (const surface of ["bg", "fill"]) pairs.push(["accent", surface, 3]);
   pairs.push(["on-blue", "blue", 4.5]);
+  // Feature band (docs/design/PALETTE.md): card text on its card, the H2 (`ink`) on the band.
+  pairs.push(["ink", "band", 4.5]);
+  pairs.push(["on-panel-deep", "panel-deep", 4.5]);
+  pairs.push(["on-panel-deep-muted", "panel-deep", 4.5]);
+  pairs.push(["on-panel-green", "panel-green", 4.5]);
+  pairs.push(["on-panel-pale", "panel-pale", 4.5]);
   for (const panel of ["sky", "coral", "sun"]) pairs.push(["on-panel", panel, 4.5]);
   // Focus ring on the coloured panels switches to `on-panel` (`.focus-on-panel`), tested above.
   const ringPairs: [string, string, number][] = [
@@ -59,8 +65,16 @@ describe("colour contrast (handoff 3.1)", () => {
     ["ring", "fill", 3],
   ];
 
+  // The starred star is a non-text indicator (3:1). In light it is the green surface shade (about
+  // 2.3:1 on paper), an explicit exemption chosen by the maintainer: the star's state is also
+  // conveyed by `aria-pressed` and its label, so colour is not the only signal. Dark must pass.
+  const starPairs: [string, string, number][] = [
+    ["star", "bg", 3],
+    ["star", "fill", 3],
+  ];
+
   for (const [theme, values] of Object.entries(themes)) {
-    const themePairs = [...pairs, ...ringPairs];
+    const themePairs = [...pairs, ...ringPairs, ...(theme === "dark" ? starPairs : [])];
     for (const [text, surface, min] of themePairs) {
       it(`${theme}: ${text} on ${surface} is at least ${min}:1`, () => {
         const fg = values[text];

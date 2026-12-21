@@ -129,23 +129,27 @@ const previews: Record<string, ReactNode> = {
   ),
 };
 
-/** Per card: panel colour, title colour and body colour (the cream card follows the theme). */
+/** Per card: panel colour, title colour and body colour (band tokens, docs/design/PALETTE.md). */
 const tones: Record<string, { card: string; title: string; body: string }> = {
-  "price-list": { card: "bg-fill", title: "text-accent", body: "text-ink" },
-  watchlist: { card: "bg-coral", title: "text-on-panel", body: "text-on-panel" },
-  charts: { card: "bg-sky", title: "text-on-panel", body: "text-on-panel" },
+  "price-list": {
+    card: "bg-panel-deep",
+    title: "text-on-panel-deep",
+    body: "text-on-panel-deep-muted",
+  },
+  watchlist: { card: "bg-panel-green", title: "text-on-panel-green", body: "text-on-panel-green" },
+  charts: { card: "bg-panel-pale", title: "text-on-panel-pale", body: "text-on-panel-pale" },
 };
 
-/** "What's in the app": a full-width `sun` band, three cards, three columns from 720px. */
+/** "What's in the app": a full-width `band`, three cards, three columns from 720px. */
 export function FeaturesSection() {
   return (
     <section
       id="features"
       aria-labelledby="features-heading"
-      className="scroll-mt-4 bg-sun text-on-panel"
+      className="scroll-mt-4 bg-band text-ink"
     >
       <div className="mx-auto w-full max-w-280 px-5 py-14 desk:px-8 desk:py-20">
-        <h2 id="features-heading" className="type-display-h2">
+        <h2 id="features-heading" className="type-display-h2 text-ink">
           {copy.features.heading}
         </h2>
         <ul className="mt-8 grid gap-1.5 desk:mt-12 desk:grid-cols-3">
