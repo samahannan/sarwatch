@@ -3,8 +3,11 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Figtree, Sora } from "next/font/google";
 import { ThemeProvider } from "next-themes";
+import { Suspense } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { FeedProvider } from "@/features/feed";
+// PROTOTYPE — throwaway palette switcher, development only.
+import { PaletteSwitcher } from "@/features/prototype/palette-switcher";
 import { QueryProvider } from "@/lib/query-provider";
 
 const sora = Sora({
@@ -51,6 +54,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <FeedProvider>{children}</FeedProvider>
             </QueryProvider>
             <Toaster />
+            {process.env.NODE_ENV !== "production" && (
+              <Suspense fallback={null}>
+                <PaletteSwitcher />
+              </Suspense>
+            )}
           </ThemeProvider>
         </body>
       </html>
