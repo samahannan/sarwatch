@@ -15,7 +15,7 @@ function Chip({ symbol }: { symbol: string }) {
       data-testid={`ticker-${symbol}`}
       className={cn("type-caption flex shrink-0 items-center gap-2 pr-8", !live && "opacity-50")}
     >
-      <span className="type-small">{symbol}</span>
+      <span className="type-small font-bold">{symbol}</span>
       {quote ? (
         <>
           <span>{formatPrice(quote.price)}</span>

@@ -232,35 +232,6 @@
   font-weight: 500;
   color: var(--mute);
 }
-/* Old marketing names, kept until the marketing page moves to type-display-* (ticket #31). */
-@utility type-marketing-h1 {
-  font-family: var(--font-display);
-  font-size: 34px;
-  line-height: 1.08;
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  color: var(--accent);
-  @variant desk {
-    font-size: 52px;
-  }
-}
-@utility type-marketing-h2 {
-  font-family: var(--font-display);
-  font-size: 28px;
-  line-height: 1.1;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  text-transform: lowercase;
-  @variant desk {
-    font-size: 40px;
-  }
-}
-@utility type-marketing-lead {
-  font-size: 17px;
-  line-height: 26px;
-  font-weight: 500;
-}
-
 @utility type-price {
   font-family: var(--font-display);
   font-weight: 700;
@@ -374,8 +345,8 @@
 .mascot-body {
   position: absolute;
   inset: 0;
-  background: var(--ink);
-  border-radius: 52% 48% 46% 54% / 60% 56% 44% 40%;
+  background: var(--coral);
+  border-radius: 58% 42% 55% 45% / 52% 60% 40% 48%;
   animation: mascot-morph 9s ease-in-out infinite;
 }
 .mascot-eyes {
@@ -396,7 +367,7 @@
   position: relative;
   width: 2px;
   height: calc(var(--m) * 0.36);
-  background: var(--fill);
+  background: var(--on-panel);
   animation: mascot-blink 12s linear infinite;
 }
 .mascot-eye > span {
@@ -406,7 +377,7 @@
   width: calc(var(--m) * 0.11);
   height: calc(var(--m) * 0.22);
   border-radius: 999px;
-  background: var(--fill);
+  background: var(--on-panel);
   transform: translateX(-50%);
 }
 .mascot-dot {
@@ -416,9 +387,7 @@
   width: calc(var(--m) * 0.1);
   height: calc(var(--m) * 0.1);
   border-radius: 999px;
-  background: var(--star);
-  border: 3px solid var(--fill);
-  box-sizing: content-box;
+  background: var(--sun);
   animation: mascot-dot 5s ease-in-out infinite;
 }
 .mascot-shadow {
@@ -428,8 +397,7 @@
   bottom: 0;
   height: calc(var(--m) * 0.06);
   border-radius: 999px;
-  background: var(--ink);
-  opacity: 0.12;
+  background: rgba(58, 44, 43, 0.18);
   animation: mascot-shadow 4s ease-in-out infinite;
 }
 .mascot-chip {
@@ -473,13 +441,13 @@
 @keyframes mascot-morph {
   0%,
   100% {
-    border-radius: 52% 48% 46% 54% / 60% 56% 44% 40%;
+    border-radius: 58% 42% 55% 45% / 52% 60% 40% 48%;
   }
   33% {
-    border-radius: 46% 54% 52% 48% / 52% 62% 38% 48%;
+    border-radius: 44% 56% 40% 60% / 60% 42% 58% 40%;
   }
   66% {
-    border-radius: 56% 44% 42% 58% / 56% 50% 50% 44%;
+    border-radius: 52% 48% 62% 38% / 42% 55% 45% 58%;
   }
 }
 @keyframes mascot-lean {

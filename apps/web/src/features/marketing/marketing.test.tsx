@@ -130,7 +130,7 @@ describe("ComingLater", () => {
     render(<ComingLater />);
     expect(screen.getByRole("heading", { level: 2, name: "What isn't here yet" })).toBeVisible();
     const items = screen.getAllByRole("listitem");
-    expect(items.map((li) => li.textContent?.replace("Soon", ""))).toEqual([
+    expect(items.map((li) => li.textContent?.replace("Soon", "").replace(/^\d/, ""))).toEqual([
       "Buying and selling",
       "Price alerts",
       "Portfolio",

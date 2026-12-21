@@ -4,7 +4,8 @@ import { Logo } from "@/components/logo";
 import { copy } from "./copy";
 import { PrimaryLink } from "./primary-link";
 
-const anchor = "type-small inline-flex min-h-11 items-center rounded-md px-3 hover:bg-fill";
+const anchor =
+  "type-small inline-flex min-h-11 items-center rounded-md px-3 text-mute hover:bg-fill";
 
 /** Marketing header (handoff 7): 56px on phone, 72px from 720px. */
 export function MarketingHeader() {
