@@ -151,7 +151,7 @@ The service is configured in the Railway dashboard, not from a config file: Rail
 4. Settings, Build, Watch Paths: `/apps/feed/**`, `/packages/protocol/**` and `/pnpm-lock.yaml`, so web-only changes do not redeploy the feed.
 5. Set the variables below, then Networking: generate a public domain.
 
-The feed limits abuse per client IP: HTTP requests are rate limited (20 requests/s, burst 40, then 429 with `Retry-After`; `GET /candles` has a stricter 4 requests/s, burst 10 on top), `GET /candles` is capped at 400 Candles per request and 5 years of lookback, and each IP may hold 10 WebSocket connections, each with at most 100 subscriptions and 50 messages/s (burst 300, unsubscribes free; beyond that the socket is closed with code 1008). The full list is in `apps/feed/README.md`.
+The feed limits abuse per client IP: HTTP requests are rate limited (20 requests/s, burst 40, then 429 with `Retry-After`; `GET /candles` has a stricter 4 requests/s, burst 10 on top), `GET /candles` is capped at 400 Candles per request and 5 years of lookback, and each IP may hold 10 WebSocket connections, each with at most 100 subscriptions and 50 messages/s (burst 300, real unsubscribes free; beyond that the socket is closed with code 1008). The full list is in `apps/feed/README.md`.
 
 A good deploy log shows the install, tsup's `ESM Build success`, then `node dist/main.js` starting, `feed listening on http://localhost:4000`, the `allowed origins:` line, and `healthcheck succeeded`.
 

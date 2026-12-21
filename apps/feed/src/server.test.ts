@@ -10,7 +10,7 @@ import {
 } from "@sarwatch/protocol";
 import { afterEach, describe, expect, it } from "vitest";
 import WebSocket from "ws";
-import { resolvePort } from "./config.js";
+import { loadConfig, resolvePort } from "./config.js";
 import { MARKET } from "./market-data.js";
 import { createFeedServer, type FeedServer, type FeedServerOptions } from "./server.js";
 import { bucketStart, CandleCache, dayStats, prevClose, priceAt } from "./simulation.js";
@@ -333,6 +333,21 @@ describe("rate limiting", () => {
     expect((await health(port)).status).toBe(200); // other routes keep their budget
   });
 
+  it("FEED_RATE_LIMIT_DISABLED turns off the /candles limiter too", async () => {
+    const config = loadConfig({ FEED_RATE_LIMIT_DISABLED: "1" });
+    const { port } = await start({
+      clock: { now: () => FIXED },
+      rateLimit: config.rateLimit,
+      candlesRateLimit: config.candlesRateLimit,
+    });
+    for (let i = 0; i < 30; i++) {
+      const res = await fetch(
+        `http://localhost:${port}/candles?symbol=AAPL&resolution=5&from=${FIXED - 3_600_000}&to=${FIXED}`,
+      );
+      expect(res.status).toBe(200);
+    }
+  });
+
   it("refills with time", async () => {
     let t = 0;
     const { port } = await start({ rateLimit: { perSecond: 1, burst: 1, now: () => t } });
@@ -432,12 +447,36 @@ describe("socket limits", () => {
     expect(c.ws.readyState).toBe(WebSocket.OPEN);
   });
 
-  it("does not charge unsubscribes against the message budget", async () => {
-    const { port } = await start({ socketLimits: { messagesPerSecond: 1, messageBurst: 3 } });
+  it("keeps real unsubscribes free: 100 after 100 subscribes", async () => {
+    const { port } = await start({
+      meanTickIntervalMs: 60_000,
+      socketLimits: { messagesPerSecond: 1, messageBurst: 101 },
+    });
     const c = await Client.connect(port);
-    for (let i = 0; i < 50; i++) c.send({ type: "unsubscribe", symbol: "AAPL" });
+    for (const { symbol } of MARKET) c.send({ type: "subscribe", symbol });
+    await c.waitFor((m) => m.filter((x) => x.type === "snapshot").length === MARKET.length);
+    for (const { symbol } of MARKET) c.send({ type: "unsubscribe", symbol });
     await new Promise((r) => setTimeout(r, 100));
     expect(c.ws.readyState).toBe(WebSocket.OPEN);
+  });
+
+  it.each([
+    ["unknown Symbols", "ZZZZ"],
+    ["Symbols that are not subscribed", "AAPL"],
+  ])("charges unsubscribes for %s and closes with 1008 when over budget", async (_name, symbol) => {
+    const { port } = await start({ socketLimits: { messagesPerSecond: 1, messageBurst: 5 } });
+    const c = await Client.connect(port);
+    const closed = new Promise<number>((resolve) => c.ws.once("close", (code) => resolve(code)));
+    for (let i = 0; i < 30; i++) c.send({ type: "unsubscribe", symbol });
+    expect(await closed).toBe(1008);
+  });
+
+  it("closes the socket on a frame above the size cap, even a padded valid message", async () => {
+    const { port } = await start();
+    const c = await Client.connect(port);
+    const closed = new Promise<number>((resolve) => c.ws.once("close", (code) => resolve(code)));
+    c.send({ type: "unsubscribe", symbol: "AAPL", pad: "x".repeat(8 * 1024) });
+    expect(await closed).toBe(1009);
   });
 
   it("allows the whole Market in one socket and refuses a subscription beyond the cap", async () => {
