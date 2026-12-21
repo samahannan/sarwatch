@@ -26,7 +26,10 @@ export default async function StockPage({ params }: PageProps<"/markets/[symbol]
   return (
     <div className="mx-auto w-full max-w-240 px-5 pb-8 desk:px-8">
       <div className="flex items-center justify-between">
-        <Link href="/markets" className="type-small -ml-2 flex min-h-11 items-center px-2">
+        <Link
+          href="/markets"
+          className="type-small flex min-h-11 items-center px-2 -ml-2 text-mute"
+        >
           ‹ Markets
         </Link>
         <StarButton symbol={symbol} className="-mr-3" />

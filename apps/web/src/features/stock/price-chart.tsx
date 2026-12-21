@@ -64,7 +64,7 @@ function TooltipPill({
       ? `O ${formatAmount(point.open)} · H ${formatAmount(point.high)} · L ${formatAmount(point.low)} · C ${formatAmount(point.close)}`
       : formatPrice(point.price);
   return (
-    <div className="type-micro whitespace-nowrap rounded-full bg-ink px-3 py-1 text-bg">
+    <div className="type-micro whitespace-nowrap rounded-lg bg-ink px-2.5 py-1 text-bg">
       {text} · {formatTooltipTime(point.ts, period)}
     </div>
   );
@@ -212,7 +212,7 @@ export function PriceChart({
                 dot={false}
                 activeDot={{
                   r: 4,
-                  fill: "var(--color-price)",
+                  fill: "var(--ink)",
                   stroke: "var(--bg)",
                   strokeWidth: 2,
                 }}

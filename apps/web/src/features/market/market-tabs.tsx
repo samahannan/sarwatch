@@ -63,8 +63,8 @@ export function MarketTabs({ value, onChange, watchlistCount }: MarketTabsProps)
             className="flex min-h-11 items-center"
           >
             <span
-              className={`type-small inline-flex h-9 items-center rounded-full px-4 ${
-                active ? "bg-fill text-ink" : "text-mute"
+              className={`type-small inline-flex h-9 items-center rounded-lg px-3.5 ${
+                active ? "bg-sun text-on-panel" : "text-mute"
               }`}
             >
               {label(tab)}

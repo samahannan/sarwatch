@@ -11,7 +11,7 @@ interface PeriodTabsProps {
   onChange: (period: Period) => void;
 }
 
-/** Handoff 6.1 item 7: plain-text Period selector; the active tab is underlined. */
+/** Handoff 6.1 item 7: plain-text Period selector; the active tab sits on a `sun` pill. */
 export function PeriodTabs({ value, onChange }: PeriodTabsProps) {
   const refs = useRef<Partial<Record<Period, HTMLButtonElement | null>>>({});
 
@@ -45,12 +45,12 @@ export function PeriodTabs({ value, onChange }: PeriodTabsProps) {
             aria-selected={active}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(period)}
-            className="type-small flex h-11 min-w-11 items-center justify-center px-1"
+            className="type-small flex h-11 min-w-11 items-center justify-center px-0.5"
           >
             <span
               className={cn(
-                "border-b-2 py-0.5",
-                active ? "border-ink font-semibold text-ink" : "border-transparent text-mute",
+                "inline-block rounded-lg px-2 py-1 font-semibold",
+                active ? "bg-sun text-on-panel" : "text-mute",
               )}
             >
               {period}

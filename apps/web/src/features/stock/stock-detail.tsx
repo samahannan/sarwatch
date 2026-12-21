@@ -23,8 +23,7 @@ interface StockDetailProps {
   embed?: boolean;
 }
 
-const pill =
-  "type-small inline-flex min-h-11 items-center justify-center rounded-full bg-fill px-6";
+const pill = "type-small inline-flex min-h-11 items-center justify-center rounded-lg bg-fill px-5";
 
 /** Price, Change, chart, Period tabs and the Today block for one Stock (handoff 6.1). */
 export function StockDetail({ symbol, name, embed = false }: StockDetailProps) {
@@ -59,7 +58,7 @@ export function StockDetail({ symbol, name, embed = false }: StockDetailProps) {
           <p
             data-testid="price"
             className={cn(
-              "font-semibold leading-[1.1] tracking-[-0.03em] text-ink",
+              "type-price leading-[1.1] text-ink",
               embed ? "text-[44px]" : "text-[40px] desk:text-[56px]",
             )}
           >

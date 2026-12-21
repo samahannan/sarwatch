@@ -73,7 +73,7 @@ export function MarketRow({
       <span
         aria-hidden="true"
         className={cn(
-          "type-small flex size-10 shrink-0 items-center justify-center rounded-full bg-fill",
+          "flex size-10 shrink-0 items-center justify-center rounded-full bg-fill text-[13px] leading-4 font-semibold tracking-[0.02em] text-ink",
           selected && "desk:bg-bg",
         )}
       >

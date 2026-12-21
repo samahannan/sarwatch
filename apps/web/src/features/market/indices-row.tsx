@@ -11,7 +11,7 @@ export function IndicesRow({ stacked = false }: { stacked?: boolean }) {
     <div key={name} className="flex flex-col gap-1">
       <span className="type-caption text-mute">{name}</span>
       <span className="flex items-center gap-1.5">
-        <span className="type-body text-faint">—</span>
+        <span className="type-empty-title text-faint">—</span>
         <SoonTag />
       </span>
     </div>

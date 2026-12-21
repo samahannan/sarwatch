@@ -8,7 +8,16 @@ const WIDTH = 40;
 const HEIGHT = 18;
 
 /** Today's 1D Candles (shared cache with the detail page) as a tiny line; decorative. */
-export function Sparkline({ symbol, up }: { symbol: string; up: boolean }) {
+export function Sparkline({
+  symbol,
+  up,
+  className,
+}: {
+  symbol: string;
+  up: boolean;
+  /** Overrides the up/down stroke colour (the coloured Mover tiles use a dark stroke). */
+  className?: string;
+}) {
   const { data, isPending } = useCandles(symbol, "1D");
   const slot = "h-[18px] w-10 shrink-0";
 
@@ -25,7 +34,7 @@ export function Sparkline({ symbol, up }: { symbol: string; up: boolean }) {
       width={WIDTH}
       height={HEIGHT}
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-      className={cn(slot, up ? "text-up" : "text-down")}
+      className={cn(slot, className ?? (up ? "text-up" : "text-down"))}
     >
       <polyline
         points={points}

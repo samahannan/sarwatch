@@ -40,7 +40,7 @@ export function MoversRow({
       <ul
         aria-labelledby="movers-title"
         className={cn(
-          "mt-3 flex list-none snap-x gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          "mt-2 flex list-none snap-x gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           !compact && "-mx-5 scroll-pl-5 px-5 desk:-mx-8 desk:scroll-pl-8 desk:px-8",
         )}
       >
@@ -51,9 +51,13 @@ export function MoversRow({
                 <MoverTileSkeleton />
               </li>
             ))
-          : movers.map((symbol) => (
+          : movers.map((symbol, index) => (
               <li key={symbol} className="shrink-0">
-                <MoverTile symbol={symbol} onSelect={onSelect && (() => onSelect(symbol))} />
+                <MoverTile
+                  symbol={symbol}
+                  index={index}
+                  onSelect={onSelect && (() => onSelect(symbol))}
+                />
               </li>
             ))}
       </ul>

@@ -139,6 +139,26 @@ describe("MoversRow", () => {
     expect(aapl.querySelector("svg, [aria-hidden]")).not.toBeNull();
   });
 
+  it("cycles the tile colours coral, sky, fill", async () => {
+    const { feed } = setup();
+    for (const [symbol, price] of [
+      ["AAPL", 90],
+      ["MSFT", 91],
+      ["NVDA", 92],
+      ["TSLA", 93],
+    ] as const)
+      feed.snapshot(symbol, price);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
+    expect(tiles().map((t) => t.className.match(/bg-(coral|sky|fill)/)?.[1])).toEqual([
+      "coral",
+      "sky",
+      "fill",
+      "coral",
+    ]);
+  });
+
   it("shows only what exists when fewer than five have quotes, ties by Symbol", async () => {
     const { feed } = setup();
     feed.snapshot("TSLA", 102);
@@ -191,7 +211,7 @@ describe("MoversRow", () => {
     const polyline = screen.getByRole("link").querySelector("polyline");
     expect(polyline?.getAttribute("points")?.split(" ")).toHaveLength(12);
     expect(polyline).toHaveAttribute("stroke", "currentColor");
-    expect(polyline?.closest("svg")).toHaveClass("text-up");
+    expect(polyline?.closest("svg")).toHaveClass("text-on-panel");
     expect(polyline?.closest("svg")).toHaveAttribute("aria-hidden", "true");
   });
 
