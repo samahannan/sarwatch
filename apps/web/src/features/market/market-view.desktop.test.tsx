@@ -315,7 +315,9 @@ describe("split view (from 720px)", () => {
     expect(figures).toHaveTextContent("$1,234.56");
     expect(figures).toHaveTextContent("▲ 34.56");
     expect(figures).toHaveTextContent("+2.88%");
-    expect(figures).not.toHaveTextContent("(");
+    // The brackets are real text for the stacked layout; from the column breakpoint CSS hides them.
+    expect(within(figures).getByText("(")).toHaveClass("desk:@min-[461px]:hidden");
+    expect(within(figures).getByText(")")).toHaveClass("desk:@min-[461px]:hidden");
   });
 
   it("styles the selected row with fill and a bg monogram", () => {
