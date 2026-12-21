@@ -330,7 +330,7 @@ describe("inside the tab", () => {
 });
 
 describe("desktop pane", () => {
-  it("falls back to the first Watchlist row when the selected Symbol is not starred", async () => {
+  function stubDesktop() {
     stubChartSize();
     vi.spyOn(window, "matchMedia").mockImplementation(
       (query) =>
@@ -341,10 +341,27 @@ describe("desktop pane", () => {
           removeEventListener: () => {},
         }) as unknown as MediaQueryList,
     );
+  }
+
+  it("falls back to the first Watchlist row when the selected Symbol is not starred", async () => {
+    stubDesktop();
     nav.params = new URLSearchParams("tab=watchlist&symbol=TSLA");
     setup();
     await screen.findByRole("list", { name: "Stocks" });
     expect(screen.getByRole("heading", { level: 2, name: "Apple Inc." })).toBeVisible();
+    vi.restoreAllMocks();
+  });
+
+  it("hides the pane's Indices and Movers on the Watchlist tab and shows them on All", async () => {
+    stubDesktop();
+    nav.params = new URLSearchParams("tab=watchlist&symbol=AAPL");
+    setup();
+    await screen.findByRole("list", { name: "Stocks" });
+    expect(screen.queryByRole("region", { name: "Indices" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Top movers today" })).toBeNull();
+    await userEvent.click(screen.getByRole("tab", { name: "All" }));
+    expect(screen.getByRole("region", { name: "Indices" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Top movers today" })).toBeInTheDocument();
     vi.restoreAllMocks();
   });
 });

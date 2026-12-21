@@ -1,7 +1,7 @@
 "use client";
 
-import type { Stock } from "@sarwatch/protocol";
 import { useAuth, useClerk } from "@clerk/nextjs";
+import type { Stock } from "@sarwatch/protocol";
 import { SearchX, Star, TriangleAlert } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
@@ -13,7 +13,7 @@ import { useIsDesktop } from "@/lib/use-is-desktop";
 import { IndicesRow } from "./indices-row";
 import { MarketList } from "./market-list";
 import type { MarketTab } from "./market-tabs";
-import { MarketTabs, tabId, TABPANEL_ID } from "./market-tabs";
+import { MarketTabs, TABPANEL_ID, tabId } from "./market-tabs";
 import { MoversRow } from "./movers-row";
 import { SearchField } from "./search-field";
 import type { SortKey } from "./sort";
@@ -229,7 +229,14 @@ export function MarketView({ stocks, header }: { stocks: Stock[]; header?: React
           )}
         </div>
       </div>
-      {desk && <StockPane stock={selected} symbols={symbols} onSelect={select} />}
+      {desk && (
+        <StockPane
+          stock={selected}
+          symbols={symbols}
+          onSelect={select}
+          showMarketExtras={tab === "all"}
+        />
+      )}
     </div>
   );
 }
