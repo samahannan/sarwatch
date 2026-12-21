@@ -26,7 +26,7 @@ export function SearchField({ value, onChange, onClear }: SearchFieldProps) {
         placeholder="Search by symbol or name"
         autoComplete="off"
         spellCheck={false}
-        className="type-body h-full w-full rounded-full bg-transparent pr-11 pl-12 text-ink outline-none placeholder:text-mute focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:appearance-none"
+        className="type-body h-full w-full rounded-full bg-transparent pr-11 pl-12 text-ink placeholder:text-mute [&::-webkit-search-cancel-button]:appearance-none"
       />
       {value !== "" && (
         <button

@@ -133,7 +133,7 @@ test("shows five top movers and hides them while searching", async ({ page }, te
   const movers = page.getByRole("list", { name: "Top movers today" });
   await expect(movers.getByRole("link")).toHaveCount(5, { timeout: 15_000 });
   await expect(movers.getByRole("link").first()).toHaveAccessibleName(
-    /^[A-Z.]+, \$[\d,.]+, (up|down) [\d.]+% today$/,
+    /^[A-Z.]+ \$[\d,.]+ (up|down) [\d.]+% today$/,
   );
 
   await page.getByRole("searchbox", { name: "Search by symbol or name" }).fill("nvda");

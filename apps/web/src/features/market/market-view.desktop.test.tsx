@@ -358,7 +358,7 @@ describe("split view (from 720px)", () => {
 
     const tiles = await within(movers).findAllByRole("button");
     expect(tiles).toHaveLength(3);
-    expect(tiles[0]).toHaveAccessibleName(/^TSLA, /);
+    expect(tiles[0]).toHaveAccessibleName(/^TSLA \$/);
     await user.click(tiles[0] as HTMLElement);
     expect(push).toHaveBeenCalledWith(null, "", "/markets?symbol=TSLA");
     expect(rowButton(/Tesla/)).toHaveAttribute("aria-pressed", "true");

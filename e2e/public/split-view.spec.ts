@@ -54,8 +54,8 @@ test("a mover tile selects its Stock", async ({ page }) => {
   await page.goto("/markets");
   const tiles = page.getByRole("list", { name: "Top movers today" }).getByRole("button");
   await expect(tiles).toHaveCount(3, { timeout: 15_000 });
-  const label = (await tiles.first().getAttribute("aria-label")) ?? "";
-  const symbol = label.split(",")[0] ?? "";
+  // The tile's name is built from its text, which starts with the Symbol.
+  const symbol = (await tiles.first().innerText()).split(/\s/)[0] ?? "";
   await tiles.first().click();
   await expect(page).toHaveURL(new RegExp(`symbol=${symbol.replace(".", "\\.")}$`));
   await expect(paneHeading(page)).toBeVisible();
