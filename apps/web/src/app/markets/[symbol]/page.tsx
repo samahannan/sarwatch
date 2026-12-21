@@ -1,8 +1,8 @@
-import { Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StockDetail, StockHeader } from "@/features/stock";
+import { StarButton } from "@/features/watchlist";
 import { fetchStocks } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -29,15 +29,7 @@ export default async function StockPage({ params }: PageProps<"/markets/[symbol]
         <Link href="/markets" className="type-small -ml-2 flex min-h-11 items-center px-2">
           ‹ Markets
         </Link>
-        {/* Placeholder until sign-in and the Watchlist arrive; focusable but does nothing. */}
-        <button
-          type="button"
-          aria-pressed="false"
-          aria-label={`Add ${symbol} to watchlist`}
-          className="-mr-3 flex size-11 items-center justify-center rounded-lg text-line"
-        >
-          <Star aria-hidden="true" className="size-5" />
-        </button>
+        <StarButton symbol={symbol} className="-mr-3" />
       </div>
       <div className="mt-2">
         <StockHeader symbol={symbol} name={name} />

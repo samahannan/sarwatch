@@ -1,5 +1,5 @@
-import { Star } from "lucide-react";
 import Link from "next/link";
+import { StarButton } from "@/features/watchlist";
 
 interface StockHeaderProps {
   symbol: string;
@@ -38,15 +38,7 @@ export function StockHeader({ symbol, name, embed = false, titleId }: StockHeade
           >
             Full page
           </Link>
-          {/* Placeholder until sign-in and the Watchlist arrive; focusable but does nothing. */}
-          <button
-            type="button"
-            aria-pressed="false"
-            aria-label={`Add ${symbol} to watchlist`}
-            className="-mr-3 flex size-11 shrink-0 items-center justify-center rounded-lg text-line"
-          >
-            <Star aria-hidden="true" className="size-5" />
-          </button>
+          <StarButton symbol={symbol} className="-mr-3" />
         </>
       )}
     </div>

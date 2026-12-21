@@ -154,3 +154,11 @@ export function parseClientMessage(input: unknown) {
 export function parseServerMessage(input: unknown) {
   return ServerMessageSchema.safeParse(input);
 }
+
+/** Response body of `GET /api/watchlist`: the signed-in user's starred Symbols, oldest first. */
+export const WatchlistSchema = z.object({ symbols: z.array(SymbolSchema) });
+export type Watchlist = z.infer<typeof WatchlistSchema>;
+
+/** Path parameter of `PUT` and `DELETE /api/watchlist/:symbol`. */
+export const WatchlistParamsSchema = z.object({ symbol: SymbolSchema });
+export type WatchlistParams = z.infer<typeof WatchlistParamsSchema>;

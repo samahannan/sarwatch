@@ -1,7 +1,6 @@
 "use client";
 
 import type { Stock } from "@sarwatch/protocol";
-import { Star } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import {
@@ -12,6 +11,7 @@ import {
   useIsStale,
   useLivePrice,
 } from "@/features/feed";
+import { StarButton } from "@/features/watchlist";
 import { formatChange, formatChangeAmount, formatPrice, formatSignedPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -156,16 +156,7 @@ export function MarketRow({
           {figures}
         </Link>
       )}
-      {/* Placeholder until sign-in and the Watchlist arrive; focusable but does nothing. */}
-      <button
-        type="button"
-        aria-pressed="false"
-        aria-label={`Add ${symbol} to watchlist`}
-        data-testid={`star-${symbol}`}
-        className="flex size-11 shrink-0 items-center justify-center rounded-lg text-line"
-      >
-        <Star aria-hidden="true" className="size-5" />
-      </button>
+      <StarButton symbol={symbol} />
     </li>
   );
 }

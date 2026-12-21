@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
 import { defineConfig, devices } from "@playwright/test";
 
-// Ports and env are fixed here so the suite does not depend on the root `.env`.
+// Ports and the feed/API env are fixed here so the suite does not depend on the root `.env`.
 const FEED_PORT = 4100;
 const WEB_PORT = 3100;
 const API_URL = `http://localhost:${FEED_PORT}`;
@@ -10,6 +12,28 @@ const API_URL = `http://localhost:${FEED_PORT}`;
 const WEB_COMMAND = process.env.CI
   ? `pnpm --filter @sarwatch/web exec next build && pnpm --filter @sarwatch/web exec next start --port ${WEB_PORT}`
   : `pnpm --filter @sarwatch/web exec next dev --port ${WEB_PORT}`;
+
+/**
+ * The web app cannot boot without Clerk: `<ClerkProvider>` needs the publishable key and the
+ * proxy needs the secret key. The public projects sign nobody in, so those two are all they need
+ * (no test user; `E2E_CLERK_USER_*` belong to the authed project). Locally they come from the
+ * root `.env`; CI passes them as environment variables. `DATABASE_URL` is forwarded for the
+ * authed project, which stars Stocks for real.
+ */
+function webSecrets(): Record<string, string> {
+  let file: Record<string, string | undefined> = {};
+  try {
+    file = parseEnv(readFileSync(".env", "utf8"));
+  } catch {
+    // No root `.env`: rely on the process environment.
+  }
+  const out: Record<string, string> = {};
+  for (const key of ["NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "CLERK_SECRET_KEY", "DATABASE_URL"]) {
+    const value = process.env[key] || file[key];
+    if (value) out[key] = value;
+  }
+  return out;
+}
 
 export default defineConfig({
   testDir: "./e2e",
@@ -46,7 +70,7 @@ export default defineConfig({
     {
       command: WEB_COMMAND,
       url: `http://localhost:${WEB_PORT}/markets`,
-      env: { API_URL, NEXT_PUBLIC_API_URL: API_URL },
+      env: { ...webSecrets(), API_URL, NEXT_PUBLIC_API_URL: API_URL },
       reuseExistingServer: !process.env.CI,
       // A cold production build can take a while on a CI runner.
       timeout: process.env.CI ? 300_000 : 120_000,
