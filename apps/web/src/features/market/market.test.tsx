@@ -3,7 +3,8 @@ import type { Stock } from "@sarwatch/protocol";
 import { act, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FeedProvider } from "@/features/feed";
+import { FeedProvider, useFeedContext } from "@/features/feed";
+import type { FeedStore } from "@/features/feed/store";
 import { MarketCaption } from "./market-caption";
 import { MarketList } from "./market-list";
 import { ReconnectingBanner } from "./reconnecting-banner";
@@ -25,6 +26,7 @@ function createFakeFeed() {
   const listeners = new Map<string, Set<FeedListener>>();
   const statusListeners = new Set<(s: FeedStatus) => void>();
   let status: FeedStatus = "connecting";
+  const retry = vi.fn();
   const client: FeedClient = {
     subscribe(symbol, listener) {
       const set = listeners.get(symbol) ?? new Set();
@@ -39,10 +41,12 @@ function createFakeFeed() {
     },
     getLastTickAt: () => null,
     connect() {},
+    retry,
     close() {},
   };
   return {
     client,
+    retry,
     listenerCount: (symbol: string) => listeners.get(symbol)?.size ?? 0,
     setStatus(next: FeedStatus) {
       status = next;
@@ -75,9 +79,14 @@ function createFakeFeed() {
 }
 
 function setup() {
-  const feed = createFakeFeed();
+  const feed = Object.assign(createFakeFeed(), { store: undefined as FeedStore | undefined });
+  const Probe = () => {
+    feed.store = useFeedContext().store;
+    return null;
+  };
   render(
     <FeedProvider createClient={() => feed.client}>
+      <Probe />
       <MarketCaption count={stocks.length} />
       <ReconnectingBanner />
       <MarketList stocks={stocks} />
@@ -177,6 +186,40 @@ describe("market list", () => {
     expect(screen.getByRole("status", { name: "Connection status" })).toHaveTextContent(
       /^Reconnecting…$/,
     );
+  });
+
+  it("offers Retry now while reconnecting and offline, and calls the feed's retry", () => {
+    const feed = setup();
+    expect(screen.queryByRole("button", { name: "Retry now" })).not.toBeInTheDocument();
+    feed.setStatus("live");
+    expect(screen.queryByRole("button", { name: "Retry now" })).not.toBeInTheDocument();
+
+    feed.setStatus("reconnecting");
+    act(() => screen.getByRole("button", { name: "Retry now" }).click());
+    expect(feed.retry).toHaveBeenCalledTimes(1);
+
+    feed.setStatus("offline");
+    expect(screen.getByRole("status", { name: "Connection status" })).toHaveTextContent(
+      /^Can't reach the feed\./,
+    );
+    act(() => screen.getByRole("button", { name: "Retry now" }).click());
+    expect(feed.retry).toHaveBeenCalledTimes(2);
+
+    feed.setStatus("live");
+    expect(screen.queryByRole("button", { name: "Retry now" })).not.toBeInTheDocument();
+  });
+
+  it("dims a quote whose subscription was released, instead of showing a skeleton", () => {
+    const feed = setup();
+    feed.setStatus("live");
+    feed.snapshot("AAPL", 187.5, 185.35);
+    expect(screen.getByTestId("figures-AAPL")).not.toHaveClass("opacity-50");
+    act(() => {
+      // As the session does once nothing has listened for the release delay.
+      feed.store?.getState().markStale("AAPL");
+    });
+    expect(screen.getByTestId("figures-AAPL")).toHaveClass("opacity-50");
+    expect(screen.getByTestId("figures-AAPL")).toHaveTextContent("$187.50");
   });
 
   it("shows no banner while connecting for the first time", () => {

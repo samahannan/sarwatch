@@ -66,6 +66,7 @@ function createFakeFeed() {
     onStatusChange: () => () => {},
     getLastTickAt: () => null,
     connect() {},
+    retry() {},
     close() {},
   };
   return {

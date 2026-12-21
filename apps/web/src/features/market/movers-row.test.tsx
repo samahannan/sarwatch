@@ -30,6 +30,7 @@ function createFakeFeed(status: "live" | "reconnecting" = "live") {
     onStatusChange: () => () => {},
     getLastTickAt: () => null,
     connect() {},
+    retry() {},
     close() {},
   };
   return {

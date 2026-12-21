@@ -65,7 +65,8 @@ export function MarketRow({
   const { symbol, name } = stock;
   const quote = useLivePrice(symbol);
   const live = useIsLive();
-  const stale = useIsStale(quote?.lastUpdateAt);
+  // Stale: no update for 30 s, or released (scrolled away) and not subscribed since.
+  const stale = useIsStale(quote?.lastUpdateAt) || quote?.stale === true;
 
   const change = quote ? getChange(quote.price, quote.prevClose) : 0;
   const changePercent = quote ? getChangePercent(quote.price, quote.prevClose) : 0;

@@ -3,6 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeedProvider } from "./feed-provider";
+import { RELEASE_DELAY_MS } from "./session";
 import { SORT_THROTTLE_MS, useThrottledSortedSymbols } from "./use-throttled-sorted-symbols";
 
 const SYMBOLS = ["AAPL", "MSFT", "NVDA", "TSLA"];
@@ -25,6 +26,7 @@ function createFakeFeed() {
     onStatusChange: () => () => {},
     getLastTickAt: () => null,
     connect() {},
+    retry() {},
     close() {},
   };
   return {
@@ -107,9 +109,11 @@ describe("useThrottledSortedSymbols", () => {
   });
 
   it("unsubscribes when disabled and on unmount", () => {
-    const { feed, hook } = setup("desc");
+    const { feed, hook, advance } = setup("desc");
     hook.rerender({ direction: null });
     expect(hook.result.current).toBeNull();
+    expect(feed.calls.unsubscribe).toBe(0); // released after a grace period
+    advance(RELEASE_DELAY_MS);
     expect(feed.calls.unsubscribe).toBe(4);
   });
 

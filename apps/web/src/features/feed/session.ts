@@ -3,9 +3,14 @@ import { createFeedClient } from "@sarwatch/feed-client";
 import { getWebSocketUrl } from "@/lib/api";
 import type { FeedStore } from "./store";
 
+/** How long a Symbol stays subscribed after its last component leaves. */
+export const RELEASE_DELAY_MS = 5_000;
+
 export interface FeedSession {
   /** Subscribe a Symbol; the feed client is created on the first call. Returns the unsubscribe. */
   subscribe(symbol: string): () => void;
+  /** Reconnect the feed now (the banner's "Retry now"); a no-op before the first subscribe. */
+  retry(): void;
   close(): void;
 }
 
@@ -20,8 +25,15 @@ export function createFeedSession(
 ): FeedSession {
   let client: FeedClient | null = null;
   let stopStatus: (() => void) | null = null;
-  /** One feed-client listener per Symbol, however many components show it. */
-  const shared = new Map<string, { count: number; stop: () => void }>();
+  /**
+   * One feed-client listener per Symbol, however many components show it. A Symbol with no
+   * components left keeps its subscription for `RELEASE_DELAY_MS`, so a row that scrolls out of the
+   * virtualised list and straight back does not unsubscribe, resubscribe and flash a skeleton.
+   */
+  const shared = new Map<
+    string,
+    { count: number; stop: () => void; release: ReturnType<typeof setTimeout> | null }
+  >();
 
   function ensureClient(): FeedClient {
     if (client) return client;
@@ -41,8 +53,12 @@ export function createFeedSession(
           if (message.type === "snapshot") state.applySnapshot(message, now());
           else state.applyTick(message, now());
         });
-        entry = { count: 0, stop };
+        entry = { count: 0, stop, release: null };
         shared.set(symbol, entry);
+      }
+      if (entry.release) {
+        clearTimeout(entry.release);
+        entry.release = null;
       }
       entry.count += 1;
       const mine = entry;
@@ -51,17 +67,26 @@ export function createFeedSession(
         if (!active) return;
         active = false;
         mine.count -= 1;
-        if (mine.count === 0 && shared.get(symbol) === mine) {
+        if (mine.count > 0 || mine.release) return;
+        mine.release = setTimeout(() => {
+          mine.release = null;
+          if (mine.count > 0 || shared.get(symbol) !== mine) return;
           shared.delete(symbol);
           mine.stop();
-          // The quote stops being maintained once nobody listens, so a later mount must not
-          // show it; it reads as absent (skeleton) until the new subscription's snapshot.
-          store.getState().dropQuote(symbol);
-        }
+          // Nothing maintains the quote now. Keep it, flagged stale, so a row that scrolls back
+          // shows the last price dimmed instead of a skeleton; the next snapshot replaces it.
+          store.getState().markStale(symbol);
+        }, RELEASE_DELAY_MS);
       };
     },
+    retry() {
+      client?.retry();
+    },
     close() {
-      for (const entry of shared.values()) entry.stop();
+      for (const entry of shared.values()) {
+        if (entry.release) clearTimeout(entry.release);
+        entry.stop();
+      }
       shared.clear();
       stopStatus?.();
       stopStatus = null;
