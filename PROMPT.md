@@ -148,3 +148,11 @@ Wave 4 on `feat/polish-docs-marketing`: #24 CSS-first desktop shell, #18 accessi
 
 Wave 4 shipped (#24, #18, #19, #20). Copy review done by a separate agent (10 findings, applied, summary on #20). Branch review: no blockers; fixed the sr-only overflow that made the split view taller than the viewport (the flaky no-scroll test), live mascot chips (ADR-0005), phone row format regression, marketing page resilience with hourly revalidation, ADR amendments instead of rewrites, Railway setups documented (A is live), narrower preview-origin wildcard with the real team slug, audit coverage additions. Verifier PASS: 316 unit tests, 106 E2E incl. 3 authed, bundled feed healthy.
 
+## 2026-12-21 — Redesign (Martistel look)
+
+> I'm not very happy with the design it feels generic, can we apply this redesign /Users/samahannan/Downloads/Trade redesign (1).html
+> Martistel-style look for both marketing landing page and the app. Nothing in the functionality should change, only the theme, look and feel, and font
+> Ask me if anything is not straightforward
+
+Asked: dark theme (answer: derive a dark palette in the same warm family, keep the toggle) and marketing copy (answer: keep the reviewed copy). Unpacked the boards into `docs/design/martistel/` with a derived handoff. Parent #28 with tickets for tokens/fonts/shared components, app screens, and marketing + mascot.
+
