@@ -186,11 +186,7 @@ These were left out on purpose:
 
 A mobile app (React Native) is the plan for phase 2. That is why the shared packages have no React or browser code, why the Watchlist is a plain HTTP API instead of Next.js Server Actions, and why the chart's data logic is kept separate from the chart itself.
 
-Open points:
-
-- The name Sarwatch is close to Sarwa. I know, and kept it.
-- Right-to-left layout and translation have not been looked at yet.
-- The market never closes, so there is no "market closed" behaviour ([ADR-0007](docs/adr/0007-market-always-open-utc-trading-days.md)).
+The market never closes, so there is no "market closed" behaviour ([ADR-0007](docs/adr/0007-market-always-open-utc-trading-days.md)).
 
 Known limitations, and what I would change first:
 
