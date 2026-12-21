@@ -169,3 +169,7 @@ Ledger PR #34 closed unmerged; Martistel stays. Prototype on branch `proto/yello
 
 QA round 1 (#36) and illustrated Soon items (#37) on `feat/qa-round-1`. Review caught that global smooth scrolling animated Next route transitions (detail page landed 56px down on phones); scoped to the marketing page with Next's `data-scroll-behavior` guard. Soon items use the maintainer's four illustrations (tokenised inline SVG) plus an in-house Mobile app one; copy review applied two accuracy fixes. Verifier PASS: 334 unit tests, 111 E2E incl. 3 authed.
 
+> let's update the logo to this, the S sits in an orange square so it reads as an app icon, not a letter.
+
+Logo: the S now sits in a coral rounded tile with a sand glyph and dark dot; wordmark in `ink`; matching SVG favicon. Screenshots retaken.
+

@@ -88,7 +88,7 @@ Keep the existing markup and animations (morph, float, gaze and lean, blink, chi
 
 ## App bar
 
-Logo lockup (orange S, yellow dot), nav labels in Figtree 600 `mute` with the active one on a `sun` pill, Soon tags, theme toggle, account disc `fill` with `ink` initials.
+Logo lockup: the S sits in a coral rounded tile (16/64 radius) as an app icon, sand glyph, dark dot, wordmark in `ink` (QA round 2 decision; also the favicon `icon.svg`), nav labels in Figtree 600 `mute` with the active one on a `sun` pill, Soon tags, theme toggle, account disc `fill` with `ink` initials.
 
 ## Not changing
 
