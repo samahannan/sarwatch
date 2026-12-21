@@ -187,8 +187,11 @@
   *,
   *::before,
   *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: the user's reduced-motion preference must beat component-level animation and transition utilities, whatever their specificity */
     animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: same reason as above */
     transition: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: same reason as above */
     scroll-behavior: auto !important;
   }
 }

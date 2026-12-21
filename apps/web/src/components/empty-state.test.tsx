@@ -22,6 +22,23 @@ describe("EmptyState", () => {
     );
   });
 
+  it("uses an h1 title by default and h2 on request", () => {
+    const action = { label: "Go", href: "/" };
+    const { rerender } = render(<EmptyState icon={SearchX} title="T" body="b" action={action} />);
+    expect(screen.getByRole("heading", { level: 1, name: "T" })).toBeInTheDocument();
+    rerender(<EmptyState icon={SearchX} title="T" body="b" action={action} titleAs="h2" />);
+    expect(screen.getByRole("heading", { level: 2, name: "T" })).toBeInTheDocument();
+  });
+
+  it("uses a neutral pill by default and a blue one for the primary variant", () => {
+    const action = { label: "Go", href: "/" };
+    const { rerender } = render(<EmptyState icon={SearchX} title="T" body="b" action={action} />);
+    expect(screen.getByRole("link", { name: "Go" })).toHaveClass("bg-fill", "text-ink");
+    expect(screen.getByRole("link", { name: "Go" })).not.toHaveClass("bg-blue");
+    rerender(<EmptyState icon={SearchX} title="T" body="b" action={action} variant="primary" />);
+    expect(screen.getByRole("link", { name: "Go" })).toHaveClass("bg-blue", "text-on-blue");
+  });
+
   it("renders a button action that fires its handler", async () => {
     const onClick = vi.fn();
     render(

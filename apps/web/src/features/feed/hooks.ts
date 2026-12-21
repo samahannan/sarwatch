@@ -1,5 +1,6 @@
 "use client";
 
+import type { FeedStatus } from "@sarwatch/feed-client";
 import { useEffect, useSyncExternalStore } from "react";
 import { useStore } from "zustand";
 import { useShallow } from "zustand/react/shallow";
@@ -19,6 +20,18 @@ export function useFeedStatus() {
     store,
     useShallow((s) => ({ status: s.status, lastTickAt: s.lastTickAt })),
   );
+}
+
+/** Connection status only; unlike `useFeedStatus` it does not re-render on every Tick. */
+export function useConnectionStatus(): FeedStatus {
+  const { store } = useFeedContext();
+  return useStore(store, (s) => s.status);
+}
+
+/** When prices were last received, but only while the feed is not live; null otherwise. */
+export function useOfflineSince(): number | null {
+  const { store } = useFeedContext();
+  return useStore(store, (s) => (s.status === "live" ? null : s.lastTickAt));
 }
 
 /** Cheaper than `useFeedStatus` for rows: does not re-render on every Tick. */

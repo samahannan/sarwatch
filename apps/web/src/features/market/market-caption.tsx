@@ -1,13 +1,20 @@
 "use client";
 
-import { useFeedStatus } from "@/features/feed";
+import { useConnectionStatus } from "@/features/feed";
 
-/** "N stocks · Live", or "Offline" whenever the feed is not live. */
+const LABEL = {
+  connecting: "Connecting…",
+  live: "Live",
+  reconnecting: "Offline",
+  offline: "Offline",
+};
+
+/** "N stocks · Connecting…" at first, "Live" when live, "Offline" otherwise. */
 export function MarketCaption({ count }: { count: number }) {
-  const { status } = useFeedStatus();
+  const status = useConnectionStatus();
   return (
     <p className="type-caption text-mute">
-      {count} stocks · {status === "live" ? "Live" : "Offline"}
+      {count} stocks · {LABEL[status]}
     </p>
   );
 }

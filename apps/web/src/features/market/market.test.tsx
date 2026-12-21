@@ -1,4 +1,5 @@
 import { act, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import type { FeedClient, FeedListener, FeedStatus } from "@sarwatch/feed-client";
 import type { Stock } from "@sarwatch/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -97,6 +98,8 @@ describe("market list", () => {
     const list = screen.getByRole("list");
     const rows = within(list).getAllByRole("listitem");
     expect(rows).toHaveLength(2);
+    expect(rows[1]).toHaveAttribute("aria-posinset", "2");
+    expect(rows[1]).toHaveAttribute("aria-setsize", "2");
     expect(screen.getByRole("link", { name: /Apple Inc\./ })).toHaveAttribute(
       "href",
       "/markets/AAPL",
@@ -138,11 +141,11 @@ describe("market list", () => {
 
   it("flips the caption and shows the banner when the feed drops", () => {
     const feed = setup();
-    expect(screen.getByText("2 stocks · Offline")).toBeInTheDocument();
+    expect(screen.getByText("2 stocks · Connecting…")).toBeInTheDocument();
     feed.setStatus("live");
     feed.snapshot("AAPL", 187.5, 185.35);
     expect(screen.getByText("2 stocks · Live")).toBeInTheDocument();
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
 
     feed.setStatus("reconnecting");
     expect(screen.getByText("2 stocks · Offline")).toBeInTheDocument();
@@ -152,18 +155,17 @@ describe("market list", () => {
   it("shows no banner before any tick was received", () => {
     const feed = setup();
     feed.setStatus("reconnecting");
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
-  it("dims figures and stars while not live", () => {
+  it("dims price and change but not the star while not live", () => {
     const feed = setup();
     feed.setStatus("live");
     feed.snapshot("AAPL", 187.5, 185.35);
     expect(screen.getByTestId("figures-AAPL")).not.toHaveClass("opacity-50");
-    expect(screen.getByTestId("star-AAPL")).not.toHaveClass("opacity-50");
     feed.setStatus("reconnecting");
     expect(screen.getByTestId("figures-AAPL")).toHaveClass("opacity-50");
-    expect(screen.getByTestId("star-AAPL")).toHaveClass("opacity-50");
+    expect(screen.getByTestId("star-AAPL")).not.toHaveClass("opacity-50");
   });
 
   it("dims a single row after 30 s without a tick while live", () => {
@@ -182,5 +184,53 @@ describe("market list", () => {
     expect(screen.getByTestId("figures-MSFT")).not.toHaveClass("opacity-50");
     feed.tick("AAPL", 188);
     expect(screen.getByTestId("figures-AAPL")).not.toHaveClass("opacity-50");
+  });
+});
+
+const many: Stock[] = Array.from({ length: 100 }, (_, i) => {
+  const symbol = `S${String.fromCharCode(65 + Math.floor(i / 26))}${String.fromCharCode(65 + (i % 26))}`;
+  return { symbol, name: `Company ${i}` };
+});
+
+describe("market list on the server", () => {
+  it("renders the first rows with names, Symbols and skeletons", () => {
+    const feed = createFakeFeed();
+    const html = renderToString(
+      <FeedProvider createClient={() => feed.client}>
+        <MarketList stocks={many} />
+      </FeedProvider>,
+    );
+    expect(html).toContain("<li");
+    for (const { symbol, name } of many.slice(0, 15)) {
+      expect(html).toContain(name);
+      expect(html).toContain(symbol);
+    }
+    expect(html).not.toContain("$");
+    expect(html).not.toContain("Company 99");
+  });
+});
+
+describe("market list virtualisation", () => {
+  it("keeps focus on a row that scrolls out of the rendered range", () => {
+    const feed = createFakeFeed();
+    render(
+      <FeedProvider createClient={() => feed.client}>
+        <MarketList stocks={many} />
+      </FeedProvider>,
+    );
+    const link = screen.getByRole("link", { name: /^Company 2[A-Z]/ });
+    act(() => link.focus());
+    expect(document.activeElement).toBe(link);
+
+    act(() => {
+      Object.defineProperty(window, "scrollY", { value: 4500, configurable: true });
+      window.dispatchEvent(new Event("scroll"));
+    });
+    // A far row is now rendered, proving the range moved...
+    expect(screen.getByRole("link", { name: /^Company 80[A-Z]/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Company 5[A-Z]/ })).toBeNull();
+    // ...but the focused row was kept.
+    expect(screen.getByRole("link", { name: /^Company 2[A-Z]/ })).toBe(link);
+    expect(document.activeElement).toBe(link);
   });
 });

@@ -1,15 +1,20 @@
 "use client";
 
-import { useFeedStatus } from "@/features/feed";
+import { useOfflineSince } from "@/features/feed";
 import { formatTime } from "@/lib/format";
 
-/** Shown when the feed is down after prices were already received. */
+/**
+ * Live region for a dropped feed after prices were already received. The status element is
+ * always rendered and only its contents change, so screen readers announce the change.
+ */
 export function ReconnectingBanner() {
-  const { status, lastTickAt } = useFeedStatus();
-  if (status === "live" || lastTickAt === null) return null;
+  const offlineSince = useOfflineSince();
   return (
-    <div role="status" className="type-small mt-4 rounded-lg bg-fill px-4 py-3">
-      Reconnecting… Prices as of {formatTime(lastTickAt)}
+    <div
+      role="status"
+      className={offlineSince === null ? undefined : "type-small mt-4 rounded-lg bg-fill px-4 py-3"}
+    >
+      {offlineSince === null ? null : `Reconnecting… Prices as of ${formatTime(offlineSince)}`}
     </div>
   );
 }

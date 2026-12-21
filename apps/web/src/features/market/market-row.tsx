@@ -19,10 +19,13 @@ export const ROW_HEIGHT = 60;
 
 interface MarketRowProps {
   stock: Stock;
+  /** Zero-based position in the full list (rows are virtualised, so the DOM order is partial). */
+  index: number;
+  count: number;
   style?: CSSProperties;
 }
 
-export function MarketRow({ stock, style }: MarketRowProps) {
+export function MarketRow({ stock, index, count, style }: MarketRowProps) {
   const { symbol, name } = stock;
   const quote = useLivePrice(symbol);
   const live = useIsLive();
@@ -32,7 +35,13 @@ export function MarketRow({ stock, style }: MarketRowProps) {
   const changePercent = quote ? getChangePercent(quote.price, quote.prevClose) : 0;
 
   return (
-    <li style={style} className="flex items-center">
+    <li
+      style={style}
+      className="flex items-center"
+      data-index={index}
+      aria-posinset={index + 1}
+      aria-setsize={count}
+    >
       <Link
         href={`/markets/${symbol}`}
         className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-lg"
@@ -74,10 +83,7 @@ export function MarketRow({ stock, style }: MarketRowProps) {
         aria-pressed="false"
         aria-label={`Add ${symbol} to watchlist`}
         data-testid={`star-${symbol}`}
-        className={cn(
-          "flex size-11 shrink-0 items-center justify-center rounded-lg text-line",
-          !live && "opacity-50",
-        )}
+        className="flex size-11 shrink-0 items-center justify-center rounded-lg text-line"
       >
         <Star aria-hidden="true" className="size-5" />
       </button>

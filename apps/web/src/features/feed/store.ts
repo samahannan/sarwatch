@@ -24,6 +24,10 @@ export interface FeedState {
   applyTick(message: TickMessage, now: number): void;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Trading Day (00:00 UTC) containing an instant; see ADR-0007. */
+const tradingDay = (ts: number) => Math.floor(ts / DAY_MS);
+
 export type FeedStore = ReturnType<typeof createFeedStore>;
 
 export function createFeedStore() {
@@ -52,6 +56,9 @@ export function createFeedStore() {
       set((s) => {
         const prev = s.quotes[m.symbol];
         if (!prev) return {}; // a Tick before its snapshot carries no day figures
+        // High and low only extend within the Trading Day of the snapshot; a Tick from a later
+        // day leaves them alone until that day's snapshot arrives and resets them.
+        const sameDay = tradingDay(m.ts) === tradingDay(prev.ts);
         return {
           lastTickAt: now,
           quotes: {
@@ -60,8 +67,8 @@ export function createFeedStore() {
               ...prev,
               price: m.price,
               ts: m.ts,
-              high: Math.max(prev.high, m.price),
-              low: Math.min(prev.low, m.price),
+              high: sameDay ? Math.max(prev.high, m.price) : prev.high,
+              low: sameDay ? Math.min(prev.low, m.price) : prev.low,
               lastUpdateAt: now,
             },
           },

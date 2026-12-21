@@ -2,6 +2,7 @@
   "name": "@sarwatch/web",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -27,6 +28,7 @@
     "zustand": "5.1.0"
   },
   "devDependencies": {
+    "@next/env": "16.5.3",
     "@sarwatch/config": "workspace:*",
     "@tailwindcss/postcss": "4.3.5",
     "@testing-library/jest-dom": "8.0.0",

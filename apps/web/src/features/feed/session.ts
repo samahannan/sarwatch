@@ -20,6 +20,8 @@ export function createFeedSession(
 ): FeedSession {
   let client: FeedClient | null = null;
   let stopStatus: (() => void) | null = null;
+  /** One feed-client listener per Symbol, however many components show it. */
+  const shared = new Map<string, { count: number; stop: () => void }>();
 
   function ensureClient(): FeedClient {
     if (client) return client;
@@ -32,13 +34,32 @@ export function createFeedSession(
 
   return {
     subscribe(symbol) {
-      return ensureClient().subscribe(symbol, (message) => {
-        const state = store.getState();
-        if (message.type === "snapshot") state.applySnapshot(message, now());
-        else state.applyTick(message, now());
-      });
+      let entry = shared.get(symbol);
+      if (!entry) {
+        const stop = ensureClient().subscribe(symbol, (message) => {
+          const state = store.getState();
+          if (message.type === "snapshot") state.applySnapshot(message, now());
+          else state.applyTick(message, now());
+        });
+        entry = { count: 0, stop };
+        shared.set(symbol, entry);
+      }
+      entry.count += 1;
+      const mine = entry;
+      let active = true;
+      return () => {
+        if (!active) return;
+        active = false;
+        mine.count -= 1;
+        if (mine.count === 0 && shared.get(symbol) === mine) {
+          shared.delete(symbol);
+          mine.stop();
+        }
+      };
     },
     close() {
+      for (const entry of shared.values()) entry.stop();
+      shared.clear();
       stopStatus?.();
       stopStatus = null;
       client?.close();
