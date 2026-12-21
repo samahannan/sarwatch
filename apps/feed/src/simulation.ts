@@ -144,6 +144,13 @@ const WEEK_RESOLUTION_MIN = 10_080;
 /** The epoch is a Thursday; weekly buckets are shifted four days so weeks start on Monday 00:00 UTC. */
 const WEEK_GRID_OFFSET_MS = 4 * DAY_MS;
 
+/** Start of the bucket containing `tMs` on the resolution grid (weekly buckets start on Monday). */
+export function bucketStart(tMs: number, resolutionMin: number): number {
+  const bucketMs = resolutionMin * MINUTE_MS;
+  const offset = resolutionMin === WEEK_RESOLUTION_MIN ? WEEK_GRID_OFFSET_MS : 0;
+  return Math.floor((tMs - offset) / bucketMs) * bucketMs + offset;
+}
+
 /**
  * Bounded LRU of closed Candles, keyed (seed, Symbol, resolution, bucket ts). A closed bucket never
  * changes (the simulation is pure), so it is computed once; only the open bucket is recomputed.
@@ -201,13 +208,8 @@ export function candlesBetween(
   const stepMs = resolutionMin === 5 ? MINUTE_MS : bucketMs / SUBSAMPLES_PER_BUCKET;
   const shared = stepMs === SAMPLE_INTERVAL_MS;
   const end = Math.min(toMs, nowMs);
-  const offset = resolutionMin === WEEK_RESOLUTION_MIN ? WEEK_GRID_OFFSET_MS : 0;
   const out: Candle[] = [];
-  for (
-    let ts = Math.floor((fromMs - offset) / bucketMs) * bucketMs + offset;
-    ts < end;
-    ts += bucketMs
-  ) {
+  for (let ts = bucketStart(fromMs, resolutionMin); ts < end; ts += bucketMs) {
     const closed = ts + bucketMs <= nowMs;
     const cacheKey = `${seed}\u0000${symbol}\u0000${resolutionMin}\u0000${ts}`;
     const cached = closed ? cache?.get(cacheKey) : undefined;

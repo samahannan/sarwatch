@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MARKET } from "./market-data.js";
 import {
+  bucketStart,
   CandleCache,
   candlesBetween,
   DAY_MS,
@@ -121,6 +122,22 @@ describe("candle memoisation", () => {
     expect(candlesBetween("n", "AAPL", ...range, 5, NOW, cache)).not.toEqual(a);
     expect(candlesBetween("m", "MSFT", ...range, 5, NOW, cache)).not.toEqual(a);
     expect(cache.hits).toBe(0);
+  });
+
+  it("does not collide across resolutions at the same bucket ts", () => {
+    const cache = new CandleCache();
+    const ts = Date.UTC(2026, 5, 15, 10, 0, 0); // a bucket start for both 5 and 60 minutes
+    const five = candlesBetween("m", "AAPL", ts, ts + 3_600_000, 5, NOW, cache);
+    const sixty = candlesBetween("m", "AAPL", ts, ts + 3_600_000, 60, NOW, cache);
+    expect(five).toHaveLength(12);
+    expect(sixty).toHaveLength(1);
+    expect(sixty[0]).toEqual(candlesBetween("m", "AAPL", ts, ts + 3_600_000, 60, NOW)[0]);
+    expect(five[0]).toEqual(candlesBetween("m", "AAPL", ts, ts + 3_600_000, 5, NOW)[0]);
+  });
+
+  it("bucketStart puts weekly buckets on Monday", () => {
+    expect(new Date(bucketStart(NOW, 10_080)).getUTCDay()).toBe(1);
+    expect(bucketStart(NOW, 5) % 300_000).toBe(0);
   });
 
   it("is bounded and evicts the least recently used entry", () => {

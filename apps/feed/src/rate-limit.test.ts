@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createIpRateLimiter, TokenBucket } from "./rate-limit.js";
+import { createIpRateLimiter, MAX_TRACKED_IPS, TokenBucket } from "./rate-limit.js";
 
 describe("TokenBucket", () => {
   it("allows a burst, then refills over time", () => {
@@ -19,7 +19,34 @@ describe("TokenBucket", () => {
   });
 });
 
+describe("clock steps", () => {
+  it("does not mint or lose tokens when the clock goes backwards", () => {
+    const bucket = new TokenBucket(10, 2, 1000);
+    bucket.take(1000);
+    bucket.take(1000);
+    expect(bucket.take(0)).toBe(false); // stepped back: no refill, no negative elapsed
+    expect(bucket.take(1100)).toBe(true); // 100 ms after the high-water mark
+  });
+});
+
 describe("createIpRateLimiter", () => {
+  it("stays bounded under a flood of distinct IPs and prunes idle buckets", () => {
+    let t = 0;
+    const limiter = createIpRateLimiter({ perSecond: 1, burst: 2, now: () => t });
+    for (let i = 0; i < MAX_TRACKED_IPS + 500; i++) limiter.check(`ip-${i}`);
+    expect(limiter.tracked).toBeLessThanOrEqual(MAX_TRACKED_IPS);
+    t = 10_000; // every bucket is full again
+    limiter.check("fresh");
+    expect(limiter.tracked).toBeLessThanOrEqual(MAX_TRACKED_IPS);
+    for (let i = 0; i < MAX_TRACKED_IPS; i++) limiter.check(`more-${i}`);
+    expect(limiter.tracked).toBeLessThanOrEqual(MAX_TRACKED_IPS);
+  });
+
+  it("can be disabled", () => {
+    const limiter = createIpRateLimiter({ burst: 1, disabled: true, now: () => 0 });
+    for (let i = 0; i < 100; i++) expect(limiter.check("a").ok).toBe(true);
+  });
+
   it("limits each IP separately", () => {
     let t = 0;
     const limiter = createIpRateLimiter({ perSecond: 1, burst: 2, now: () => t });

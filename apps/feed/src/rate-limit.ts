@@ -32,8 +32,11 @@ export class TokenBucket {
   }
 
   private refill(now: number) {
-    this.tokens = Math.min(this.burst, this.tokens + ((now - this.last) / 1000) * this.perSecond);
-    this.last = now;
+    this.tokens = Math.min(
+      this.burst,
+      this.tokens + (Math.max(0, now - this.last) / 1000) * this.perSecond,
+    );
+    this.last = Math.max(this.last, now);
   }
 }
 
@@ -42,19 +45,21 @@ export interface RateLimitOptions {
   perSecond?: number;
   /** Burst size per IP. Default 40. */
   burst?: number;
-  /** Monotonic-ish time in ms (real time, not the simulated clock). Default Date.now. */
+  /** Switch the limiter off (E2E, where parallel workers share one IP). */
+  disabled?: boolean;
+  /** Monotonic time in ms (real time, not the simulated clock). Default performance.now. */
   now?: () => number;
 }
 
 export type RateLimitResult = { ok: true } | { ok: false; retryAfterSeconds: number };
 
-const MAX_TRACKED_IPS = 10_000;
+export const MAX_TRACKED_IPS = 10_000;
 
 /** Per-IP token buckets; idle (full) buckets are pruned so memory stays bounded. */
 export function createIpRateLimiter(options: RateLimitOptions = {}) {
   const perSecond = options.perSecond ?? 20;
   const burst = options.burst ?? 40;
-  const now = options.now ?? Date.now;
+  const now = options.now ?? (() => performance.now());
   const buckets = new Map<string, TokenBucket>();
 
   const prune = (t: number) => {
@@ -67,7 +72,12 @@ export function createIpRateLimiter(options: RateLimitOptions = {}) {
   };
 
   return {
+    /** Number of IPs currently tracked (for tests). */
+    get tracked() {
+      return buckets.size;
+    },
     check(ip: string): RateLimitResult {
+      if (options.disabled) return { ok: true };
       const t = now();
       let bucket = buckets.get(ip);
       if (!bucket) {
