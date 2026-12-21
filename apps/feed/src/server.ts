@@ -80,7 +80,8 @@ export interface FeedServer {
 const MISSED_PONGS_ALLOWED = 2;
 const BURST_CHANCE = 0.08;
 const BURST_GAP_MS = 60;
-const MAX_PAYLOAD_BYTES = 64 * 1024;
+/** Every valid client message is well under 100 bytes; frames above this close the socket (1009). */
+const MAX_PAYLOAD_BYTES = 4 * 1024;
 /** 1D is 288 five-minute Candles, 1Y is 365 daily ones; nothing the UI asks for exceeds this. */
 export const MAX_CANDLES = 400;
 const POLICY_VIOLATION = 1008;
@@ -220,8 +221,10 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
       });
     }
     const msg = parsed.data;
-    // Unsubscribes are free: a client may drop and re-add the whole Market in one go.
-    if (msg.type !== "unsubscribe" && !charge()) return overBudget();
+    // Only an unsubscribe that removes a real subscription is free (bounded by the subscription
+    // cap): a client may drop and re-add the whole Market in one go, but cannot spam no-ops.
+    const freeUnsubscribe = msg.type === "unsubscribe" && !!subscribers.get(msg.symbol)?.has(ws);
+    if (!freeUnsubscribe && !charge()) return overBudget();
     if (msg.type === "pong") return;
     if (!findStock(msg.symbol)) {
       return send(ws, {

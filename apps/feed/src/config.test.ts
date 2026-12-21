@@ -58,6 +58,8 @@ describe("limit overrides", () => {
     expect(loadConfig({}).socketLimits).toBeUndefined();
     const config = loadConfig({ FEED_RATE_LIMIT_DISABLED: "1", FEED_CONNECTIONS_PER_IP: "1000" });
     expect(config.rateLimit).toEqual({ disabled: true });
+    expect(config.candlesRateLimit).toEqual({ disabled: true });
+    expect(loadConfig({}).candlesRateLimit).toBeUndefined();
     expect(config.socketLimits).toEqual({ connectionsPerIp: 1000 });
     expect(loadConfig({ FEED_CONNECTIONS_PER_IP: "x" }).socketLimits).toBeUndefined();
   });
