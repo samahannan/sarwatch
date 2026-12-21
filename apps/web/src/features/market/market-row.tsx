@@ -12,10 +12,16 @@ import {
   useLivePrice,
 } from "@/features/feed";
 import { StarButton } from "@/features/watchlist";
-import { formatChange, formatChangeAmount, formatPrice, formatSignedPercent } from "@/lib/format";
+import { formatChangeAmount, formatPercent, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const ROW_HEIGHT = 60;
+
+/**
+ * Stacked rows (phone, narrow pane) read "▲ 2.15 (1.16%)" (handoff 5.1); the column layout shows
+ * the signed percent "+1.16%" instead. Real characters, hidden by CSS from the column breakpoint.
+ */
+const BRACKET = "desk:@min-[461px]:hidden";
 
 interface MarketRowProps {
   stock: Stock;
@@ -23,21 +29,26 @@ interface MarketRowProps {
   index: number;
   count: number;
   style?: CSSProperties;
-  /** Split view: the row selects instead of navigating, and shows three figure columns. */
-  desk?: boolean;
+  /**
+   * Split view after hydration on a desktop: the row body is an `aria-pressed` button that
+   * selects. Otherwise (the server HTML, phones) it is a link to the Stock page. The two share
+   * every class, so the swap does not move anything.
+   */
+  selectable?: boolean;
   selected?: boolean;
   onSelect?: (symbol: string) => void;
 }
 
 /**
- * Desktop figure columns (handoff 5.2). Price keeps the designed 84px: measured in the browser
+ * Desktop figure columns (handoff 5.2), applied only when the viewport is at least `desk` and the
+ * left pane (a container) is wider than 460px; otherwise the figures stack as on the phone. Price keeps the designed 84px: measured in the browser
  * (Geist 15px, tabular figures), "$1,234.56" is 69px and even "$12,345.67" is 78px, so a
  * four-digit price with cents fits without widening (handoff 12).
  */
 export const DESK_COLUMNS = {
-  price: "w-[84px] @max-[460px]:w-auto",
-  change: "w-[76px] @max-[460px]:w-auto",
-  percent: "w-[72px] @max-[460px]:w-auto",
+  price: "desk:@min-[461px]:w-[84px]",
+  change: "desk:@min-[461px]:w-[76px]",
+  percent: "desk:@min-[461px]:w-[72px]",
 } as const;
 
 export function MarketRow({
@@ -45,7 +56,7 @@ export function MarketRow({
   index,
   count,
   style,
-  desk = false,
+  selectable = false,
   selected = false,
   onSelect,
 }: MarketRowProps) {
@@ -62,8 +73,8 @@ export function MarketRow({
       <span
         aria-hidden="true"
         className={cn(
-          "type-small flex size-10 shrink-0 items-center justify-center rounded-full",
-          desk && selected ? "bg-bg" : "bg-fill",
+          "type-small flex size-10 shrink-0 items-center justify-center rounded-full bg-fill",
+          selected && "desk:bg-bg",
         )}
       >
         {symbol.slice(0, 2).toUpperCase()}
@@ -77,11 +88,13 @@ export function MarketRow({
 
   const dim = (!live || stale) && "opacity-50";
   const sign = isUp(change) ? "text-up" : "text-down";
-  const figures = desk ? (
+  // One markup for every layout: stacked by default (phone, narrow pane), three columns from
+  // `desk` when the left pane is wider than 460px. Only CSS decides, so nothing swaps on hydration.
+  const figures = (
     <span
       data-testid={`figures-${symbol}`}
       className={cn(
-        "flex shrink-0 items-center gap-3 @max-[460px]:flex-col @max-[460px]:items-end @max-[460px]:gap-0",
+        "flex shrink-0 flex-col items-end desk:@min-[461px]:flex-row desk:@min-[461px]:items-center desk:@min-[461px]:gap-3",
         dim,
       )}
     >
@@ -90,7 +103,7 @@ export function MarketRow({
           <span className={cn("type-body text-right text-ink tabular-nums", DESK_COLUMNS.price)}>
             {formatPrice(quote.price)}
           </span>
-          <span className="flex items-center gap-3 @max-[460px]:gap-1">
+          <span className="flex items-center gap-1 desk:@min-[461px]:gap-3">
             <span
               className={cn(
                 "type-caption whitespace-nowrap text-right tabular-nums",
@@ -102,12 +115,17 @@ export function MarketRow({
             </span>
             <span
               className={cn(
-                "type-caption whitespace-nowrap text-right tabular-nums @max-[460px]:before:content-['('] @max-[460px]:after:content-[')']",
+                "type-caption whitespace-nowrap text-right tabular-nums",
                 DESK_COLUMNS.percent,
                 sign,
               )}
             >
-              {formatSignedPercent(changePercent)}
+              <span className={BRACKET}>(</span>
+              <span className="hidden desk:@min-[461px]:inline">
+                {changePercent >= 0 ? "+" : "-"}
+              </span>
+              {formatPercent(Math.abs(changePercent))}
+              <span className={BRACKET}>)</span>
             </span>
           </span>
         </>
@@ -115,56 +133,38 @@ export function MarketRow({
         <>
           <span
             aria-hidden="true"
-            className="my-0.5 h-4 w-[84px] rounded-lg bg-fill @max-[460px]:w-16"
+            className="my-0.5 h-4 w-16 rounded-lg bg-fill desk:@min-[461px]:w-[84px]"
           />
           <span
             aria-hidden="true"
-            className="my-0.5 h-3 w-[148px] rounded-lg bg-fill @max-[460px]:w-24"
+            className="my-0.5 h-3 w-24 rounded-lg bg-fill desk:@min-[461px]:w-[148px]"
           />
-        </>
-      )}
-    </span>
-  ) : (
-    <span data-testid={`figures-${symbol}`} className={cn("flex shrink-0 flex-col items-end", dim)}>
-      {quote ? (
-        <>
-          <span className="type-body text-ink tabular-nums">{formatPrice(quote.price)}</span>
-          <span className={cn("type-caption tabular-nums", sign)}>
-            {formatChange(change, changePercent)}
-          </span>
-        </>
-      ) : (
-        <>
-          <span aria-hidden="true" className="my-0.5 h-4 w-16 rounded-lg bg-fill" />
-          <span aria-hidden="true" className="my-0.5 h-3 w-24 rounded-lg bg-fill" />
         </>
       )}
     </span>
   );
 
+  const bodyClass = "flex h-full min-w-0 flex-1 items-center gap-3 rounded-lg text-left";
   return (
     <li
       style={style}
-      className={cn("flex items-center", desk && "rounded-xl px-3", desk && selected && "bg-fill")}
+      className={cn("flex items-center desk:rounded-xl desk:px-3", selected && "desk:bg-fill")}
       data-index={index}
       aria-posinset={index + 1}
       aria-setsize={count}
     >
-      {desk ? (
+      {selectable ? (
         <button
           type="button"
           aria-pressed={selected}
           onClick={() => onSelect?.(symbol)}
-          className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-lg text-left"
+          className={bodyClass}
         >
           {identity}
           {figures}
         </button>
       ) : (
-        <Link
-          href={`/markets/${symbol}`}
-          className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-lg"
-        >
+        <Link href={`/markets/${symbol}`} className={bodyClass}>
           {identity}
           {figures}
         </Link>

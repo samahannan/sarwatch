@@ -17,3 +17,7 @@ Rule: this package must stay pure TypeScript with Zod as its only runtime depend
 | 5Y | 10080 | 5 x 365 days |
 
 `CandlesQuerySchema` takes `resolution` as minutes (canonical) or Finnhub `D`/`W`, and `from`/`to` as unix milliseconds. `CandlesResponseSchema` is `{symbol, resolution, candles}` with Candle `ts` the bucket start in ms.
+
+## Consumers
+
+The feed server validates every client message and builds its responses with these schemas; the web app and `@sarwatch/feed-client` validate everything they receive. The package ships TypeScript source (no build step): Next transpiles it (`transpilePackages`), and the feed bundles it with tsup.

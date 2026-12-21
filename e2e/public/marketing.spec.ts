@@ -1,0 +1,136 @@
+import { expect, type Page, test } from "@playwright/test";
+
+const isDesk = (testInfo: { project: { name: string } }) => testInfo.project.name === "public";
+
+/** The strip track's current transform, sampled after a moment of animation. */
+async function trackTransform(page: Page) {
+  return page.getByTestId("ticker-track").evaluate((el) => getComputedStyle(el).transform);
+}
+
+test("renders the marketing page with the Market count in the headline", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("100 US stocks");
+  await expect(page).toHaveTitle("Sarwatch");
+  for (const name of [
+    "What's in the app",
+    "What isn't here yet",
+    "Sarwatch is free and runs in your browser",
+  ]) {
+    await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+  }
+  await expect(page.getByRole("contentinfo")).toContainText("© 2026 Sarwatch");
+});
+
+test("the header button opens the stock list", async ({ page }, testInfo) => {
+  await page.goto("/");
+  const name = isDesk(testInfo) ? "Open the app" : "Open app";
+  await page.getByRole("banner").getByRole("link", { name, exact: true }).click();
+  await expect(page).toHaveURL(/\/markets(\?|$)/, { timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Markets" })).toBeVisible();
+});
+
+test("the hero button opens the stock list", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("main").getByRole("link", { name: "Open the app" }).first().click();
+  await expect(page).toHaveURL(/\/markets(\?|$)/, { timeout: 20_000 });
+});
+
+test("the header anchors scroll to their sections on desktop", async ({ page }, testInfo) => {
+  test.skip(!isDesk(testInfo), "the anchors show from 720px");
+  await page.goto("/");
+  await page.getByRole("link", { name: "Features" }).click();
+  await expect(page).toHaveURL(/#features$/);
+  await expect(page.getByRole("heading", { name: "What's in the app" })).toBeInViewport();
+  await page.getByRole("link", { name: "Coming later" }).click();
+  await expect(page).toHaveURL(/#coming-later$/);
+  await expect(page.getByRole("heading", { name: "What isn't here yet" })).toBeInViewport();
+});
+
+test("the anchors are hidden on a phone", async ({ page }, testInfo) => {
+  test.skip(isDesk(testInfo), "phone only");
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Features" })).toBeHidden();
+});
+
+test("lists four planned items with Soon tags", async ({ page }) => {
+  await page.goto("/");
+  const items = page.locator("#coming-later li");
+  await expect(items).toHaveCount(4);
+  await expect(items.getByText("Soon")).toHaveCount(4);
+});
+
+test("the ticker strip is hidden from assistive technology and moves", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const strip = page.getByTestId("ticker-strip");
+  await expect(strip).toHaveAttribute("aria-hidden", "true");
+  await expect(page.getByTestId("mascot")).toHaveAttribute("aria-hidden", "true");
+  // Prices arrive through the shared feed client.
+  await expect(page.getByTestId("ticker-AAPL").first()).toContainText(/\$\d/, { timeout: 10_000 });
+  const first = await trackTransform(page);
+  await page.waitForTimeout(1000);
+  expect(await trackTransform(page)).not.toBe(first);
+});
+
+test("the ticker strip is static under reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.getByTestId("ticker-AAPL").first()).toContainText(/\$\d/, { timeout: 10_000 });
+  const first = await trackTransform(page);
+  await page.waitForTimeout(1000);
+  expect(await trackTransform(page)).toBe(first);
+  expect(first).toBe("none");
+});
+
+test("the mascot animates, and stays visible and still under reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const names = () =>
+    page.evaluate(() =>
+      [
+        ".mascot-body",
+        ".mascot-float",
+        ".mascot-lean",
+        ".mascot-eyes-track",
+        ".mascot-eye",
+        ".mascot-dot",
+        ".mascot-shadow",
+        ".mascot-chip",
+      ].map((sel) => getComputedStyle(document.querySelector(sel) as Element).animationName),
+    );
+  expect(await names()).toEqual([
+    "mascot-morph",
+    "mascot-float",
+    "mascot-lean",
+    "mascot-look",
+    "mascot-blink",
+    "mascot-dot",
+    "mascot-shadow",
+    "mascot-chip",
+  ]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(new Set(await names())).toEqual(new Set(["none"]));
+  for (const sel of [
+    ".mascot-body",
+    ".mascot-eye",
+    ".mascot-dot",
+    ".mascot-chip-top",
+    ".mascot-chip-bottom",
+  ]) {
+    await expect(page.locator(sel).first()).toBeVisible();
+    expect(
+      await page
+        .locator(sel)
+        .first()
+        .evaluate((el) => getComputedStyle(el).opacity),
+    ).toBe("1");
+  }
+});
+
+test("the mascot is 220px wide on desktop and 180px on a phone", async ({ page }, testInfo) => {
+  await page.goto("/");
+  const stage = await page.locator(".mascot-stage").boundingBox();
+  expect(stage?.width).toBe(isDesk(testInfo) ? 220 : 180);
+  const panel = await page.getByTestId("mascot").boundingBox();
+  expect(panel?.height).toBe(isDesk(testInfo) ? 420 : 320);
+});

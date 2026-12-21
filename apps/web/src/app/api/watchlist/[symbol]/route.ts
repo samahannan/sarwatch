@@ -1,7 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { WatchlistParamsSchema } from "@sarwatch/protocol";
-import { fetchStocks } from "@/lib/api";
 import { addSymbol, removeSymbol } from "@/features/watchlist/server/watchlist-store";
+import { fetchStocks } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { SoonTag } from "@/components/soon-tag";
 import { AccountSlot } from "./account-slot";
+import { PrimaryNavLink } from "./primary-nav-link";
 import { ThemeToggle } from "./theme-toggle";
 
 const navItem = "type-small inline-flex min-h-11 items-center gap-2 rounded-lg px-3";
@@ -17,9 +18,9 @@ export function AppBar() {
         <Logo className="h-7 w-auto" />
       </Link>
       <nav aria-label="Primary" className="ml-4 hidden items-center gap-1 desk:flex">
-        <Link href="/markets" className={`${navItem} hover:bg-fill`}>
+        <PrimaryNavLink href="/markets" className={`${navItem} hover:bg-fill`}>
           Markets
-        </Link>
+        </PrimaryNavLink>
         <span className={`${navItem} text-mute`}>
           Portfolio <SoonTag />
         </span>

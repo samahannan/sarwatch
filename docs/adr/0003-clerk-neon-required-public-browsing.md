@@ -14,3 +14,10 @@ Browsing (stock list, stock detail, live prices) is public. Only starring and th
 
 - Watchlist is server state (TanStack Query, optimistic star toggle with rollback). Zustand is reserved for client-only UI state.
 - Watchlist E2E tests need Clerk testing tokens and database access in CI; they live in a separate project from the public-page tests so the latter run without secrets.
+
+## Amendment 2026-12-21
+
+Two details above changed in practice; the decision itself (Clerk and Neon required, browsing public) did not.
+
+- On Vercel the Clerk and Neon values are pasted into the project settings by hand. The Marketplace integrations are not used.
+- Locally there is a single `.env` at the repo root, read by both apps, rather than a `.env.local` per app.

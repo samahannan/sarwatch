@@ -12,11 +12,16 @@ export function resolvePort(raw: string | undefined): number {
   return Number.isInteger(port) && port > 0 ? port : DEFAULT_PORT;
 }
 
+/**
+ * Comma-separated origins. Entries may contain `*` (see `isOriginAllowed`); entries that are not
+ * a valid origin or origin pattern are dropped. Entries are lowercased: scheme and host are
+ * case-insensitive, and a browser always sends them lowercase.
+ */
 export function parseOrigins(raw: string | undefined): string[] {
   return (raw ?? "")
     .split(",")
-    .map((o) => o.trim().replace(/\/$/, ""))
-    .filter(Boolean);
+    .map((o) => o.trim().replace(/\/$/, "").toLowerCase())
+    .filter((o) => o !== "" && isValidOriginEntry(o));
 }
 
 export function loadConfig(env: Record<string, string | undefined>): FeedConfig {
@@ -28,8 +33,49 @@ export function loadConfig(env: Record<string, string | undefined>): FeedConfig 
 }
 
 const LOCALHOST = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+const ORIGIN_ENTRY = /^(https?):\/\/([a-z0-9*.-]+)(:\d+)?$/i;
 
-/** Localhost origins are always allowed, plus any origin listed in `allowedOrigins`. */
+/** What one `*` stands for: letters, digits and hyphens, never a dot. */
+const WILDCARD = "[a-z0-9-]+";
+
+/**
+ * An entry is `scheme://host[:port]`. A `*` may appear in the host, but never in its last two
+ * labels, so `https://*.com` or `https://*` cannot open the feed to the world.
+ */
+function isValidOriginEntry(entry: string): boolean {
+  const match = ORIGIN_ENTRY.exec(entry);
+  if (!match) return false;
+  const labels = (match[2] ?? "").split(".");
+  if (labels.some((l) => l === "")) return false;
+  if (!entry.includes("*")) return true;
+  return labels.length >= 3 && !labels.slice(-2).some((l) => l.includes("*"));
+}
+
+const patternCache = new Map<string, RegExp | null>();
+
+/** Anchored regex for a wildcard entry; everything but `*` is escaped. Null if malformed. */
+function patternFor(entry: string): RegExp | null {
+  const cached = patternCache.get(entry);
+  if (cached !== undefined) return cached;
+  const regex = isValidOriginEntry(entry)
+    ? new RegExp(
+        `^${entry
+          .split("*")
+          .map((part) => part.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&"))
+          .join(WILDCARD)}$`,
+        "i",
+      )
+    : null;
+  patternCache.set(entry, regex);
+  return regex;
+}
+
+/**
+ * Localhost origins are always allowed, plus any origin listed in `allowedOrigins`. A listed
+ * entry may contain `*`, which matches one or more of `[a-z0-9-]` (so `https://sarwatch-*.vercel.app`
+ * matches a preview URL but not `https://sarwatch-a.b.vercel.app`). The scheme must match.
+ */
 export function isOriginAllowed(origin: string, allowedOrigins: readonly string[]): boolean {
-  return LOCALHOST.test(origin) || allowedOrigins.includes(origin);
+  if (LOCALHOST.test(origin) || allowedOrigins.includes(origin.toLowerCase())) return true;
+  return allowedOrigins.some((entry) => entry.includes("*") && patternFor(entry)?.test(origin));
 }

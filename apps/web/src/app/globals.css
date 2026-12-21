@@ -168,6 +168,31 @@
   font-weight: 700;
 }
 
+/* Handoff section 3.2 marketing styles: H1 52/34, H2 40/28, lead 17/26. */
+@utility type-marketing-h1 {
+  font-size: 34px;
+  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  @variant desk {
+    font-size: 52px;
+  }
+}
+@utility type-marketing-h2 {
+  font-size: 28px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  @variant desk {
+    font-size: 40px;
+  }
+}
+@utility type-marketing-lead {
+  font-size: 17px;
+  line-height: 26px;
+  font-weight: 400;
+}
+
 /* Handoff section 9: logo dot scales in once on load. */
 @keyframes logo-dot-in {
   from {
@@ -224,5 +249,239 @@
 @media (prefers-reduced-motion: reduce) {
   .skeleton-sweep::after {
     display: none;
+  }
+}
+
+/* Handoff section 9: marketing ticker strip. The track holds two copies and slides by half its width. */
+@keyframes ticker-slide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.ticker-track {
+  animation: ticker-slide 70s linear infinite;
+}
+
+/*
+ * Handoff 7.1 and 9: the mascot, plain HTML and CSS. Every rule outside a keyframe describes the
+ * finished (resting) state, so with animations off (reduced motion) nothing is hidden or displaced.
+ * Eyes, lean, blink and the two chips share one 12 s loop: the top chip crosses for 6 s, then the
+ * bottom chip for 6 s (the same keyframes, offset by half a loop).
+ */
+.mascot-panel {
+  container-type: inline-size;
+  --m: 180px;
+}
+@media (min-width: 720px) {
+  .mascot-panel {
+    --m: 220px;
+  }
+}
+.mascot-stage {
+  position: relative;
+  width: var(--m);
+  height: calc(var(--m) * 0.96);
+}
+.mascot-float {
+  position: absolute;
+  inset: 0 0 calc(var(--m) * 0.06) 0;
+  animation: mascot-float 4s ease-in-out infinite;
+}
+.mascot-lean {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 90%;
+  animation: mascot-lean 12s linear infinite;
+}
+.mascot-body {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  border-radius: 52% 48% 46% 54% / 60% 56% 44% 40%;
+  animation: mascot-morph 9s ease-in-out infinite;
+}
+.mascot-eyes {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  display: flex;
+  gap: calc(var(--m) * 0.16);
+  transform: translateX(-50%);
+}
+.mascot-eyes-track {
+  display: flex;
+  gap: calc(var(--m) * 0.16);
+  animation: mascot-look 12s linear infinite;
+}
+/* A candlestick: a thin wick (the element) through an upright pill (its child). */
+.mascot-eye {
+  position: relative;
+  width: 2px;
+  height: calc(var(--m) * 0.36);
+  background: var(--fill);
+  animation: mascot-blink 12s linear infinite;
+}
+.mascot-eye > span {
+  position: absolute;
+  left: 50%;
+  top: 20%;
+  width: calc(var(--m) * 0.11);
+  height: calc(var(--m) * 0.22);
+  border-radius: 999px;
+  background: var(--fill);
+  transform: translateX(-50%);
+}
+.mascot-dot {
+  position: absolute;
+  right: calc(var(--m) * 0.06);
+  top: calc(var(--m) * 0.1);
+  width: calc(var(--m) * 0.1);
+  height: calc(var(--m) * 0.1);
+  border-radius: 999px;
+  background: var(--star);
+  border: 3px solid var(--fill);
+  box-sizing: content-box;
+  animation: mascot-dot 5s ease-in-out infinite;
+}
+.mascot-shadow {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  bottom: 0;
+  height: calc(var(--m) * 0.06);
+  border-radius: 999px;
+  background: var(--ink);
+  opacity: 0.12;
+  animation: mascot-shadow 4s ease-in-out infinite;
+}
+.mascot-chip {
+  position: absolute;
+  white-space: nowrap;
+  animation: mascot-chip 12s linear infinite;
+}
+.mascot-chip-top {
+  top: 14%;
+  left: 12%;
+}
+.mascot-chip-bottom {
+  bottom: 14%;
+  left: 12%;
+  animation-delay: -6s;
+}
+/* Resting positions without motion: the two chips sit apart, both fully visible. */
+@media (prefers-reduced-motion: reduce) {
+  .mascot-chip-bottom {
+    left: 38%;
+  }
+}
+@keyframes mascot-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes mascot-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(0.84);
+  }
+}
+@keyframes mascot-morph {
+  0%,
+  100% {
+    border-radius: 52% 48% 46% 54% / 60% 56% 44% 40%;
+  }
+  33% {
+    border-radius: 46% 54% 52% 48% / 52% 62% 38% 48%;
+  }
+  66% {
+    border-radius: 56% 44% 42% 58% / 56% 50% 50% 44%;
+  }
+}
+@keyframes mascot-lean {
+  0% {
+    transform: translateX(-5px) rotate(-6deg);
+  }
+  42% {
+    transform: translateX(5px) rotate(6deg);
+  }
+  50% {
+    transform: translateX(-5px) rotate(-6deg);
+  }
+  92% {
+    transform: translateX(5px) rotate(6deg);
+  }
+  100% {
+    transform: translateX(-5px) rotate(-6deg);
+  }
+}
+@keyframes mascot-look {
+  0% {
+    transform: translate(-7px, -6px);
+  }
+  42% {
+    transform: translate(7px, -6px);
+  }
+  50% {
+    transform: translate(-7px, 6px);
+  }
+  92% {
+    transform: translate(7px, 6px);
+  }
+  100% {
+    transform: translate(-7px, -6px);
+  }
+}
+@keyframes mascot-blink {
+  0%,
+  44.5%,
+  47.5%,
+  94.5%,
+  97.5%,
+  100% {
+    transform: scaleY(1);
+  }
+  46%,
+  96% {
+    transform: scaleY(0.15);
+  }
+}
+@keyframes mascot-dot {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(5px, -7px);
+  }
+}
+/* Crosses the whole panel (100cqw) from just off its left edge to just off its right edge. */
+@keyframes mascot-chip {
+  0% {
+    transform: translateX(calc(-12cqw - 100%));
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  42% {
+    opacity: 1;
+  }
+  50% {
+    transform: translateX(calc(100cqw - 12cqw));
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(calc(100cqw - 12cqw));
+    opacity: 0;
   }
 }

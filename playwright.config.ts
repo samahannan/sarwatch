@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { defineConfig, devices } from "@playwright/test";
 
-// Ports and the feed/API env are fixed here so the suite does not depend on the root `.env`.
+// Ports and the feed/API env are fixed here so the suite never talks to a dev server or a deployed feed;
+// only the Clerk and database values come from the root `.env` (see `webSecrets`).
 const FEED_PORT = 4100;
 const WEB_PORT = 3100;
 const API_URL = `http://localhost:${FEED_PORT}`;

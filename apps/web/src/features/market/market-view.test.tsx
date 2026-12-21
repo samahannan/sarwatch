@@ -315,7 +315,7 @@ describe("sort", () => {
     });
     feed.tick("AAPL", 120);
     feed.tick("AAPL", 121);
-    expect(screen.getByText("▲ 21.00 (21.00%)")).toBeInTheDocument(); // price is live...
+    expect(screen.getByText("▲ 21.00")).toBeInTheDocument(); // price is live...
     act(() => {
       vi.advanceTimersByTime(1500);
     });

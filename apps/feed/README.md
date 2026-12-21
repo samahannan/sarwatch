@@ -1,6 +1,17 @@
 # @sarwatch/feed
 
-The Price Feed server: a plain Node + TypeScript process (no framework; `ws` for WebSockets on the same port as HTTP), deployed to Railway. It serves the Market over HTTP and simulated Ticks over WebSocket. Run it with `pnpm dev` from the repo root.
+The Price Feed server: a plain Node + TypeScript process (no framework; `ws` for WebSockets on the same port as HTTP), deployed to Railway. It serves the Market and Candles over HTTP and simulated Ticks over WebSocket. Run it with `pnpm dev` from the repo root (`tsx watch`, port 4000).
+
+## Scripts
+
+| Script | What it does |
+|---|---|
+| `pnpm dev` | `tsx watch src/main.ts`, reading the root `.env` |
+| `pnpm build` | `tsup` bundles `src/main.ts` into `dist/main.js` (ESM, Node 22). `@sarwatch/protocol` ships TypeScript source, so it is bundled in; `ws` stays an installed runtime dependency |
+| `pnpm start` | `node dist/main.js` (build first) |
+| `pnpm typecheck`, `pnpm test` | `tsc --noEmit`, Vitest |
+
+`tsx` is a dev dependency only: it serves `pnpm dev` and the Playwright run, never production.
 
 ## Environment
 
@@ -8,7 +19,13 @@ The Price Feed server: a plain Node + TypeScript process (no framework; `ws` for
 |---|---|---|
 | `PORT` | `4000` | Port for HTTP and WebSocket |
 | `FEED_SIMULATION_SEED` | `sarwatch` | Seed of the price simulation; same seed gives the same prices |
-| `ALLOWED_ORIGINS` | empty | Comma-separated browser origins allowed in addition to localhost, used for CORS and the WebSocket upgrade Origin check |
+| `ALLOWED_ORIGINS` | empty | Comma-separated browser origins allowed in addition to localhost, used for CORS and the WebSocket upgrade Origin check. See below |
+
+### Allowed origins
+
+Entries are `scheme://host[:port]`. Exact entries match exactly. An entry may contain `*`, which matches one or more of `[a-z0-9-]` inside one host label (never a dot), anchored, with the scheme required to match: `https://sarwatch-*-myteam.vercel.app` matches `https://sarwatch-git-feat-x-myteam.vercel.app`, not `https://sarwatch-a.b-myteam.vercel.app` or `http://...`. Everything else in an entry is matched literally, and matching is case-insensitive (entries are lowercased when loaded). Entries that are not origins, or whose last two host labels contain `*` (`https://*.com`), are dropped. Production value: `ALLOWED_ORIGINS=https://sarwatch.vercel.app,https://sarwatch-*-samahannans-projects.vercel.app` (`samahannans-projects` is the team slug Vercel appends to this project's preview URLs). Avoid the broader `https://sarwatch-*.vercel.app`: anyone can create a Vercel project named `sarwatch-x`, and its URL would match.
+
+At startup the feed logs `allowed origins: ...`. A WebSocket upgrade from a disallowed origin gets a 403 and one `rejected WebSocket upgrade from origin ...` warning per origin, so a wrong value shows up in the logs.
 
 ## HTTP
 
@@ -60,8 +77,11 @@ Server to client:
 
 ## Tests
 
-`pnpm --filter @sarwatch/feed test` runs the simulation unit tests and integration tests against an in-process server (real `ws` client and `fetch`).
+`pnpm --filter @sarwatch/feed test` runs the config (origin matching), simulation unit tests and integration tests against an in-process server (real `ws` client and `fetch`).
 
-## Environment
+## Deployment (Railway)
 
-The feed reads `PORT`, `ALLOWED_ORIGINS` and `FEED_SIMULATION_SEED` from the root `.env` (see `.env.example`). It needs no Clerk or database values; those are for the web app.
+Two setups work; the root README's Deployment section has the full steps for both. In both, `@sarwatch/protocol` is bundled by tsup, so the runtime needs only `ws`. The maintainer should confirm the first Railway build log after merge. Railway injects `PORT`; set `ALLOWED_ORIGINS` and optionally `FEED_SIMULATION_SEED`.
+
+- **A: Root Directory `apps/feed` (the live service).** Config file `/apps/feed/railway.json` (Railway does not follow the root directory for config files, so set the path in Settings): build `pnpm run build`, start `pnpm run start`, health check `GET /health`.
+- **B: repo root.** Build `pnpm install --frozen-lockfile && pnpm --filter @sarwatch/feed build`, start `pnpm --filter @sarwatch/feed start`, health check `/health`, watch paths `["apps/feed/**", "packages/protocol/**", "pnpm-lock.yaml"]`. The committed `apps/feed/railway.json` assumes setup A, so enter these in the dashboard or use a config file that carries them.

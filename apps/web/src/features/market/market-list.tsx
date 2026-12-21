@@ -49,13 +49,35 @@ function useFocusRetention() {
 }
 
 /**
- * The phone page scrolls as a whole, so the list uses the window scroller; the split view
- * (from 720px) scrolls only the list, so it uses the list's own container. Both virtualise: only
- * the visible rows are mounted.
+ * The same shell for both flavours, laid out by CSS: from `desk` the column header sits above a
+ * scroll container, below it the list scrolls itself and the page does not. The server and the
+ * hydrating render use the window virtualiser (first rows in the HTML); after hydration on a
+ * desktop the list switches to the scroll-container virtualiser. JS chooses only that flavour.
  */
 export function MarketList(props: MarketListProps) {
-  return useIsDesktop() ? <DeskList {...props} /> : <PhoneList stocks={props.stocks} />;
+  const desk = useIsDesktop();
+  return (
+    <div className="desk:flex desk:min-h-0 desk:flex-1 desk:flex-col">
+      <div
+        aria-hidden="true"
+        className="type-micro -mx-3 mt-2 hidden items-center gap-3 overflow-hidden px-3 py-1 text-mute [scrollbar-gutter:stable] desk:@min-[461px]:flex"
+      >
+        <span className="min-w-0 flex-1">Stock</span>
+        <span className="flex shrink-0 items-center gap-3">
+          <span className={`${DESK_COLUMNS.price} text-right`}>Price</span>
+          <span className={`${DESK_COLUMNS.change} text-right`}>Change</span>
+          <span className={`${DESK_COLUMNS.percent} text-right`}>Change %</span>
+        </span>
+        <span className="size-11 shrink-0" />
+      </div>
+      {desk ? <DeskList {...props} /> : <PhoneList stocks={props.stocks} />}
+    </div>
+  );
 }
+
+/** Both lists share this scroll container: inert on the phone, the scroller from `desk`. */
+const SCROLLER =
+  "desk:-mx-3 desk:min-h-0 desk:flex-1 desk:overflow-y-auto desk:[scrollbar-gutter:stable]";
 
 /** Window-scrolled list: a tall container (count x 60px) with the visible rows positioned in it. */
 function PhoneList({ stocks }: { stocks: Stock[] }) {
@@ -86,41 +108,43 @@ function PhoneList({ stocks }: { stocks: Stock[] }) {
   });
 
   return (
-    <ul
-      ref={ref}
-      aria-label="Stocks"
-      className="relative w-full list-none p-0"
-      style={{ height: virtualizer.getTotalSize() }}
-      {...handlers}
-    >
-      {virtualizer.getVirtualItems().map((item) => {
-        const stock = stocks[item.index];
-        if (!stock) return null;
-        return (
-          <MarketRow
-            key={stock.symbol}
-            stock={stock}
-            index={item.index}
-            count={stocks.length}
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: "100%",
-              height: ROW_HEIGHT,
-              transform: `translateY(${item.start - virtualizer.options.scrollMargin}px)`,
-            }}
-          />
-        );
-      })}
-    </ul>
+    <div className={SCROLLER}>
+      <ul
+        ref={ref}
+        aria-label="Stocks"
+        className="relative w-full list-none p-0"
+        style={{ height: virtualizer.getTotalSize() }}
+        {...handlers}
+      >
+        {virtualizer.getVirtualItems().map((item) => {
+          const stock = stocks[item.index];
+          if (!stock) return null;
+          return (
+            <MarketRow
+              key={stock.symbol}
+              stock={stock}
+              index={item.index}
+              count={stocks.length}
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width: "100%",
+                height: ROW_HEIGHT,
+                transform: `translateY(${item.start - virtualizer.options.scrollMargin}px)`,
+              }}
+            />
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
 /**
- * Split-view left column: the header row stays put and the list below it is the scroll element.
- * Both are 24px wider than the pane (12px each side) so the selected row's fill can extend 12px
- * past the text; both reserve the same scrollbar gutter so the figure columns line up.
+ * Split-view list: the scroll element is the container itself (the header above it stays put).
+ * Header and container are 24px wider than the pane (12px each side) so the selected row's fill
+ * can extend 12px past the text; both reserve the same scrollbar gutter.
  */
 function DeskList({ stocks, selectedSymbol, onSelect }: MarketListProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -137,54 +161,37 @@ function DeskList({ stocks, selectedSymbol, onSelect }: MarketListProps) {
   });
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div
-        aria-hidden="true"
-        className="type-micro -mx-3 mt-2 flex items-center gap-3 overflow-hidden px-3 py-1 text-mute [scrollbar-gutter:stable] @max-[460px]:hidden"
+    <div ref={scrollRef} className={SCROLLER}>
+      <ul
+        aria-label="Stocks"
+        className="relative w-full list-none p-0"
+        style={{ height: virtualizer.getTotalSize() }}
+        {...handlers}
       >
-        <span className="min-w-0 flex-1">Stock</span>
-        <span className="flex shrink-0 items-center gap-3">
-          <span className={`${DESK_COLUMNS.price} text-right`}>Price</span>
-          <span className={`${DESK_COLUMNS.change} text-right`}>Change</span>
-          <span className={`${DESK_COLUMNS.percent} text-right`}>Change %</span>
-        </span>
-        <span className="size-11 shrink-0" />
-      </div>
-      <div
-        ref={scrollRef}
-        className="-mx-3 min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
-      >
-        <ul
-          aria-label="Stocks"
-          className="relative w-full list-none p-0"
-          style={{ height: virtualizer.getTotalSize() }}
-          {...handlers}
-        >
-          {virtualizer.getVirtualItems().map((item) => {
-            const stock = stocks[item.index];
-            if (!stock) return null;
-            return (
-              <MarketRow
-                key={stock.symbol}
-                stock={stock}
-                index={item.index}
-                count={stocks.length}
-                desk
-                selected={stock.symbol === selectedSymbol}
-                onSelect={onSelect}
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  width: "100%",
-                  height: ROW_HEIGHT,
-                  transform: `translateY(${item.start}px)`,
-                }}
-              />
-            );
-          })}
-        </ul>
-      </div>
+        {virtualizer.getVirtualItems().map((item) => {
+          const stock = stocks[item.index];
+          if (!stock) return null;
+          return (
+            <MarketRow
+              key={stock.symbol}
+              stock={stock}
+              index={item.index}
+              count={stocks.length}
+              selectable
+              selected={stock.symbol === selectedSymbol}
+              onSelect={onSelect}
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width: "100%",
+                height: ROW_HEIGHT,
+                transform: `translateY(${item.start}px)`,
+              }}
+            />
+          );
+        })}
+      </ul>
     </div>
   );
 }

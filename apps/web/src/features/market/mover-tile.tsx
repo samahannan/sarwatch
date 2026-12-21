@@ -7,10 +7,15 @@ import { cn } from "@/lib/utils";
 import { Sparkline } from "./sparkline";
 
 const TILE =
-  "flex w-32 shrink-0 snap-start flex-col items-start gap-1 rounded-xl bg-fill p-3 text-left";
+  "relative flex w-32 shrink-0 snap-start flex-col items-start gap-1 rounded-xl bg-fill p-3 text-left";
 const DIM = "opacity-50";
 
-/** A Mover: a link to the Stock's detail, or a button when `onSelect` is given (split view). */
+/**
+ * A Mover: a link to the Stock's detail, or a button when `onSelect` is given (split view).
+ * The accessible name comes from the visible text (symbol, price, change) plus screen-reader-only
+ * "up"/"down" and "today", so it contains the visible label as WCAG 2.5.3 requires (an
+ * `aria-label` that rephrased the figures failed axe's label-content-name-mismatch).
+ */
 export function MoverTile({ symbol, onSelect }: { symbol: string; onSelect?: () => void }) {
   const quote = useLivePrice(symbol);
   const live = useIsLive();
@@ -20,27 +25,28 @@ export function MoverTile({ symbol, onSelect }: { symbol: string; onSelect?: () 
   const pct = formatPercent(Math.abs(getChangePercent(quote.price, quote.prevClose)));
   const up = isUp(change);
   const price = formatPrice(quote.price);
-  const label = `${symbol}, ${price}, ${up ? "up" : "down"} ${pct} today`;
 
   const content = (
     <>
-      <span className="type-small font-medium text-ink">{symbol}</span>
+      <span className="type-small font-medium text-ink">{symbol}</span>{" "}
       <Sparkline symbol={symbol} up={up} />
       <span data-testid={`mover-figures-${symbol}`} className="flex flex-col">
-        <span className="type-caption text-mute tabular-nums">{price}</span>
+        <span className="type-caption text-mute tabular-nums">{price}</span>{" "}
         <span className={cn("type-caption tabular-nums", up ? "text-up" : "text-down")}>
-          {up ? "▲" : "▼"} {pct}
+          <span aria-hidden="true">{up ? "▲" : "▼"}</span>{" "}
+          <span className="sr-only">{up ? "up" : "down"}</span> {pct}{" "}
+          <span className="sr-only">today</span>
         </span>
       </span>
     </>
   );
 
   return onSelect ? (
-    <button type="button" aria-label={label} onClick={onSelect} className={cn(TILE, !live && DIM)}>
+    <button type="button" onClick={onSelect} className={cn(TILE, !live && DIM)}>
       {content}
     </button>
   ) : (
-    <Link href={`/markets/${symbol}`} aria-label={label} className={cn(TILE, !live && DIM)}>
+    <Link href={`/markets/${symbol}`} className={cn(TILE, !live && DIM)}>
       {content}
     </Link>
   );

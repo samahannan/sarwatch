@@ -140,3 +140,11 @@ Wave 3 on `feat/movers-splitview-watchlist`: #14 top movers, #15 desktop split v
 
 Wave 3 shipped (#14–#17). Review found no blockers; fixed 4 should-fixes of substance (user-scoped Watchlist cache, sticky pane selection written to the URL once, left pane shrinks below ~990px so the right pane keeps ≥300px — recorded on #15, per-Symbol star rollback with guarded invalidation) plus URL updates via the History API (push for selection, replace for tab/sort), authed E2E in its own CI job with a concurrency group, public E2E needing only the publishable key, tabpanel semantics, copy and token nits, 404 for Symbols outside the Market. Also fixed a flaky reconnect E2E by showing "Reconnecting…" even before the first price. Follow-up ticket #24 (CSS-first desktop shell). Verifier PASS: 262 unit tests, build, 29 E2E incl. 3 authed.
 
+> PR reviewed and merged. Let's start wave 4
+
+Wave 4 on `feat/polish-docs-marketing`: #24 CSS-first desktop shell, #18 accessibility + motion audit, #19 deployment config + README, #20 marketing page + mascot (last, with the copy-review subagent).
+
+> Railway root directory is apps/feed, preview URLs are https://sarwatch-git-main-samahannans-projects.vercel.app/
+
+Wave 4 shipped (#24, #18, #19, #20). Copy review done by a separate agent (10 findings, applied, summary on #20). Branch review: no blockers; fixed the sr-only overflow that made the split view taller than the viewport (the flaky no-scroll test), live mascot chips (ADR-0005), phone row format regression, marketing page resilience with hourly revalidation, ADR amendments instead of rewrites, Railway setups documented (A is live), narrower preview-origin wildcard with the real team slug, audit coverage additions. Verifier PASS: 316 unit tests, 106 E2E incl. 3 authed, bundled feed healthy.
+

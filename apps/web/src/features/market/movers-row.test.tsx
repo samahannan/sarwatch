@@ -130,9 +130,10 @@ describe("MoversRow", () => {
       "/markets/MSFT",
       "/markets/AAPL",
     ]);
-    const aapl = screen.getByRole("link", { name: "AAPL, $98.94, down 1.06% today" });
-    expect(within(aapl).getByText("▼ 1.06%")).toHaveClass("text-down");
-    expect(within(screen.getByRole("link", { name: /^AMZN/ })).getByText("▲ 8.00%")).toHaveClass(
+    // The name is built from the visible text plus sr-only "down"/"up" and "today" (WCAG 2.5.3).
+    const aapl = screen.getByRole("link", { name: "AAPL $98.94 down 1.06% today" });
+    expect(within(aapl).getByText(/1\.06%/)).toHaveClass("text-down");
+    expect(within(screen.getByRole("link", { name: /^AMZN/ })).getByText(/8\.00%/)).toHaveClass(
       "text-up",
     );
     expect(aapl.querySelector("svg, [aria-hidden]")).not.toBeNull();
@@ -166,7 +167,7 @@ describe("MoversRow", () => {
       await vi.advanceTimersByTimeAsync(500);
     });
     feed.tick("MSFT", 120);
-    expect(screen.getByRole("link", { name: /^MSFT, \$120\.00/ })).toBeInTheDocument(); // live figures
+    expect(screen.getByRole("link", { name: /^MSFT \$120\.00/ })).toBeInTheDocument(); // live figures
     expect(hrefs()).toEqual(["/markets/AAPL", "/markets/MSFT"]); // order waits
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2600);
