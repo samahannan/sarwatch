@@ -134,3 +134,7 @@ Wave 2 on `feat/search-sort-detail`: #9 search + sort, #10 Playwright public pro
 
 Wave 2 shipped (#9–#13). Review found 1 blocker (candle mode showed a slice of the Period) + 9 should-fixes (chart refetch/bucket rollover, gainers/losers subscription churn, locale-aware UTC times, shadows, deep imports, 44 px menu items, radiogroup keys, real chart render in tests, E2E hardening); all fixed. Verifier PASS: 183 unit tests, build, 17 E2E passed. Detail page, 1W candles and tooltip confirmed in Chrome.
 
+> PR merged, let's continue with wave 3
+
+Wave 3 on `feat/movers-splitview-watchlist`: #14 top movers, #15 desktop split view + URL state, #16 Clerk + Watchlist API + star, #17 Watchlist tab + authed E2E.
+
