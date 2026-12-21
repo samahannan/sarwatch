@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/empty-state";
 import { useThrottledSortedSymbols } from "@/features/feed";
 import { IndicesRow } from "./indices-row";
 import { MarketList } from "./market-list";
+import { MoversRow } from "./movers-row";
 import { SearchField } from "./search-field";
 import type { SortKey } from "./sort";
 import { filterStocks, parseSort, sortBySymbol } from "./sort";
@@ -69,7 +70,8 @@ export function MarketView({ stocks }: { stocks: Stock[] }) {
       {!searching && (
         <>
           <IndicesRow />
-          {/* Top movers row (ticket #14) goes here and hides under the same rule. */}
+          {/* The Watchlist tab (ticket #17) hides this row too. */}
+          <MoversRow symbols={symbols} />
         </>
       )}
       <div className="mt-4 flex items-center justify-between">

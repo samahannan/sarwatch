@@ -1,4 +1,4 @@
-import { candleColor, candleGeometry, type CandlePoint } from "./candle-series";
+import { type CandlePoint, candleColor, candleGeometry } from "./candle-series";
 
 interface CandleShapeProps {
   x?: number;

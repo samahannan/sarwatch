@@ -1,9 +1,11 @@
 import type { FeedClient, FeedListener } from "@sarwatch/feed-client";
 import type { Stock } from "@sarwatch/protocol";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeedProvider } from "@/features/feed";
+import { createQueryClient } from "@/lib/query-provider";
 import { MarketView } from "./market-view";
 
 const nav = vi.hoisted(() => ({
@@ -93,9 +95,11 @@ function createFakeFeed() {
 function setup() {
   const feed = createFakeFeed();
   render(
-    <FeedProvider createClient={() => feed.client}>
-      <MarketView stocks={stocks} />
-    </FeedProvider>,
+    <QueryClientProvider client={createQueryClient({ retry: false })}>
+      <FeedProvider createClient={() => feed.client}>
+        <MarketView stocks={stocks} />
+      </FeedProvider>
+    </QueryClientProvider>,
   );
   return feed;
 }
@@ -115,13 +119,18 @@ const type = (value: string) => {
 };
 
 beforeEach(() => {
+  // Sparklines fetch Candles; these tests are about the list, so the request never settles.
+  vi.stubGlobal("fetch", () => new Promise(() => {}));
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-01-05T12:00:00Z"));
   nav.replace.mockReset();
   nav.replace.mockImplementation((url) => navigate(url.split("?")[1] ?? ""));
   nav.params = new URLSearchParams();
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe("search", () => {
   it("lists every Stock A to Z by default", () => {
@@ -178,6 +187,17 @@ describe("search", () => {
     expect(screen.queryByRole("region", { name: "Indices" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
     expect(screen.getByRole("region", { name: "Indices" })).toBeInTheDocument();
+  });
+});
+
+describe("top movers", () => {
+  it("shows the row and hides it while searching", () => {
+    setup();
+    expect(screen.getByRole("list", { name: "Top movers today" })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "a" } });
+    expect(screen.queryByRole("list", { name: "Top movers today" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(screen.getByRole("list", { name: "Top movers today" })).toBeInTheDocument();
   });
 });
 

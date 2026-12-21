@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { getChangePercent } from "./derive";
 import { useFeedContext } from "./feed-provider";
 
+/** `abs` ranks by the size of the move, largest first, ignoring its sign (top movers). */
+export type SortDirection = "desc" | "asc" | "abs";
+
 export const SORT_THROTTLE_MS = 3_000;
 /** While quotes are still arriving, re-rank soon so the first order appears fast. */
 const FAST_RANK_DELAY_MS = 250;
@@ -20,7 +23,7 @@ const FAST_RANK_DELAY_MS = 250;
  */
 export function useThrottledSortedSymbols(
   symbols: readonly string[],
-  direction: "desc" | "asc" | null,
+  direction: SortDirection | null,
   throttleMs: number = SORT_THROTTLE_MS,
 ): string[] | null {
   const { store, session } = useFeedContext();
@@ -43,7 +46,8 @@ export function useThrottledSortedSymbols(
       return;
     }
     const list = key === "" ? [] : key.split(",");
-    const sign = direction === "desc" ? -1 : 1;
+    const sign = direction === "asc" ? 1 : -1;
+    const measure = (pctValue: number) => (direction === "abs" ? Math.abs(pctValue) : pctValue);
     let lastRankAt = 0;
     let quoteCount = -1;
     let settled = false;
@@ -54,7 +58,7 @@ export function useThrottledSortedSymbols(
       const pct = new Map<string, number>();
       for (const symbol of list) {
         const q = quotes[symbol];
-        if (q) pct.set(symbol, getChangePercent(q.price, q.prevClose));
+        if (q) pct.set(symbol, measure(getChangePercent(q.price, q.prevClose)));
       }
       settled = pct.size === list.length || (quoteCount > 0 && pct.size === quoteCount);
       quoteCount = pct.size;

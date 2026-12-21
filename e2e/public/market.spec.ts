@@ -34,7 +34,9 @@ test("search filters, shows an empty state and clears", async ({ page }) => {
   await page.getByRole("button", { name: "Clear search" }).click();
   await expect(apple).toBeVisible();
   // The list is virtualised, so NVIDIA is not mounted; the full set is back when setsize is 100.
-  await expect(page.getByRole("listitem").first()).toHaveAttribute("aria-setsize", "100");
+  await expect(
+    page.getByRole("list", { name: "Stocks" }).getByRole("listitem").first(),
+  ).toHaveAttribute("aria-setsize", "100");
 
   await search.fill("zzzz");
   await expect(page.getByRole("heading", { name: /No match/ })).toBeVisible();
@@ -112,4 +114,30 @@ test("shows the reconnecting banner when the feed drops, then clears it", async 
   outage = false;
   await expect(status).toBeEmpty({ timeout: 30_000 });
   await expect(page.getByText("100 stocks · Live")).toBeVisible();
+});
+
+test("shows five top movers and hides them while searching", async ({ page }) => {
+  await page.goto("/markets");
+  const movers = page.getByRole("list", { name: "Top movers today" });
+  await expect(movers.getByRole("link")).toHaveCount(5, { timeout: 15_000 });
+  await expect(movers.getByRole("link").first()).toHaveAccessibleName(
+    /^[A-Z.]+, \$[\d,.]+, (up|down) [\d.]+% today$/,
+  );
+
+  await page.getByRole("searchbox", { name: "Search by symbol or name" }).fill("nvda");
+  await expect(movers).toHaveCount(0);
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(movers.getByRole("link")).toHaveCount(5);
+});
+
+test("the movers row scrolls horizontally on a phone", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "public-mobile", "phone layout only");
+  await page.goto("/markets");
+  const movers = page.getByRole("list", { name: "Top movers today" });
+  await expect(movers.getByRole("link")).toHaveCount(5, { timeout: 15_000 });
+  const { scrollWidth, clientWidth } = await movers.evaluate((el) => ({
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+  }));
+  expect(scrollWidth).toBeGreaterThan(clientWidth);
 });

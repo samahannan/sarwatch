@@ -18,8 +18,6 @@ import {
 import { type ChartConfig, ChartContainer } from "@/components/ui/chart";
 import { formatAmount, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { formatTimeTick, formatTooltipTime, timeScale, valueScale } from "./chart-scale";
-import { CandleShape } from "./candle-shape";
 import {
   aggregateCandles,
   type CandlePoint,
@@ -27,6 +25,8 @@ import {
   candleGroupMs,
   toCandlePoints,
 } from "./candle-series";
+import { CandleShape } from "./candle-shape";
+import { formatTimeTick, formatTooltipTime, timeScale, valueScale } from "./chart-scale";
 import type { SeriesPoint } from "./use-chart-series";
 
 interface PriceChartProps {

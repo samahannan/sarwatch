@@ -4,8 +4,8 @@ import {
   candleColor,
   candleCount,
   candleDirection,
-  candleGroupMs,
   candleGeometry,
+  candleGroupMs,
   toCandlePoints,
 } from "./candle-series";
 
