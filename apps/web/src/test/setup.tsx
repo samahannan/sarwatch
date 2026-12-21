@@ -43,4 +43,16 @@ vi.mock("@/features/watchlist", () => ({
       data-testid={`star-${symbol}`}
     />
   ),
+  useWatchlist: () => ({
+    data: undefined,
+    isPending: true,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+}));
+
+// The market view reads the auth state; tests that care mock this module themselves.
+vi.mock("@clerk/nextjs", () => ({
+  useAuth: () => ({ isSignedIn: false }),
+  useClerk: () => ({ openSignIn: vi.fn() }),
 }));

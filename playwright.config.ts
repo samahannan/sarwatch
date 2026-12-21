@@ -13,6 +13,15 @@ const WEB_COMMAND = process.env.CI
   ? `pnpm --filter @sarwatch/web exec next build && pnpm --filter @sarwatch/web exec next start --port ${WEB_PORT}`
   : `pnpm --filter @sarwatch/web exec next dev --port ${WEB_PORT}`;
 
+let rootEnv: Record<string, string | undefined> = {};
+try {
+  rootEnv = parseEnv(readFileSync(".env", "utf8"));
+} catch {
+  // No root `.env`: rely on the process environment.
+}
+/** A value from the process environment, else from the root `.env`. */
+const envValue = (key: string) => process.env[key] || rootEnv[key];
+
 /**
  * The web app cannot boot without Clerk: `<ClerkProvider>` needs the publishable key and the
  * proxy needs the secret key. The public projects sign nobody in, so those two are all they need
@@ -21,22 +30,38 @@ const WEB_COMMAND = process.env.CI
  * authed project, which stars Stocks for real.
  */
 function webSecrets(): Record<string, string> {
-  let file: Record<string, string | undefined> = {};
-  try {
-    file = parseEnv(readFileSync(".env", "utf8"));
-  } catch {
-    // No root `.env`: rely on the process environment.
-  }
   const out: Record<string, string> = {};
   for (const key of ["NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "CLERK_SECRET_KEY", "DATABASE_URL"]) {
-    const value = process.env[key] || file[key];
+    const value = envValue(key);
     if (value) out[key] = value;
   }
   return out;
 }
 
+/** Everything the authed project needs; without all of it the project is skipped. */
+const AUTHED_ENV = [
+  "CLERK_SECRET_KEY",
+  "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY",
+  "E2E_CLERK_USER_EMAIL",
+  "E2E_CLERK_USER_PASSWORD",
+  "DATABASE_URL",
+] as const;
+const missingAuthedEnv = AUTHED_ENV.filter((key) => !envValue(key));
+const runAuthed = missingAuthedEnv.length === 0;
+if (runAuthed) {
+  // Workers and `clerkSetup()` read these from the process environment.
+  for (const key of AUTHED_ENV) process.env[key] = envValue(key);
+} else if (!("TEST_WORKER_INDEX" in process.env)) {
+  // The config is loaded by the runner and by every worker; only the runner prints the notice.
+  console.log(
+    `[e2e] Skipping the "authed" project: missing ${missingAuthedEnv.join(", ")}. ` +
+      "See e2e/authed/README.md.",
+  );
+}
+
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: runAuthed ? "./e2e/authed/global-setup.ts" : undefined,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -57,6 +82,15 @@ export default defineConfig({
       // iPhone-sized viewport on Chromium (the only browser installed in CI).
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } },
     },
+    ...(runAuthed
+      ? [
+          {
+            name: "authed",
+            testDir: "./e2e/authed",
+            use: { ...devices["Desktop Chrome"] },
+          },
+        ]
+      : []),
   ],
   webServer: [
     {

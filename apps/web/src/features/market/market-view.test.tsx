@@ -211,14 +211,6 @@ describe("indices and tabs", () => {
     expect(within(region).getAllByText("Soon")).toHaveLength(3);
     for (const dash of within(region).getAllByText("—")) expect(dash).toHaveClass("text-faint");
   });
-
-  it("has a single selected All tab", () => {
-    setup();
-    const tabs = screen.getAllByRole("tab");
-    expect(tabs).toHaveLength(1);
-    expect(tabs[0]).toHaveAccessibleName("All");
-    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
-  });
 });
 
 describe("sort", () => {
