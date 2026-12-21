@@ -58,7 +58,11 @@ describe("colour contrast (handoff 3.1)", () => {
   pairs.push(["on-panel-deep-muted", "panel-deep", 4.5]);
   pairs.push(["on-panel-green", "panel-green", 4.5]);
   pairs.push(["on-panel-pale", "panel-pale", 4.5]);
+  pairs.push(["mascot-ink", "mascot-body", 4.5]);
   for (const panel of ["sky", "coral", "sun"]) pairs.push(["on-panel", panel, 4.5]);
+  // Distinct-surface check (non-text, 1.3:1): the Price list card must read as a card against the
+  // band in both themes, so `panel-deep` is not allowed to sit too close to `band`.
+  const surfacePairs: [string, string, number][] = [["panel-deep", "band", 1.3]];
   // Focus ring on the coloured panels switches to `on-panel` (`.focus-on-panel`), tested above.
   const ringPairs: [string, string, number][] = [
     ["ring", "bg", 3],
@@ -74,7 +78,12 @@ describe("colour contrast (handoff 3.1)", () => {
   ];
 
   for (const [theme, values] of Object.entries(themes)) {
-    const themePairs = [...pairs, ...ringPairs, ...(theme === "dark" ? starPairs : [])];
+    const themePairs = [
+      ...pairs,
+      ...ringPairs,
+      ...surfacePairs,
+      ...(theme === "dark" ? starPairs : []),
+    ];
     for (const [text, surface, min] of themePairs) {
       it(`${theme}: ${text} on ${surface} is at least ${min}:1`, () => {
         const fg = values[text];

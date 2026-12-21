@@ -44,6 +44,10 @@
   --on-panel-deep-muted: #dce7f3;
   --on-panel-green: #14213d;
   --on-panel-pale: #14213d;
+  /* Mascot: green body, navy eyes and dot (6.5:1 on the body in both themes). */
+  --mascot-body: var(--green);
+  --mascot-ink: #14213d;
+  --mascot-dot: var(--mascot-ink);
   --radius: 6px;
 }
 
@@ -69,13 +73,16 @@
   --separator: #28324a;
   --ring: var(--green);
   --band: #1a2234;
-  --panel-deep: #14213d;
+  --panel-deep: #24365f;
   --panel-green: #09bc8a;
   --panel-pale: #1e3a5f;
   --on-panel-deep: #ffffff;
   --on-panel-deep-muted: #dce7f3;
   --on-panel-green: #14213d;
   --on-panel-pale: #dce7f3;
+  --mascot-body: var(--green);
+  --mascot-ink: #14213d;
+  --mascot-dot: var(--mascot-ink);
 }
 
 /* shadcn semantic variables, mapped onto the tokens above. */
@@ -179,7 +186,7 @@
   }
 }
 
-/* Coloured panels (sky, coral, sun): the star ring would vanish, so the ring turns dark there. */
+/* Coloured panels (sky, coral, sun): the green ring would be weak on coloured panels, so the ring turns dark there. */
 .focus-on-panel:focus-visible,
 .focus-on-panel :focus-visible {
   outline-color: var(--on-panel);
@@ -379,7 +386,7 @@
 .mascot-body {
   position: absolute;
   inset: 0;
-  background: var(--coral);
+  background: var(--mascot-body);
   border-radius: 58% 42% 55% 45% / 52% 60% 40% 48%;
   animation: mascot-morph 9s ease-in-out infinite;
 }
@@ -401,7 +408,7 @@
   position: relative;
   width: 2px;
   height: calc(var(--m) * 0.36);
-  background: var(--on-panel);
+  background: var(--mascot-ink);
   animation: mascot-blink 12s linear infinite;
 }
 .mascot-eye > span {
@@ -411,7 +418,7 @@
   width: calc(var(--m) * 0.11);
   height: calc(var(--m) * 0.22);
   border-radius: 999px;
-  background: var(--on-panel);
+  background: var(--mascot-ink);
   transform: translateX(-50%);
 }
 .mascot-dot {
@@ -421,7 +428,7 @@
   width: calc(var(--m) * 0.1);
   height: calc(var(--m) * 0.1);
   border-radius: 999px;
-  background: var(--sun);
+  background: var(--mascot-dot);
   animation: mascot-dot 5s ease-in-out infinite;
 }
 .mascot-shadow {

@@ -24,7 +24,7 @@ export function Logo({ className }: { className?: string }) {
           cx="43.7"
           cy="24.6"
           r="6.5"
-          fill="var(--green)"
+          fill="var(--ink)"
           stroke="var(--bg)"
           strokeWidth="3"
         />
