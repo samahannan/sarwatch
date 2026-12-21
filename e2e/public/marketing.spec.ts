@@ -69,6 +69,10 @@ test("lists five planned items with Soon tags", async ({ page }) => {
   const items = page.locator("#coming-later li");
   await expect(items).toHaveCount(5);
   await expect(items.getByText("Soon")).toHaveCount(5);
+  await expect(items.locator("p")).toHaveCount(10);
+  for (const item of await items.all()) {
+    await expect(item.locator("p").nth(1)).not.toBeEmpty();
+  }
 });
 
 test("the ticker strip is hidden from assistive technology and moves", async ({ page }) => {

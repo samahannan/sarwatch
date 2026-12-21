@@ -79,7 +79,7 @@ Same sections, same copy as reviewed in wave 4, new look:
 QA round 1 (#36):
 
 - The ticker strip runs a 120 s loop.
-- "what isn't here yet" has five Soon items, including Mobile app; the items carry icons and a hexagon badge joins the numeral shapes.
+- "what isn't here yet" has five Soon items, including Mobile app. Maintainer-supplied illustrations (tokenised, sources in `assets/`) replace the numeral badges and icons, and each item has a one-line description. The Mobile app illustration is drawn in-house pending an export.
 - Smooth scrolling is scoped to the marketing page (`data-marketing-page` on its layout), so app pages and route changes never animate.
 
 ## Mascot
