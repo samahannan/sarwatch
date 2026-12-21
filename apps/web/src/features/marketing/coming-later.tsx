@@ -58,7 +58,7 @@ export function ComingLater() {
     <section
       id="coming-later"
       aria-labelledby="coming-later-heading"
-      className="mx-auto w-full max-w-280 scroll-mt-20 px-5 py-12 desk:px-8 desk:py-20"
+      className="mx-auto w-full max-w-280 scroll-mt-4 px-5 py-12 desk:px-8 desk:py-20"
     >
       <h2 id="coming-later-heading" className="type-display-h2 text-accent">
         {copy.comingLater.heading}

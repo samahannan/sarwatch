@@ -135,7 +135,9 @@
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
-    /* Anchor links animate; the reduced-motion rule below forces `auto`. */
+  }
+  /* Smooth only on the marketing page (its layout sets `data-marketing-page`); app pages jump. */
+  html:has([data-marketing-page]) {
     scroll-behavior: smooth;
   }
   body {

@@ -7,7 +7,7 @@ async function trackTransform(page: Page) {
   return page.getByTestId("ticker-track").evaluate((el) => getComputedStyle(el).transform);
 }
 
-/** After the smooth scroll settles the section starts just below the 72px header. */
+/** After the smooth scroll settles the section sits at the top of the viewport (the header is not sticky). */
 async function expectAtTop(page: Page, selector: string) {
   await expect
     .poll(() => page.locator(selector).evaluate((el) => el.getBoundingClientRect().top), {
@@ -16,7 +16,7 @@ async function expectAtTop(page: Page, selector: string) {
     .toBeGreaterThanOrEqual(0);
   await expect
     .poll(() => page.locator(selector).evaluate((el) => el.getBoundingClientRect().top))
-    .toBeLessThan(72 + 16);
+    .toBeLessThan(32);
 }
 
 test("renders the marketing page with the Market count in the headline", async ({ page }) => {
@@ -158,9 +158,18 @@ test("the theme is light by default, even when the OS prefers dark", async ({
     expect(await page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(
       false,
     );
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(
-      "rgb(0, 0, 0)",
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
+      "rgb(249, 249, 249)",
     );
   }
   await context.close();
+});
+
+test("smooth scrolling is on for the marketing page only", async ({ page }) => {
+  const behavior = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
+  await page.goto("/");
+  expect(await behavior()).toBe("smooth");
+  await page.goto("/markets");
+  expect(await behavior()).toBe("auto");
 });
