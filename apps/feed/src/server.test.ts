@@ -403,7 +403,8 @@ describe("socket limits", () => {
     const n = 3;
     const { port } = await start({ socketLimits: { connectionsPerIp: n } });
     for (let i = 0; i < n + 2; i++) {
-      const raw = netConnect(port, "127.0.0.1");
+      // Same address family as Client.connect ("localhost"), so both share one per-IP bucket.
+      const raw = netConnect(port, "localhost");
       await new Promise<void>((resolve) => raw.once("connect", () => resolve()));
       // No Sec-WebSocket-Key: ws drops this without a handshake callback.
       raw.write(
