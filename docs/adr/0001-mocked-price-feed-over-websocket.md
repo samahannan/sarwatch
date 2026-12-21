@@ -21,3 +21,9 @@ sarwatch is a demo that must clone and run with zero setup, and must show prices
 ## Amendment 2026-12-21
 
 The local file mentioned under Consequences is a single `.env` at the repo root (read by both apps), not `.env.local`; see the amendment to ADR-0003.
+
+## Amendment 2026-12-21: what "on screen" means
+
+The Consequences line above, that components subscribe only to the Symbols on screen, holds for the market list (virtualised, so only the visible rows plus a small overscan) and the detail pages. It is not true on `/markets`: the Top movers row and the Top gainers / Top losers sorts rank the whole Market on the client, so that page subscribes every Symbol (the list's 100 Stocks) while it is mounted. That is acceptable at this size (100 Symbols, well inside the feed's 100-subscription limit per connection) and is not re-architected here. The scaling step is server-side movers: the feed ranks Symbols by Change and pushes only the top few, so the client subscribes to what it shows.
+
+Separately, a Symbol stays subscribed for 5 seconds after its last component leaves, and its last quote is kept in the store marked stale rather than deleted. A row that scrolls out of the virtualised list and back then shows its last price dimmed instead of unsubscribing, resubscribing and flashing a skeleton.
