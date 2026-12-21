@@ -2,7 +2,9 @@
 
 ## 1. What it is
 
-Sarwatch is a mini trading app: browse a Market of 100 stocks, watch their prices move live, inspect a stock's history on a chart and star favourites into a Watchlist. Prices are simulated, but a standalone feed server delivers them over a WebSocket modelled on a real market-data provider, so swapping in real data later is a boundary change rather than a rewrite. It is a pnpm + Turborepo monorepo with a Next.js web app and a plain Node feed server; the domain words (Stock, Symbol, Tick, Candle, Period, Trading Day and so on) are defined in [`CONTEXT.md`](CONTEXT.md).
+Sarwatch is a mini trading app with a marketing page at `/` and the app itself at `/markets`: browse a Market of 100 stocks, watch their prices move live, inspect a stock's history on a chart and star favourites into a Watchlist. Prices are simulated, but a standalone feed server delivers them over a WebSocket modelled on a real market-data provider, so swapping in real data later is a boundary change rather than a rewrite. It is a pnpm + Turborepo monorepo with a Next.js web app and a plain Node feed server; the domain words (Stock, Symbol, Tick, Candle, Period, Trading Day and so on) are defined in [`CONTEXT.md`](CONTEXT.md).
+
+The marketing page describes the app, scrolls a live ticker strip of the whole Market and links to the stock list. The screenshot below shows the app at `/markets`.
 
 ![The Markets page at 1280px: the stock list on the left, the selected stock's price and chart on the right](docs/screenshots/markets.png)
 

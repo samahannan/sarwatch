@@ -70,3 +70,34 @@ test("reduced motion: the logo dot, skeleton sweep and transitions are static, c
 async function rowsHover(page: Page) {
   await page.getByRole("list", { name: "Stocks" }).getByRole("listitem").first().hover();
 }
+
+test("reduced motion: the marketing page animates nothing and shows everything", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.getByTestId("ticker-AAPL").first()).toContainText(/\d/, { timeout: 10_000 });
+  await expect(page.getByTestId("mascot")).toBeVisible();
+  await expect(page.locator(".mascot-eye").first()).toBeVisible();
+  const offenders = await page.evaluate(() => {
+    const bad: string[] = [];
+    for (const el of document.querySelectorAll("*")) {
+      for (const pseudo of [null, "::before", "::after"]) {
+        const name = getComputedStyle(el, pseudo).animationName;
+        if (name !== "none" && name !== "") bad.push(`${el.tagName.toLowerCase()}.${el.className}`);
+      }
+    }
+    return bad;
+  });
+  expect(offenders).toEqual([]);
+});
+
+test("without a motion preference the logo dot scales in on the marketing page", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const dot = page.locator(".logo-dot").first();
+  await expect(dot).toBeAttached();
+  expect(await dot.evaluate((el) => getComputedStyle(el).animationName)).toBe("logo-dot-in");
+});

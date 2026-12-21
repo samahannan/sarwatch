@@ -32,6 +32,16 @@ async function ready(page: Page) {
   await expect(page.getByTestId("figures-AAPL")).toContainText(/\d/, { timeout: 10_000 });
 }
 
+test.describe("/", () => {
+  test("marketing page", async ({ page }, testInfo) => {
+    await page.goto("/");
+    await expect(page.getByTestId("ticker-AAPL").first()).toContainText(/\$\d/, {
+      timeout: 10_000,
+    });
+    await expectNoSeriousViolations(page, testInfo, "marketing");
+  });
+});
+
 test.describe("/markets", () => {
   test("default state", async ({ page }, testInfo) => {
     await page.goto("/markets");
@@ -77,6 +87,15 @@ test.describe("/markets", () => {
 test.describe("dark theme", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+  });
+
+  test("/", async ({ page }, testInfo) => {
+    await page.goto("/");
+    await expect(page.getByTestId("ticker-AAPL").first()).toContainText(/\$\d/, {
+      timeout: 10_000,
+    });
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await expectNoSeriousViolations(page, testInfo, "marketing-dark");
   });
 
   test("/markets", async ({ page }, testInfo) => {
