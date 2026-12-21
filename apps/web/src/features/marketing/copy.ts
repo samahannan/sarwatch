@@ -40,7 +40,13 @@ export const copy = {
   comingLater: {
     heading: "What isn't here yet",
     body: "For now Sarwatch shows prices, charts and a watchlist, and nothing else. These are planned but not built.",
-    items: ["Buying and selling", "Price alerts", "Portfolio", "Indices and key stats"],
+    items: [
+      "Buying and selling",
+      "Price alerts",
+      "Portfolio",
+      "Indices and key stats",
+      "Mobile app",
+    ],
   },
   closing: {
     heading: "Sarwatch is free and runs in your browser",

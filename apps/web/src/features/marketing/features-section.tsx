@@ -142,7 +142,7 @@ export function FeaturesSection() {
     <section
       id="features"
       aria-labelledby="features-heading"
-      className="scroll-mt-4 bg-sun text-on-panel"
+      className="scroll-mt-20 bg-sun text-on-panel"
     >
       <div className="mx-auto w-full max-w-280 px-5 py-14 desk:px-8 desk:py-20">
         <h2 id="features-heading" className="type-display-h2">

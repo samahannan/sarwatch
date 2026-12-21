@@ -135,6 +135,8 @@
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
+    /* Anchor links animate; the reduced-motion rule below forces `auto`. */
+    scroll-behavior: smooth;
   }
   body {
     @apply bg-background text-foreground type-body;
@@ -308,7 +310,7 @@
   }
 }
 .ticker-track {
-  animation: ticker-slide 70s linear infinite;
+  animation: ticker-slide 120s linear infinite;
 }
 
 /*

@@ -12,7 +12,7 @@ export default async function MarketsPage() {
     // only the row list and the right pane scroll.
     <div
       data-split-view
-      className="mx-auto flex w-full max-w-160 flex-col px-5 desk:min-h-0 desk:max-w-none desk:flex-1 desk:px-8 desk:pb-2"
+      className="mx-auto flex w-full max-w-160 flex-col px-5 desk:min-h-0 desk:max-w-none desk:flex-1 pt-4 desk:px-8 desk:pb-2"
     >
       <MarketView
         stocks={stocks}

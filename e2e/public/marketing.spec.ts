@@ -7,6 +7,18 @@ async function trackTransform(page: Page) {
   return page.getByTestId("ticker-track").evaluate((el) => getComputedStyle(el).transform);
 }
 
+/** After the smooth scroll settles the section starts just below the 72px header. */
+async function expectAtTop(page: Page, selector: string) {
+  await expect
+    .poll(() => page.locator(selector).evaluate((el) => el.getBoundingClientRect().top), {
+      timeout: 5000,
+    })
+    .toBeGreaterThanOrEqual(0);
+  await expect
+    .poll(() => page.locator(selector).evaluate((el) => el.getBoundingClientRect().top))
+    .toBeLessThan(72 + 16);
+}
+
 test("renders the marketing page with the Market count in the headline", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("100 US stocks");
@@ -40,10 +52,10 @@ test("the header anchors scroll to their sections on desktop", async ({ page }, 
   await page.goto("/");
   await page.getByRole("link", { name: "Features" }).click();
   await expect(page).toHaveURL(/#features$/);
-  await expect(page.getByRole("heading", { name: "What's in the app" })).toBeInViewport();
+  await expectAtTop(page, "#features");
   await page.getByRole("link", { name: "Coming later" }).click();
   await expect(page).toHaveURL(/#coming-later$/);
-  await expect(page.getByRole("heading", { name: "What isn't here yet" })).toBeInViewport();
+  await expectAtTop(page, "#coming-later");
 });
 
 test("the anchors are hidden on a phone", async ({ page }, testInfo) => {
@@ -52,11 +64,11 @@ test("the anchors are hidden on a phone", async ({ page }, testInfo) => {
   await expect(page.getByRole("link", { name: "Features" })).toBeHidden();
 });
 
-test("lists four planned items with Soon tags", async ({ page }) => {
+test("lists five planned items with Soon tags", async ({ page }) => {
   await page.goto("/");
   const items = page.locator("#coming-later li");
-  await expect(items).toHaveCount(4);
-  await expect(items.getByText("Soon")).toHaveCount(4);
+  await expect(items).toHaveCount(5);
+  await expect(items.getByText("Soon")).toHaveCount(5);
 });
 
 test("the ticker strip is hidden from assistive technology and moves", async ({ page }) => {
@@ -133,4 +145,22 @@ test("the mascot is 220px wide on desktop and 180px on a phone", async ({ page }
   expect(stage?.width).toBe(isDesk(testInfo) ? 220 : 180);
   const panel = await page.getByTestId("mascot").boundingBox();
   expect(panel?.height).toBe(isDesk(testInfo) ? 420 : 320);
+});
+
+test("the theme is light by default, even when the OS prefers dark", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ colorScheme: "dark", baseURL });
+  const page = await context.newPage();
+  for (const path of ["/", "/markets"]) {
+    await page.goto(path);
+    expect(await page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(
+      false,
+    );
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(
+      "rgb(0, 0, 0)",
+    );
+  }
+  await context.close();
 });
