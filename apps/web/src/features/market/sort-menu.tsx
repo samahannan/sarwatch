@@ -35,7 +35,7 @@ export function SortMenu({
               key={option.value}
               value={option.value}
               closeOnClick
-              className="type-small min-h-10 rounded-lg px-3 data-checked:bg-fill data-checked:font-bold"
+              className="type-small min-h-11 rounded-lg px-3 data-checked:bg-fill data-checked:font-bold"
             >
               {option.label}
             </DropdownMenuRadioItem>

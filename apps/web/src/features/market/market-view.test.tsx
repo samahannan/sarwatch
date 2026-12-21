@@ -7,15 +7,32 @@ import { FeedProvider } from "@/features/feed";
 import { MarketView } from "./market-view";
 
 const nav = vi.hoisted(() => ({
-  replace: vi.fn(),
+  replace: vi.fn<(url: string) => void>(),
   params: new URLSearchParams(),
+  listeners: new Set<() => void>(),
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: nav.replace }),
-  usePathname: () => "/markets",
-  useSearchParams: () => nav.params,
-}));
+vi.mock("next/navigation", async () => {
+  const { useSyncExternalStore } = await import("react");
+  const subscribe = (l: () => void) => {
+    nav.listeners.add(l);
+    return () => nav.listeners.delete(l);
+  };
+  return {
+    useRouter: () => ({ replace: nav.replace }),
+    usePathname: () => "/markets",
+    // Reactive like the real hook, so URL changes re-render the component.
+    useSearchParams: () => useSyncExternalStore(subscribe, () => nav.params),
+  };
+});
+
+/** Navigate: replace the search params and notify subscribers, as the router would. */
+function navigate(query: string) {
+  act(() => {
+    nav.params = new URLSearchParams(query);
+    for (const l of nav.listeners) l();
+  });
+}
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
@@ -100,7 +117,8 @@ const type = (value: string) => {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-01-05T12:00:00Z"));
-  nav.replace.mockClear();
+  nav.replace.mockReset();
+  nav.replace.mockImplementation((url) => navigate(url.split("?")[1] ?? ""));
   nav.params = new URLSearchParams();
 });
 afterEach(() => vi.useRealTimers());
@@ -261,8 +279,10 @@ describe("sort", () => {
     const feed = setup();
     feed.snapshot("AAPL", 102, 100);
     feed.snapshot("MSFT", 101, 100);
+    feed.snapshot("NVDA", 95, 100);
+    feed.snapshot("TSLA", 94, 100);
     act(() => {
-      vi.advanceTimersByTime(250);
+      vi.advanceTimersByTime(250); // every Stock has a quote: the throttle takes over after this
     });
     expect(order().slice(0, 2)).toEqual(["AAPL", "MSFT"]);
 
@@ -286,5 +306,20 @@ describe("sort", () => {
       vi.advanceTimersByTime(600);
     });
     expect(order().slice(0, 2)).toEqual(["AAPL", "MSFT"]);
+  });
+
+  it("follows later URL changes, such as back and forward", () => {
+    const feed = setup();
+    feed.snapshot("NVDA", 103, 100);
+    feed.snapshot("AAPL", 99, 100);
+    feed.snapshot("MSFT", 101, 100);
+    feed.snapshot("TSLA", 90, 100);
+    expect(screen.getByRole("button", { name: "Sort: Symbol" })).toBeInTheDocument();
+    navigate("sort=gainers");
+    expect(screen.getByRole("button", { name: "Sort: Top gainers" })).toBeInTheDocument();
+    expect(order()).toEqual(["NVDA", "MSFT", "AAPL", "TSLA"]);
+    navigate("");
+    expect(screen.getByRole("button", { name: "Sort: Symbol" })).toBeInTheDocument();
+    expect(order()).toEqual(["AAPL", "MSFT", "NVDA", "TSLA"]);
   });
 });

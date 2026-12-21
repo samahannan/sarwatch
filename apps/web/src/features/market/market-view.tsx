@@ -23,7 +23,8 @@ export function MarketView({ stocks }: { stocks: Stock[] }) {
 
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<SortKey>(() => parseSort(searchParams.get("sort")));
+  // The URL is the source of truth, so back/forward and later navigations apply.
+  const sort = parseSort(searchParams.get("sort"));
 
   // The input is instant; the list follows after a short pause in typing.
   useEffect(() => {
@@ -37,7 +38,6 @@ export function MarketView({ stocks }: { stocks: Stock[] }) {
   };
 
   const chooseSort = (next: SortKey) => {
-    setSort(next);
     const params = new URLSearchParams(searchParams.toString());
     if (next === "symbol") params.delete("sort");
     else params.set("sort", next);

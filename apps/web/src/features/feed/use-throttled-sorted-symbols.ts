@@ -5,13 +5,18 @@ import { getChangePercent } from "./derive";
 import { useFeedContext } from "./feed-provider";
 
 export const SORT_THROTTLE_MS = 3_000;
-/** While nothing has been ranked yet (no snapshots), re-rank soon so the first order appears fast. */
-const FIRST_RANK_DELAY_MS = 250;
+/** While quotes are still arriving, re-rank soon so the first order appears fast. */
+const FAST_RANK_DELAY_MS = 250;
 
 /**
  * Symbols ordered by today's Change percent from the live store, recomputed at most once per
  * `throttleMs` instead of on every Tick, so rows do not jump under the cursor. Subscribes every
- * given Symbol while enabled. Symbols without a snapshot yet sort last. Returns null while disabled.
+ * given Symbol while enabled (a `direction` other than null). Symbols without a quote yet sort
+ * last. Returns null while disabled.
+ *
+ * Two effects: one owns the subscriptions (keyed on enabled and the Symbol list), one owns the
+ * ranking (keyed on direction), so switching direction re-ranks at once and unsubscribes nothing.
+ * Until every Symbol has a quote (or the quote count stops growing) ranking runs on the fast path.
  */
 export function useThrottledSortedSymbols(
   symbols: readonly string[],
@@ -21,6 +26,16 @@ export function useThrottledSortedSymbols(
   const { store, session } = useFeedContext();
   const [order, setOrder] = useState<string[] | null>(null);
   const key = symbols.join(",");
+  const enabled = direction !== null;
+
+  useEffect(() => {
+    if (!enabled) return;
+    const list = key === "" ? [] : key.split(",");
+    const unsubscribes = list.map((symbol) => session.subscribe(symbol));
+    return () => {
+      for (const unsubscribe of unsubscribes) unsubscribe();
+    };
+  }, [session, enabled, key]);
 
   useEffect(() => {
     if (direction === null) {
@@ -28,9 +43,10 @@ export function useThrottledSortedSymbols(
       return;
     }
     const list = key === "" ? [] : key.split(",");
-    const unsubscribes = list.map((symbol) => session.subscribe(symbol));
+    const sign = direction === "desc" ? -1 : 1;
     let lastRankAt = 0;
-    let rankedAny = false;
+    let quoteCount = -1;
+    let settled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
 
     const rank = () => {
@@ -40,8 +56,8 @@ export function useThrottledSortedSymbols(
         const q = quotes[symbol];
         if (q) pct.set(symbol, getChangePercent(q.price, q.prevClose));
       }
-      const sign = direction === "desc" ? -1 : 1;
-      rankedAny = pct.size > 0;
+      settled = pct.size === list.length || (quoteCount > 0 && pct.size === quoteCount);
+      quoteCount = pct.size;
       lastRankAt = Date.now();
       setOrder(
         [...list].sort((a, b) => {
@@ -58,9 +74,7 @@ export function useThrottledSortedSymbols(
     rank();
     const stop = store.subscribe(() => {
       if (timer) return;
-      const wait = rankedAny
-        ? Math.max(0, lastRankAt + throttleMs - Date.now())
-        : FIRST_RANK_DELAY_MS;
+      const wait = settled ? Math.max(0, lastRankAt + throttleMs - Date.now()) : FAST_RANK_DELAY_MS;
       if (wait === 0) {
         rank();
         return;
@@ -74,9 +88,8 @@ export function useThrottledSortedSymbols(
     return () => {
       stop();
       if (timer) clearTimeout(timer);
-      for (const unsubscribe of unsubscribes) unsubscribe();
     };
-  }, [store, session, key, direction, throttleMs]);
+  }, [store, key, direction, throttleMs]);
 
   return order;
 }
