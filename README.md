@@ -30,13 +30,13 @@ Copy `.env.example` to `.env` at the repo root; both apps read it. Only the Cler
 
 ## End-to-end tests
 
-Playwright runs from the repo root and boots its own servers: the feed on port 4100 (seed `e2e-fixed`) and `next dev` on port 3100, independent of `.env`. Existing servers are reused outside CI.
+Playwright runs from the repo root and boots its own servers: the feed on port 4100 (seed `e2e-fixed`) and `next dev` on port 3100, with fixed ports and feed URLs. Existing servers are reused outside CI.
 
 ```sh
 pnpm e2e:install   # once: Chromium and its system dependencies
-pnpm e2e           # runs both projects headless; report in playwright-report/
+pnpm e2e           # runs every project headless; report in playwright-report/
 ```
 
-Clerk keys: the web app needs `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` to boot even for the public projects (no test user needed); the config forwards them from the root `.env` or the environment.
+Clerk keys: the web server needs `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` to boot, from the root `.env` or the environment (the public projects never call `/api`, so they need no secret key or database). The `authed` project additionally needs `CLERK_SECRET_KEY`, `DATABASE_URL` and a Clerk test user (`E2E_CLERK_USER_EMAIL`, `E2E_CLERK_USER_PASSWORD`); without them it is skipped with a message. Setup is in [`e2e/authed/README.md`](e2e/authed/README.md).
 
-Projects: `public` (desktop Chrome) and `public-mobile` (390px wide), both running `e2e/public/*.spec.ts`, which need no secrets. `e2e/authed/` is reserved for the signed-in project. `pnpm check` does not run E2E; CI runs it as a separate `e2e` job.
+Projects: `public` (desktop Chrome) and `public-mobile` (390px wide) run `e2e/public/*.spec.ts`; `authed` runs `e2e/authed/*.spec.ts` signed in as the test user. `pnpm check` does not run E2E; CI runs the public projects in the `e2e` job and `authed` in its own `e2e-authed` job.

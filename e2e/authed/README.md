@@ -22,6 +22,19 @@ pnpm e2e --project=authed
 ```
 
 `global-setup.ts` fetches a Clerk testing token (`clerkSetup`). Each test calls
-`setupClerkTestingToken` and signs in with `clerk.signIn` (password strategy), so no sign-in UI
-is driven. The spec deletes the test user's starred Symbols before and after the run, so it is
+`setupClerkTestingToken` and then signs in through Clerk's browser API in `signIn()` of
+`watchlist.spec.ts`: first the password, then, when Clerk answers `needs_client_trust` or
+`needs_second_factor`, an email-code second factor with Clerk's fixed test code `424242`. No sign-in
+UI is driven. The spec deletes the test user's starred Symbols before and after the run, so it is
 repeatable; do not use that user for anything else.
+
+Requirements on the Clerk side:
+
+- The user's email must contain `+clerk_test` (for example `ci+clerk_test@example.com`). Clerk
+  then accepts `424242` as the verification code and sends no real email.
+- Client Trust may be on for the instance. A fresh browser is a new device, so Clerk asks for the
+  email code after the password; the flow above handles it.
+- `email_code` must be an allowed second factor (User & authentication), or the code step fails.
+
+In CI the project runs in its own job (`e2e-authed`) with a concurrency group, so two runs never
+sign in as the same test user at the same time.

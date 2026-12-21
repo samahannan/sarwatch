@@ -80,3 +80,31 @@ test("the page does not scroll as a whole, only the rows and the pane do", async
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await expect(page.getByRole("searchbox", { name: "Search by symbol or name" })).toBeInViewport();
 });
+
+test("at 800px the pane keeps at least 300px and the list switches to stacked figures", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 800, height: 800 });
+  await page.goto("/markets");
+  const heading = page.getByRole("region").getByRole("heading", { level: 2 }).first();
+  await expect(heading).toBeVisible();
+  const pane = page.getByRole("region", { name: "Apple Inc." });
+  const paneBox = await pane.boundingBox();
+  expect(paneBox?.width ?? 0).toBeGreaterThanOrEqual(300);
+
+  // The list pane is narrower than 460px: no column header, stacked figures.
+  const list = page.getByRole("list", { name: "Stocks" });
+  const listPane = list.locator("xpath=ancestor::div[contains(@class,'@container')][1]");
+  expect((await listPane.boundingBox())?.width ?? 999).toBeLessThan(460);
+  await expect(page.getByText("Change %", { exact: true })).toBeHidden();
+  const figures = page.getByTestId("figures-AAPL");
+  await expect(figures).toHaveCSS("flex-direction", "column");
+
+  // The pane is under 480px wide, so the Today block has two columns.
+  expect(paneBox?.width ?? 999).toBeLessThan(480);
+  const columns = await page
+    .getByRole("heading", { name: "Today" })
+    .locator("xpath=following-sibling::dl")
+    .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  expect(columns).toBe(2);
+});

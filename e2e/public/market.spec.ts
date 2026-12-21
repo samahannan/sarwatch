@@ -61,7 +61,7 @@ test("sort menu ranks the list by gain", async ({ page }, testInfo) => {
 
   await page.getByRole("button", { name: /^Sort:/ }).click();
   await page.getByRole("menuitemradio", { name: "Top gainers" }).click();
-  await expect(page).toHaveURL(/\?sort=gainers/);
+  await expect(page).toHaveURL(/[?&]sort=gainers/);
   await expect(page.getByRole("button", { name: "Sort: Top gainers" })).toBeVisible();
 
   // Signed change percent of a row. Phone: the glyph carries the direction and the figures are

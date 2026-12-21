@@ -38,7 +38,7 @@ test("a direct visit to an unknown Symbol shows the not-found state", async ({ p
   await expect(page.getByRole("heading", { name: "We can't find “ZZZZ”" })).toBeVisible();
 
   await page.getByRole("link", { name: "Back to markets" }).click();
-  await expect(page).toHaveURL(/\/markets$/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/markets(\?|$)/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { name: "Markets" })).toBeVisible();
 });
 
