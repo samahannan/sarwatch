@@ -2,9 +2,9 @@
 
 import type { Stock } from "@sarwatch/protocol";
 import { SearchX, Star, TriangleAlert } from "lucide-react";
-import { type ReadonlyURLSearchParams, usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { useAppAuth } from "@/features/auth";
 import { useThrottledSortedSymbols } from "@/features/feed";
@@ -30,35 +30,10 @@ export const SEARCH_DEBOUNCE_MS = 150;
  * (`useIsDesktop`) only decides the list's virtualiser and whether the pane's live content mounts.
  * `header` is the server-rendered title row and banner, shown above the search.
  */
-export function MarketView(props: MarketViewProps) {
-  // Reading the URL's query makes a static page bail out to the client at the nearest Suspense
-  // boundary. The fallback is the same view for an empty query (the default: All tab, A to Z), so
-  // the static HTML is the full Market list and the first client render replaces it in place.
-  return (
-    <Suspense fallback={<MarketViewBody {...props} searchParams={NO_PARAMS} />}>
-      <MarketViewWithUrl {...props} />
-    </Suspense>
-  );
-}
-
-const NO_PARAMS = new URLSearchParams();
-
-interface MarketViewProps {
-  stocks: Stock[];
-  header?: ReactNode;
-}
-
-function MarketViewWithUrl(props: MarketViewProps) {
-  return <MarketViewBody {...props} searchParams={useSearchParams()} />;
-}
-
-function MarketViewBody({
-  stocks,
-  header,
-  searchParams,
-}: MarketViewProps & { searchParams: ReadonlyURLSearchParams | URLSearchParams }) {
+export function MarketView({ stocks, header }: { stocks: Stock[]; header?: ReactNode }) {
   const desk = useIsDesktop();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");

@@ -197,6 +197,16 @@ test("at 800px the pane keeps at least 300px and the list switches to stacked fi
   );
 });
 
+test("the server HTML already shows the view the URL asks for", async ({ page }) => {
+  const html = await (await page.request.get("/markets?tab=watchlist&sort=gainers")).text();
+  const tabs = [...html.matchAll(/<button[^>]*role="tab"[^>]*>[\s\S]*?<\/button>/g)].map(
+    (m) => m[0],
+  );
+  const selected = tabs.filter((t) => t.includes('aria-selected="true"'));
+  expect(selected).toHaveLength(1);
+  expect(selected[0]).toContain("Watchlist");
+});
+
 test("the server HTML already carries the split-view shell and the first rows", async ({
   page,
 }) => {
@@ -218,7 +228,7 @@ test("the server HTML already carries the split-view shell and the first rows", 
   expect(detail).not.toMatch(price);
 });
 
-test("no layout shift between the server HTML and the hydrated page", async ({
+test("no layout shift between the server HTML and the hydrated page, also for a deep link", async ({
   browser,
   baseURL,
   page,
@@ -241,32 +251,39 @@ test("no layout shift between the server HTML and the hydrated page", async ({
       };
     });
 
-  // With the app's scripts blocked the page is exactly the server HTML, laid out by CSS alone. Only
-  // the inline scripts run: they are what swaps the streamed page in for loading.tsx's skeleton,
-  // so a context with JavaScript off would measure the skeleton instead.
-  const bare = await browser.newContext({ viewport, baseURL });
-  const barePage = await bare.newPage();
-  await barePage.route(/\/_next\/static\/.*\.js/, (route) => route.abort());
-  await barePage.goto("/markets");
-  const before = await measure(barePage);
-  await bare.close();
+  // The default view and a deep link: the server HTML already shows the view the URL asks for.
+  for (const url of ["/markets", "/markets?symbol=MSFT"]) {
+    // With the app's scripts blocked the page is exactly the server HTML, laid out by CSS alone. Only
+    // the inline scripts run: they are what swaps the streamed page in for loading.tsx's skeleton,
+    // so a context with JavaScript off would measure the skeleton instead.
+    const bare = await browser.newContext({ viewport, baseURL });
+    const barePage = await bare.newPage();
+    await barePage.route(/\/_next\/static\/.*\.js/, (route) => route.abort());
+    await barePage.goto(url);
+    // The inline swap of the streamed page can land just after `load`.
+    await expect(barePage.getByRole("list", { name: "Stocks" })).toBeVisible();
+    const before = await measure(barePage);
+    await bare.close();
 
-  await page.setViewportSize(viewport);
-  await page.goto("/markets");
-  await expect(rowButton(page, 0)).toHaveAttribute("aria-pressed", "true");
-  await expect(paneHeading(page)).toBeVisible();
-  const after = await measure(page);
+    await page.setViewportSize(viewport);
+    await page.goto(url);
+    if (!url.includes("symbol=")) {
+      await expect(rowButton(page, 0)).toHaveAttribute("aria-pressed", "true");
+    }
+    await expect(paneHeading(page)).toBeVisible();
+    const after = await measure(page);
 
-  // The pane is in normal flow, so its height follows its content (skeleton vs live detail); the
-  // pinned left section and the first row keep their exact boxes.
-  for (const key of ["left", "row", "pane"] as const) {
-    expect(before[key], `${key} exists in the server HTML`).not.toBeNull();
-    for (const side of ["x", "y", "width", "height"] as const) {
-      if (key === "pane" && side === "height") continue;
-      expect(
-        Math.abs((before[key]?.[side] ?? Number.NaN) - (after[key]?.[side] ?? Number.NaN)),
-        `${key}.${side}`,
-      ).toBeLessThanOrEqual(1);
+    // The pane is in normal flow, so its height follows its content (skeleton vs live detail); the
+    // pinned left section and the first row keep their exact boxes.
+    for (const key of ["left", "row", "pane"] as const) {
+      expect(before[key], `${key} exists in the server HTML`).not.toBeNull();
+      for (const side of ["x", "y", "width", "height"] as const) {
+        if (key === "pane" && side === "height") continue;
+        expect(
+          Math.abs((before[key]?.[side] ?? Number.NaN) - (after[key]?.[side] ?? Number.NaN)),
+          `${key}.${side}`,
+        ).toBeLessThanOrEqual(1);
+      }
     }
   }
 });

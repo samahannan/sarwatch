@@ -1,10 +1,13 @@
 import { MARKET_STOCKS } from "@sarwatch/protocol";
 import { MarketCaption, MarketView, ReconnectingBanner } from "@/features/market";
 
+// Rendered per request so the server HTML already shows the view the URL asks for (`?tab=`,
+// `?sort=`, `?symbol=`): no flash from the default view to the real one. There is no fetch, so a
+// feed outage still cannot break the page.
+export const dynamic = "force-dynamic";
+
 export default function MarketsPage() {
-  // The Market list is static (names only, no prices: ADR-0005), so the page is prerendered at
-  // build with no feed request, and a feed outage cannot break it. The tab, sort and selected
-  // Stock come from the URL in the browser (MarketView).
+  // The Market list is a static module (names only, no prices: ADR-0005): no feed request.
   const stocks = [...MARKET_STOCKS];
   return (
     // The page scrolls. From 720px the left section is pinned below the app bar (MarketView).
