@@ -38,3 +38,7 @@ Requirements on the Clerk side:
 
 In CI the project runs in its own job (`e2e-authed`) with a concurrency group, so two runs never
 sign in as the same test user at the same time.
+
+## When the variables are missing
+
+The project is always defined, so `pnpm e2e --project=authed` never fails on an unknown project. Without the variables above it matches no tests and prints a skip notice; add `--pass-with-no-tests` to exit 0. In CI the `e2e-authed` job checks the five values first and skips every later step with a notice, so pull requests from forks (which receive no secrets) stay green.

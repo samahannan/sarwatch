@@ -82,15 +82,14 @@ export default defineConfig({
       // iPhone-sized viewport on Chromium (the only browser installed in CI).
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } },
     },
-    ...(runAuthed
-      ? [
-          {
-            name: "authed",
-            testDir: "./e2e/authed",
-            use: { ...devices["Desktop Chrome"] },
-          },
-        ]
-      : []),
+    {
+      name: "authed",
+      testDir: "./e2e/authed",
+      use: { ...devices["Desktop Chrome"] },
+      // Always defined so `--project=authed` is never an unknown project; without the signed-in
+      // env it simply matches no tests (run with `--pass-with-no-tests` to exit 0).
+      testIgnore: runAuthed ? [] : [/.*/],
+    },
   ],
   webServer: [
     {
