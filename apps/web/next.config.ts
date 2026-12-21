@@ -3,7 +3,14 @@ import { loadEnvConfig } from "@next/env";
 import type { NextConfig } from "next";
 
 // One `.env` at the repo root serves both apps; Next only reads the one in apps/web by default.
-loadEnvConfig(resolve(import.meta.dirname, "../.."));
+// Next has already loaded (and cached) its own env by the time this file runs, so the reload
+// must be forced or the call is a no-op and the root `.env` is silently ignored.
+loadEnvConfig(
+  resolve(import.meta.dirname, "../.."),
+  process.env.NODE_ENV !== "production",
+  console,
+  true,
+);
 
 const nextConfig: NextConfig = {
   // Stop `next dev` from generating AGENTS.md; agent guidance lives in CLAUDE.md.
