@@ -150,9 +150,9 @@ describe("market list", () => {
     expect(screen.getByText(")")).toHaveClass("desk:@min-[461px]:hidden");
     expect(screen.getByText("$187.50")).not.toHaveClass("text-up");
     // The accessible name speaks the direction instead of the glyph.
-    expect(screen.getAllByRole("link", { name: /\$187\.50 up 2\.15\s?\(\+1\.16%\)$/ })).toHaveLength(
-      1,
-    );
+    expect(
+      screen.getAllByRole("link", { name: /\$187\.50 up 2\.15\s?\(\+1\.16%\)$/ }),
+    ).toHaveLength(1);
   });
 
   it("shows a down glyph in the down colour and tracks ticks", () => {
