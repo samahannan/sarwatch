@@ -6,7 +6,10 @@ const box = { x: 10, y: 0, width: 8, height: 40 };
 const draw = (open: number, close: number) =>
   render(
     <svg aria-hidden="true">
-      <CandleShape {...box} payload={{ ts: 0, open, high: 20, low: 10, close, range: [10, 20] }} />
+      <CandleShape
+        {...box}
+        payload={{ ts: 0, open, high: 20, low: 10, close, range: [10, 20], mid: 0 }}
+      />
     </svg>,
   ).container;
 

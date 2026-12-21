@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTimeTick, niceTicks, timeScale, valueScale } from "./chart-scale";
+import { formatTimeTick, formatTooltipTime, niceTicks, timeScale, valueScale } from "./chart-scale";
 
 describe("niceTicks", () => {
   it.each([
@@ -47,12 +47,11 @@ describe("timeScale", () => {
   it("1D spans the whole Trading Day in UTC", () => {
     const { domain, ticks } = timeScale("1D", noon, 0, 0);
     expect(domain).toEqual([dayStart, dayStart + 24 * 3_600_000]);
-    expect(ticks.map((t) => formatTimeTick(t, "1D", domain[1]))).toEqual([
-      "00:00",
-      "06:00",
-      "12:00",
-      "18:00",
-      "24:00",
+    expect(ticks.map((t) => formatTimeTick(t, "1D"))).toEqual([
+      "12:00 AM",
+      "6:00 AM",
+      "12:00 PM",
+      "6:00 PM",
     ]);
   });
 
@@ -69,5 +68,15 @@ describe("formatTimeTick", () => {
     expect(formatTimeTick(ts, "1W")).toBe("Thu");
     expect(formatTimeTick(ts, "1M")).toBe("12 Mar");
     expect(formatTimeTick(ts, "1Y")).toBe("Mar 26");
+  });
+});
+
+describe("formatTooltipTime", () => {
+  const ts = Date.UTC(2026, 2, 12, 11, 5);
+  it("discloses UTC and adds the time on 1D and 1W", () => {
+    expect(formatTooltipTime(ts, "1D")).toMatch(/^11:05\sAM UTC$/);
+    expect(formatTooltipTime(ts, "1W")).toMatch(/^12 Mar 2026, 11:05\sAM UTC$/);
+    expect(formatTooltipTime(ts, "1M")).toBe("12 Mar 2026");
+    expect(formatTooltipTime(ts, "5Y")).toBe("12 Mar 2026");
   });
 });

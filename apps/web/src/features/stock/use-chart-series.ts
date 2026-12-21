@@ -1,10 +1,10 @@
 import type { Candle, Period } from "@sarwatch/protocol";
+import { PERIOD_CONFIG } from "@sarwatch/protocol";
 import { useMemo } from "react";
-import { getChangePercent } from "@/features/feed/derive";
-import type { Quote } from "@/features/feed/store";
+import { getChangePercent, type Quote } from "@/features/feed";
 
 export interface SeriesPoint {
-  /** Unix ms. A Candle's point sits at its bucket start. */
+  /** Unix ms: the instant of the price (a Candle's close sits at the end of its bucket, or now). */
   ts: number;
   price: number;
 }
@@ -16,7 +16,10 @@ export interface PeriodChange {
 }
 
 export interface ChartSeries {
+  /** Line chart points: one per Candle close, led by the first Candle's open. */
   points: SeriesPoint[];
+  /** Candles with the live price applied (and a new bucket once the clock passes the last one). */
+  candles: Candle[];
   /** Change over the Period; null while it cannot be known (no live price or no Candles). */
   change: PeriodChange | null;
 }
@@ -30,24 +33,47 @@ export const PERIOD_LABELS: Record<Period, string> = {
 };
 
 /**
- * Merges Candles (request/response state) with the live Tick (stream state), ADR-0004.
- * Each Candle contributes its close at its bucket start; the live price then updates the last
- * point (when its time is not after it) or extends the line to now.
+ * Merges Candles (request/response state) with the live Tick (stream state), ADR-0004: the one
+ * place where they meet.
+ *
+ * The live price updates the last bucket (close, and high or low when it breaks them); once its
+ * time reaches the end of that bucket, a new bucket opens at the last close. Line points sit at the
+ * instant of their price: a bucket's close at `min(bucket end, now)`, preceded by the first
+ * Candle's open at its start (on 1D, the Previous Close at 00:00).
  * Change: 1D is price minus Previous Close; other Periods are price minus the first Candle's close.
  */
 export function buildChartSeries(
   candles: readonly Candle[],
   period: Period,
   live: Pick<Quote, "price" | "ts" | "prevClose"> | undefined,
+  now: number = live?.ts ?? Date.now(),
 ): ChartSeries {
-  const points: SeriesPoint[] = candles.map((c) => ({ ts: c.ts, price: c.close }));
-  const last = points.at(-1);
+  const bucketMs = PERIOD_CONFIG[period].resolution * 60_000;
+  const merged = candles.map((c) => ({ ...c }));
+  const last = merged.at(-1);
   if (live && last) {
-    if (live.ts > last.ts) points.push({ ts: live.ts, price: live.price });
-    else points[points.length - 1] = { ts: last.ts, price: live.price };
+    if (live.ts >= last.ts + bucketMs) {
+      merged.push({
+        ts: Math.floor(live.ts / bucketMs) * bucketMs,
+        open: last.close,
+        high: live.price,
+        low: live.price,
+        close: live.price,
+      });
+    } else {
+      last.close = live.price;
+      last.high = Math.max(last.high, live.price);
+      last.low = Math.min(last.low, live.price);
+    }
   }
 
-  const price = live?.price ?? last?.price;
+  const first = merged[0];
+  const points: SeriesPoint[] = first ? [{ ts: first.ts, price: first.open }] : [];
+  for (const c of merged) {
+    points.push({ ts: Math.max(c.ts, Math.min(c.ts + bucketMs, now)), price: c.close });
+  }
+
+  const price = live?.price ?? last?.close;
   const baseline = period === "1D" ? live?.prevClose : candles[0]?.close;
   let change: PeriodChange | null = null;
   if (price !== undefined && baseline !== undefined) {
@@ -58,7 +84,7 @@ export function buildChartSeries(
       sign: diff >= 0 ? "up" : "down",
     };
   }
-  return { points, change };
+  return { points, candles: merged, change };
 }
 
 export function useChartSeries(

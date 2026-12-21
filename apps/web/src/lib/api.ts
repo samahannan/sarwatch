@@ -32,7 +32,18 @@ export async function fetchCandles(
   signal?: AbortSignal,
   nowMs: number = Date.now(),
 ): Promise<CandlesResponse> {
-  const { from, to, resolution } = periodRange(period, nowMs);
+  const range = periodRange(period, nowMs);
+  const { resolution } = range;
+  // Snap to a grid so repeated requests share a URL and the feed's Cache-Control applies. `from`
+  // rounds down to the resolution grid. 1D `to` rounds down to 15 s (the feed's cache lifetime for
+  // 5-minute Candles). Other Periods round `to` up to the next bucket edge instead: rounding down
+  // would drop the current partial bucket, and the feed clamps `to` to its own clock anyway.
+  const bucketMs = resolution * 60_000;
+  const from = Math.floor(range.from / bucketMs) * bucketMs;
+  const to =
+    period === "1D"
+      ? Math.max(from, Math.floor(range.to / 15_000) * 15_000)
+      : Math.ceil(range.to / bucketMs) * bucketMs;
   const query = new URLSearchParams({
     symbol,
     resolution: String(resolution),

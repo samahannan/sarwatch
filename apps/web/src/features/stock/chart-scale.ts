@@ -75,7 +75,8 @@ export interface XScale {
 
 /**
  * Time axis. 1D spans the whole Trading Day [00:00, 24:00) UTC containing `anchorTs`, so the
- * line stops at now (ADR-0007). Other Periods span the data, with ticks inset from the edges so
+ * line stops at now (ADR-0007). Its ticks are 00:00, 06:00, 12:00 and 18:00: a tick at the day
+ * end would read the same as the start. Other Periods span the data, with ticks inset from the edges so
  * the labels are not clipped.
  */
 export function timeScale(
@@ -89,7 +90,7 @@ export function timeScale(
     const hour = TRADING_DAY_MS / 24;
     return {
       domain: [start, start + TRADING_DAY_MS],
-      ticks: [0, 6, 12, 18, 24].map((h) => start + h * hour),
+      ticks: [0, 6, 12, 18].map((h) => start + h * hour),
     };
   }
   const span = Math.max(dataMax - dataMin, 1);
@@ -100,10 +101,10 @@ export function timeScale(
 }
 
 /** Axis label for a time tick, per Period. 1D is hours in UTC. */
-export function formatTimeTick(ts: number, period: Period, domainEnd?: number): string {
+export function formatTimeTick(ts: number, period: Period): string {
   switch (period) {
     case "1D":
-      return ts === domainEnd ? "24:00" : formatClock(ts);
+      return formatClock(ts);
     case "1W":
       return formatWeekday(ts);
     case "1M":
@@ -113,7 +114,12 @@ export function formatTimeTick(ts: number, period: Period, domainEnd?: number): 
   }
 }
 
-/** Hover pill text after the price: "11:05" on 1D (UTC), "12 Mar 2026" otherwise. */
+/**
+ * Hover pill text after the price, with the zone disclosed: "11:05 AM UTC" on 1D, "12 Mar 2026,
+ * 11:05 AM UTC" on 1W, "12 Mar 2026" otherwise.
+ */
 export function formatTooltipTime(ts: number, period: Period): string {
-  return period === "1D" ? formatClock(ts) : formatDate(ts);
+  if (period === "1D") return `${formatClock(ts)} UTC`;
+  if (period === "1W") return `${formatDate(ts)}, ${formatClock(ts)} UTC`;
+  return formatDate(ts);
 }

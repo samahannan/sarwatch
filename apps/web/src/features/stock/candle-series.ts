@@ -1,8 +1,13 @@
-import type { Candle } from "@sarwatch/protocol";
+import type { Candle, Period } from "@sarwatch/protocol";
+import { PERIOD_CONFIG } from "@sarwatch/protocol";
+
+const MINUTE_MS = 60_000;
 
 /** A Candle prepared for the chart: `range` is [low, high], the span the Bar occupies. */
 export interface CandlePoint extends Candle {
   range: [number, number];
+  /** x position (unix ms): the centre of the Candle's time span. */
+  mid: number;
 }
 
 export type ChartType = "line" | "candles";
@@ -25,22 +30,50 @@ export function candleColor(c: Pick<Candle, "open" | "close">): string {
 }
 
 /**
- * Candles for the chart: the live price becomes the last Candle's close and extends its high or
- * low. The window keeps only the last `count` Candles.
+ * Group size for a Period, so the whole Period yields about `candleCount` Candles. 1D is sized
+ * for a full Trading Day (the chart's x-domain is the whole day, with empty space after now):
+ * 30 minutes on desktop, 60 on phone. Other Periods group `k = ceil(n / target)` buckets, with
+ * `n` the Period's full bucket count, so the grid does not change as Candles arrive.
  */
-export function buildCandleSeries(
+export function candleGroupMs(period: Period, desktop: boolean): number {
+  const { resolution, spanMs } = PERIOD_CONFIG[period];
+  const resolutionMs = resolution * MINUTE_MS;
+  if (period === "1D") return (desktop ? 30 : 60) * MINUTE_MS;
+  const k = Math.ceil(spanMs / resolutionMs / candleCount(desktop));
+  return Math.max(1, k) * resolutionMs;
+}
+
+/**
+ * Merges Candles onto a fixed grid: the group of a Candle is `floor(ts / groupMs)`. Per group,
+ * `ts` is the group start, `open` the first open, `close` the last close, `high` the maximum and
+ * `low` the minimum. Candles must be in time order. Appending a Candle never changes earlier
+ * groups, only the group it falls in (or adds a new one).
+ */
+export function aggregateCandles(
   candles: readonly Candle[],
-  livePrice: number | undefined,
-  count: number,
-): CandlePoint[] {
-  const windowed = candles.slice(-count).map((c) => ({ ...c }));
-  const last = windowed.at(-1);
-  if (last && livePrice !== undefined) {
-    last.close = livePrice;
-    last.high = Math.max(last.high, livePrice);
-    last.low = Math.min(last.low, livePrice);
+  { resolutionMs, groupMs }: { resolutionMs: number; groupMs: number },
+): Candle[] {
+  if (groupMs <= resolutionMs) return candles.map((c) => ({ ...c }));
+  const out: Candle[] = [];
+  let key = Number.NaN;
+  for (const c of candles) {
+    const k = Math.floor(c.ts / groupMs);
+    const current = out.at(-1);
+    if (current && k === key) {
+      current.high = Math.max(current.high, c.high);
+      current.low = Math.min(current.low, c.low);
+      current.close = c.close;
+    } else {
+      key = k;
+      out.push({ ts: k * groupMs, open: c.open, high: c.high, low: c.low, close: c.close });
+    }
   }
-  return windowed.map((c) => ({ ...c, range: [c.low, c.high] }));
+  return out;
+}
+
+/** Candles prepared for the chart. `mid` is the x position: the middle of the group's span. */
+export function toCandlePoints(candles: readonly Candle[], groupMs: number): CandlePoint[] {
+  return candles.map((c) => ({ ...c, range: [c.low, c.high], mid: c.ts + groupMs / 2 }));
 }
 
 export interface CandleGeometry {

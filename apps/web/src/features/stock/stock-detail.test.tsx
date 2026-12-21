@@ -3,18 +3,11 @@ import type { Candle } from "@sarwatch/protocol";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeedProvider } from "@/features/feed";
 import { createQueryClient } from "@/lib/query-provider";
+import { stubChartSize } from "@/test/chart-env";
 import { StockDetail } from "./stock-detail";
-
-beforeAll(() => {
-  globalThis.ResizeObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  };
-});
 
 function createFakeFeed() {
   const listeners = new Map<string, Set<FeedListener>>();
@@ -88,9 +81,11 @@ function setup(embed = false) {
 beforeEach(() => {
   handler = (url) => candlesFor(url);
   vi.stubGlobal("fetch", fetchMock);
+  stubChartSize();
 });
 afterEach(() => {
   fetchMock.mockClear();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -156,7 +151,7 @@ describe("StockDetail", () => {
 
     await user.click(screen.getByRole("tab", { name: "1M" }));
     expect(screen.getByRole("tab", { name: "1M" })).toHaveAttribute("aria-selected", "true");
-    expect(await screen.findByRole("status")).toHaveTextContent("Loading 1M");
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Loading 1M"));
     // Old chart and old Change stay.
     expect(chart()).toHaveAccessibleName(/today/);
     expect(screen.getByTestId("change-line")).toHaveTextContent("Today");
@@ -164,7 +159,7 @@ describe("StockDetail", () => {
     expect(lastUrl.searchParams.get("resolution")).toBe("240");
 
     release();
-    await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("status")).toBeEmpty());
     expect(chart()).toHaveAccessibleName("Apple Inc. share price, past month: up 29.47%");
     expect(screen.getByTestId("change-line")).toHaveTextContent("▲ 44.21 (29.47%) Past month");
   });
@@ -241,6 +236,34 @@ describe("StockDetail", () => {
     await user.click(screen.getByRole("radio", { name: "Line" }));
     expect(chart()).not.toHaveAccessibleName(/candlestick/);
     expect(screen.getByRole("tab", { name: "1W" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("moves the chart type with the arrow keys; only the checked radio is tabbable", async () => {
+    const user = userEvent.setup();
+    setup();
+    const line = screen.getByRole("radio", { name: "Line" });
+    const candles = screen.getByRole("radio", { name: "Candles" });
+    expect(line).toHaveAttribute("tabindex", "0");
+    expect(candles).toHaveAttribute("tabindex", "-1");
+
+    line.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(candles).toHaveAttribute("aria-checked", "true");
+    expect(candles).toHaveFocus();
+    expect(candles).toHaveAttribute("tabindex", "0");
+    expect(line).toHaveAttribute("tabindex", "-1");
+    await user.keyboard("{ArrowRight}");
+    expect(line).toHaveAttribute("aria-checked", "true");
+    expect(line).toHaveFocus();
+    await user.keyboard("{ArrowLeft}");
+    expect(candles).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("keeps an empty status region mounted while idle", async () => {
+    const feed = setup();
+    feed.snapshot("AAPL", 194.21, 195);
+    await screen.findByRole("img");
+    expect(screen.getByRole("status")).toBeEmpty();
   });
 
   it("shows disabled, labelled Buy, Sell and Set alert with the watch-only line", async () => {

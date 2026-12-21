@@ -55,20 +55,9 @@ export function formatAmount(value: number): string {
 /** Zone used for all chart times: Trading Days are UTC days (ADR-0007). */
 export const CHART_TIME_ZONE = "UTC";
 
-function pad2(n: number): string {
-  return String(n).padStart(2, "0");
-}
-
-/** "11:05" in 24-hour time. Pass `timeZone: "UTC"` for Trading Day times. */
+/** "11:05 AM" in the price locale. Pass `timeZone: "UTC"` for Trading Day times. */
 export function formatClock(ts: number, timeZone: string = CHART_TIME_ZONE): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone,
-  }).formatToParts(ts);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
-  return `${pad2(Number(get("hour")))}:${pad2(Number(get("minute")))}`;
+  return formatTime(ts, { locale: NUMBER_LOCALE, timeZone });
 }
 
 /** "12 Mar 2026" */

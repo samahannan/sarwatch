@@ -39,7 +39,11 @@ export function StockDetail({ symbol, name, embed = false }: StockDetailProps) {
   if (candles.data && candles.data !== shown) setShown(candles.data);
 
   const shownPeriod = shown?.period ?? period;
-  const { points, change } = useChartSeries(shown?.candles, shownPeriod, quote);
+  const {
+    points,
+    candles: mergedCandles,
+    change,
+  } = useChartSeries(shown?.candles, shownPeriod, quote);
 
   const loading = candles.isFetching && (candles.isPlaceholderData || !candles.isSuccess);
   const failed = candles.isError && !candles.isFetching;
@@ -87,8 +91,7 @@ export function StockDetail({ symbol, name, embed = false }: StockDetailProps) {
               period={shownPeriod}
               changeSign={sign}
               chartType={chartType}
-              candles={shown?.candles}
-              livePrice={quote?.price}
+              candles={mergedCandles}
               ariaLabel={chartLabel(name, shownPeriod, change, chartType)}
             />
           </div>
@@ -99,14 +102,21 @@ export function StockDetail({ symbol, name, embed = false }: StockDetailProps) {
             className="h-60 rounded-xl bg-fill desk:h-90"
           />
         )}
-        {loading && (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <p role="status" className={cn(pill, "gap-2 shadow-sm")}>
+        {/* Always mounted so assistive technology reliably announces the text added while loading. */}
+        <div
+          role="status"
+          className={cn(
+            "absolute inset-0 flex items-center justify-center",
+            !loading && "pointer-events-none",
+          )}
+        >
+          {loading && (
+            <p className={cn(pill, "gap-2")}>
               <Loader2 aria-hidden="true" className="size-4 animate-spin" />
               Loading {period}
             </p>
-          </div>
-        )}
+          )}
+        </div>
         {failed && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center">
             <div role="alert">
