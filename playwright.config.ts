@@ -1,14 +1,14 @@
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { defineConfig, devices } from "@playwright/test";
+import { FEED_PORT, FEED_URL, WEB_PORT } from "./e2e/ports";
 
-// Ports and the feed/API env are fixed here so the suite never talks to a dev server or a deployed feed;
-// only the Clerk and database values come from the root `.env` (see `webSecrets`).
-const FEED_PORT = 4100;
-const WEB_PORT = 3100;
-const API_URL = `http://localhost:${FEED_PORT}`;
+// Ports default to 3100/4100 and can be moved with E2E_WEB_PORT / E2E_FEED_PORT (see e2e/ports.ts)
+// so two runs never collide. The feed/API env is fixed here so the suite never talks to a dev server
+// or a deployed feed; only the Clerk and database values come from the root `.env` (see `webSecrets`).
+const API_URL = FEED_URL;
 // The `public-no-auth` project runs against its own web server, started without Clerk or database
-// keys. Its port is derived from the web port so changing one keeps the two apart.
+// keys. Its port is derived from the web port so moving one keeps the two apart.
 const NO_AUTH_WEB_PORT = WEB_PORT + 10;
 
 // CI serves the production build (`next build` then `next start`), the same server users get;
@@ -146,7 +146,15 @@ export default defineConfig({
       // Non-watching feed server with a fixed simulation seed.
       command: "pnpm --filter @sarwatch/feed exec tsx src/main.ts",
       url: `${API_URL}/stocks`,
-      env: { PORT: String(FEED_PORT), FEED_SIMULATION_SEED: "e2e-fixed" },
+      // Development mode, so localhost origins stay allowed (production rejects them).
+      // Parallel workers share 127.0.0.1, so the per-IP limits are relaxed for this feed only.
+      env: {
+        PORT: String(FEED_PORT),
+        FEED_SIMULATION_SEED: "e2e-fixed",
+        NODE_ENV: "development",
+        FEED_RATE_LIMIT_DISABLED: "1",
+        FEED_CONNECTIONS_PER_IP: "1000",
+      },
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },

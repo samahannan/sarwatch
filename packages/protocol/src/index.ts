@@ -126,7 +126,7 @@ export const TickMessageSchema = z.object({
 });
 export type TickMessage = z.infer<typeof TickMessageSchema>;
 
-export const ERROR_CODES = ["unknown_symbol", "invalid_message"] as const;
+export const ERROR_CODES = ["unknown_symbol", "invalid_message", "too_many_subscriptions"] as const;
 export const ErrorMessageSchema = z.object({
   type: z.literal("error"),
   code: z.enum(ERROR_CODES),

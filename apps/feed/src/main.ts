@@ -5,7 +5,8 @@ const config = loadConfig(process.env);
 const feed = await createFeedServer(config);
 console.log(`feed listening on http://localhost:${feed.port}`);
 console.log(
-  `allowed origins: localhost${config.allowedOrigins.map((o) => `, ${o}`).join("")} (set ALLOWED_ORIGINS to add more)`,
+  `allowed origins: ${[...(config.allowLocalhost ? ["localhost"] : []), ...config.allowedOrigins].join(", ") || "none"} ` +
+    `(${config.allowLocalhost ? "development" : "production"} mode; set ALLOWED_ORIGINS to add more; trust proxy: ${config.trustProxy ? "on" : "off"})`,
 );
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
