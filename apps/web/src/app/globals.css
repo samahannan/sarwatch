@@ -29,6 +29,8 @@
   --on-panel: #3a2c2b;
   --separator: #e6e4e5;
   --radius: 6px;
+  /* Focus ring: `accent` in light (3:1 on bg and fill; `star` is only 2.5:1), `star` in dark. */
+  --ring: var(--accent);
 }
 
 .dark {
@@ -49,6 +51,7 @@
   --sun: #f3df9a;
   --on-panel: #3a2c2b;
   --separator: #3a2f2a;
+  --ring: var(--star);
 }
 
 /* shadcn semantic variables, mapped onto the tokens above. */
@@ -70,7 +73,6 @@
   --destructive: var(--down);
   --border: var(--separator);
   --input: var(--separator);
-  --ring: var(--star);
 }
 
 @theme inline {
@@ -138,7 +140,7 @@
     @apply bg-background text-foreground type-body;
   }
   :focus-visible {
-    outline: 2px solid var(--star);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 }
