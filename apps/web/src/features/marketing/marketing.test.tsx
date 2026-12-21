@@ -130,13 +130,16 @@ describe("ComingLater", () => {
     render(<ComingLater />);
     expect(screen.getByRole("heading", { level: 2, name: "What isn't here yet" })).toBeVisible();
     const items = screen.getAllByRole("listitem");
-    expect(items.map((li) => li.textContent?.replace("Soon", ""))).toEqual([
+    expect(items).toHaveLength(4);
+    for (const [index, name] of [
       "Buying and selling",
       "Price alerts",
       "Portfolio",
       "Indices and key stats",
-    ]);
-    for (const li of items) expect(within(li).getByText("Soon")).toBeVisible();
+    ].entries()) {
+      expect(within(items[index] as HTMLElement).getByText(name)).toBeVisible();
+      expect(within(items[index] as HTMLElement).getByText("Soon")).toBeVisible();
+    }
     expect(document.getElementById("coming-later")).toBeInTheDocument();
   });
 });

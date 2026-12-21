@@ -1,3 +1,4 @@
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { StarButton } from "@/features/watchlist";
 
@@ -20,7 +21,7 @@ export function StockHeader({ symbol, name, embed = false, titleId }: StockHeade
     <div className="flex items-center gap-3">
       <span
         aria-hidden="true"
-        className="type-small flex size-10 shrink-0 items-center justify-center rounded-full bg-fill"
+        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-fill text-[13px] leading-4 font-semibold tracking-[0.02em]"
       >
         {symbol.slice(0, 2).toUpperCase()}
       </span>
@@ -34,9 +35,10 @@ export function StockHeader({ symbol, name, embed = false, titleId }: StockHeade
         <>
           <Link
             href={`/markets/${symbol}`}
-            className="type-small flex min-h-11 shrink-0 items-center rounded-lg px-2"
+            className="type-small flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-mute"
           >
             Full page
+            <ArrowUpRight aria-hidden="true" className="size-4" />
           </Link>
           <StarButton symbol={symbol} className="-mr-3" />
         </>

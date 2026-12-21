@@ -143,3 +143,30 @@ test("Escape closes the sign-in modal", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(modal).toBeHidden();
 });
+
+test("every focusable control in the app bar and the detail controls row is at least 44x44", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/markets");
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("radio", { name: "Line" })).toBeVisible({ timeout: 15_000 });
+
+  const groups = [
+    page.getByRole("banner").locator("a, button"),
+    page.getByRole("radiogroup", { name: "Chart type" }).getByRole("radio"),
+    page.getByRole("tablist", { name: "Period" }).getByRole("tab"),
+  ];
+  for (const group of groups) {
+    const count = await group.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i++) {
+      const control = group.nth(i);
+      if (!(await control.isVisible())) continue;
+      const box = await control.boundingBox();
+      const name = await control.evaluate((el) => el.getAttribute("aria-label") ?? el.textContent);
+      expect(box?.width ?? 0, `${name} width`).toBeGreaterThanOrEqual(44);
+      expect(box?.height ?? 0, `${name} height`).toBeGreaterThanOrEqual(44);
+    }
+  }
+});

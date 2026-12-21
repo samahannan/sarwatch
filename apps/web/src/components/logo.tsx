@@ -18,19 +18,19 @@ export function Logo({ className }: { className?: string }) {
       className={className}
     >
       <g transform="scale(0.4375)">
-        <path d={MARK_PATH} fill="var(--ink)" />
+        <path d={MARK_PATH} fill="var(--accent)" />
         <circle
           className="logo-dot"
           cx="43.7"
           cy="24.6"
           r="6.5"
-          fill="var(--star)"
+          fill="var(--sun)"
           stroke="var(--bg)"
           strokeWidth="3"
         />
       </g>
       <g transform="translate(34 6.90)">
-        <path d={WORDMARK_PATH} fill="var(--ink)" />
+        <path d={WORDMARK_PATH} fill="var(--accent)" />
       </g>
     </svg>
   );

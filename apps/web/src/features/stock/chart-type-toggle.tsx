@@ -16,7 +16,7 @@ const OPTIONS = [
   { type: "candles", label: "Candles", Icon: ChartCandlestick },
 ] as const;
 
-/** Handoff 6.1 item 7: grey pill with Line / Candles; icons only on phone. */
+/** Handoff 6.1 item 7: `fill` pill with Line / Candles; icons only on phone. */
 export function ChartTypeToggle({ value, onChange }: ChartTypeToggleProps) {
   const refs = useRef<Partial<Record<ChartType, HTMLButtonElement | null>>>({});
 
@@ -41,7 +41,7 @@ export function ChartTypeToggle({ value, onChange }: ChartTypeToggleProps) {
       role="radiogroup"
       aria-label="Chart type"
       onKeyDown={onKeyDown}
-      className="flex rounded-full bg-fill p-0.5"
+      className="flex rounded-lg bg-fill p-1"
     >
       {OPTIONS.map(({ type, label, Icon }) => {
         const active = type === value;
@@ -58,14 +58,18 @@ export function ChartTypeToggle({ value, onChange }: ChartTypeToggleProps) {
             aria-checked={active}
             aria-label={label}
             onClick={() => onChange(type)}
-            className={cn(
-              "type-small flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 desk:px-4",
-              active ? "bg-bg text-ink" : "text-mute",
-            )}
+            className={cn("type-caption flex min-h-11 min-w-11 items-center justify-center")}
           >
-            <Icon aria-hidden="true" className="size-4 desk:hidden" />
-            <span aria-hidden="true" className="hidden desk:inline">
-              {label}
+            <span
+              className={cn(
+                "flex min-h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-3 desk:px-3.5",
+                active ? "bg-bg text-ink" : "text-mute",
+              )}
+            >
+              <Icon aria-hidden="true" className="size-4 desk:hidden" />
+              <span aria-hidden="true" className="hidden desk:inline">
+                {label}
+              </span>
             </span>
           </button>
         );

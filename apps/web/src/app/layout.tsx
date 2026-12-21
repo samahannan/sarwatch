@@ -1,18 +1,32 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import "./globals.css";
-import { GeistSans } from "geist/font/sans";
+import { Figtree, Sora } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 import { FeedProvider } from "@/features/feed";
 import { QueryProvider } from "@/lib/query-provider";
+
+const sora = Sora({
+  subsets: ["latin"],
+  weight: ["700", "800"],
+  variable: "--font-sora",
+  display: "swap",
+});
+
+const figtree = Figtree({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-figtree",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Sarwatch",
   description: "Watch simulated stock prices move live.",
 };
 
-/** Clerk's UI follows the app tokens (handoff 3.1): blue primary, 12px radius, Geist. */
+/** Clerk's UI follows the app tokens (handoff 3.1): yellow primary, 6px radius, Figtree. */
 const clerkAppearance = {
   variables: {
     colorPrimary: "var(--blue)",
@@ -21,15 +35,15 @@ const clerkAppearance = {
     colorTextSecondary: "var(--mute)",
     colorInputBackground: "var(--bg)",
     colorInputText: "var(--ink)",
-    borderRadius: "12px",
-    fontFamily: "var(--font-geist-sans), system-ui, sans-serif",
+    borderRadius: "6px",
+    fontFamily: "var(--font-figtree), system-ui, sans-serif",
   },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <ClerkProvider appearance={clerkAppearance}>
-      <html lang="en" suppressHydrationWarning className={GeistSans.variable}>
+      <html lang="en" suppressHydrationWarning className={`${sora.variable} ${figtree.variable}`}>
         {/* The /markets split view marks itself `data-split-view`: from 720px the page is exactly the viewport. */}
         <body className="flex min-h-dvh flex-col desk:has-[[data-split-view]]:h-dvh desk:has-[[data-split-view]]:overflow-hidden">
           <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>

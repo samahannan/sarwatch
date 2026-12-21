@@ -11,7 +11,7 @@ export function TradeActions() {
             type="button"
             disabled
             aria-disabled="true"
-            className="type-small h-12 flex-1 rounded-xl bg-fill text-faint"
+            className="type-small h-12 flex-1 rounded-lg bg-separator font-bold text-faint"
           >
             {label}
           </button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ArrowDownUp, ChevronDown } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,19 +23,20 @@ export function SortMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Sort: ${sortLabel(value)}`}
-        className="type-small -mr-3 flex min-h-11 items-center gap-1 rounded-full px-3 text-ink"
+        className="type-small -mr-3 flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-ink"
       >
+        <ArrowDownUp aria-hidden="true" className="size-4 text-mute" />
         {sortLabel(value)}
-        <ChevronDown aria-hidden="true" className="size-4" />
+        <ChevronDown aria-hidden="true" className="size-3.5 text-mute" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44 rounded-xl p-1.5">
+      <DropdownMenuContent align="end" className="w-44 rounded-lg p-1">
         <DropdownMenuRadioGroup value={value} onValueChange={(next) => onChange(parseSort(next))}>
           {SORT_OPTIONS.map((option) => (
             <DropdownMenuRadioItem
               key={option.value}
               value={option.value}
               closeOnClick
-              className="type-small min-h-11 rounded-lg px-3 data-checked:bg-fill data-checked:font-bold"
+              className="type-small min-h-11 rounded-sm px-3 data-checked:bg-fill data-checked:font-bold"
             >
               {option.label}
             </DropdownMenuRadioItem>

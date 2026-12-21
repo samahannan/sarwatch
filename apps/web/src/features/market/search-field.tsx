@@ -9,11 +9,11 @@ interface SearchFieldProps {
   onClear: () => void;
 }
 
-/** Handoff 5.1 item 3: 44px grey pill with a magnifier and, once there is text, a clear button. */
+/** Handoff 5.1 item 3: 44px `fill` field with a magnifier and, once there is text, a clear button. */
 export function SearchField({ value, onChange, onClear }: SearchFieldProps) {
   const id = useId();
   return (
-    <div className="relative flex h-11 items-center rounded-full bg-fill">
+    <div className="relative flex h-11 items-center rounded-lg bg-fill">
       <label htmlFor={id} className="sr-only">
         Search by symbol or name
       </label>
@@ -26,14 +26,14 @@ export function SearchField({ value, onChange, onClear }: SearchFieldProps) {
         placeholder="Search by symbol or name"
         autoComplete="off"
         spellCheck={false}
-        className="type-body h-full w-full rounded-full bg-transparent pr-11 pl-12 text-ink placeholder:text-mute [&::-webkit-search-cancel-button]:appearance-none"
+        className="type-body h-full w-full rounded-lg bg-transparent pr-11 pl-12 text-ink placeholder:text-mute [&::-webkit-search-cancel-button]:appearance-none"
       />
       {value !== "" && (
         <button
           type="button"
           aria-label="Clear search"
           onClick={onClear}
-          className="absolute right-0 flex size-11 items-center justify-center rounded-full text-mute"
+          className="absolute right-0 flex size-11 items-center justify-center rounded-lg text-mute"
         >
           <X aria-hidden="true" className="size-5" />
         </button>

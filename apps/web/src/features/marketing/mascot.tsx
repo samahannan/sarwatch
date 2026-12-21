@@ -12,7 +12,7 @@ export function Mascot({ className }: { className?: string }) {
       aria-hidden="true"
       data-testid="mascot"
       className={cn(
-        "mascot-panel relative flex h-80 items-center justify-center overflow-hidden rounded-[24px] bg-fill desk:h-105",
+        "mascot-panel relative flex h-80 items-center justify-center overflow-hidden rounded-md bg-sky desk:h-105",
         className,
       )}
     >

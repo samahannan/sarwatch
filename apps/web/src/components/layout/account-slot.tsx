@@ -12,7 +12,7 @@ const userButtonAppearance = {
 } as const;
 
 /**
- * Signed out: a blue "Sign in" pill that opens Clerk's modal. Signed in: Clerk's account button.
+ * Signed out: a yellow "Sign in" button that opens Clerk's modal. Signed in: Clerk's account button.
  * A 44px placeholder holds the place until Clerk has loaded, so the app bar does not shift.
  */
 export function AccountSlot() {
@@ -24,7 +24,7 @@ export function AccountSlot() {
     <SignInButton mode="modal">
       <button
         type="button"
-        className="type-small inline-flex min-h-11 items-center rounded-full bg-blue px-4 text-on-blue"
+        className="type-small inline-flex min-h-11 items-center rounded-md bg-blue px-4 text-on-blue"
       >
         Sign in
       </button>

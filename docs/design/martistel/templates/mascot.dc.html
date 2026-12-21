@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sarwatch — Mascot, Martistel-style look</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300..900&amp;family=Sora:wght@100..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes sw-blob{33%{border-radius:44% 56% 40% 60% / 60% 42% 58% 40%}66%{border-radius:52% 48% 62% 38% / 42% 55% 45% 58%}}
+@keyframes sw-gaze{0%{transform:translate(-11%,-24%)}46%{transform:translate(11%,-24%)}50%{transform:translate(-11%,26%)}96%{transform:translate(11%,26%)}100%{transform:translate(-11%,-24%)}}
+@keyframes sw-lean{0%{transform:translateX(-5px) rotate(-6deg)}46%{transform:translateX(5px) rotate(6deg)}50%{transform:translateX(-5px) rotate(-6deg)}96%{transform:translateX(5px) rotate(6deg)}100%{transform:translateX(-5px) rotate(-6deg)}}
+@keyframes sw-wink{0%,45%,51%,95%,100%{transform:none}48%,98%{transform:scaleY(.15)}}
+@keyframes sw-float{50%{transform:translateY(-8px)}}
+@keyframes sw-shade{50%{transform:scaleX(.84)}}
+@keyframes sw-dot{50%{transform:translate(5px,-7px)}}
+@keyframes sw-chip-a{0%{left:-36%;opacity:0}4%,44%{opacity:1}50%,100%{left:100%;opacity:0}}
+@keyframes sw-chip-b{0%,50%{left:-36%;opacity:0}54%,94%{opacity:1}100%{left:100%;opacity:0}}
+.sw-blob{animation:sw-blob 9s ease-in-out infinite}
+.sw-gaze{animation:sw-gaze 12s linear infinite}
+.sw-lean{transform-origin:50% 90%;animation:sw-lean 12s linear infinite}
+.sw-wink{animation:sw-wink 12s linear infinite}
+.sw-float{animation:sw-float 4s ease-in-out infinite}
+.sw-shade{animation:sw-shade 4s ease-in-out infinite}
+.sw-dot{animation:sw-dot 5s ease-in-out infinite}
+.sw-chip-a{animation:sw-chip-a 12s linear infinite}
+.sw-chip-b{animation:sw-chip-b 12s linear infinite}
+@media (prefers-reduced-motion:reduce){.sw-blob,.sw-gaze,.sw-lean,.sw-wink,.sw-float,.sw-shade,.sw-dot,.sw-chip-a,.sw-chip-b{animation:none}}
+</style>
+</helmet>
+<div style="position: relative; box-sizing: border-box; height: {{h}}; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 6px; background: #55BFE7; color: {{c.ink}}; font-family: Figtree, Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums">
+
+<span class="sw-chip-a" aria-hidden="true" style="position: absolute; top: 10%; left: 5%; display: flex; align-items: baseline; gap: 6px; height: 32px; padding: 0 12px; border-radius: 6px; background: {{c.bg}}; font-size: 13px; line-height: 32px; font-weight: 600; white-space: nowrap"><span style="font-weight: 800">JNJ</span><span style="color: {{c.up}}"><span style="font-size: 9px">▲</span> 1.68%</span></span>
+<span class="sw-chip-b" aria-hidden="true" style="position: absolute; top: 80%; left: 66%; display: flex; align-items: baseline; gap: 6px; height: 32px; padding: 0 12px; border-radius: 6px; background: {{c.bg}}; font-size: 13px; line-height: 32px; font-weight: 600; white-space: nowrap"><span style="font-weight: 800">AMD</span><span style="color: {{c.down}}"><span style="font-size: 9px">▼</span> 2.46%</span></span>
+
+<div role="img" aria-label="A soft orange blob with two small candlestick-shaped eyes that turn to follow each price as it passes" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 24px">
+<div class="sw-float" style="position: relative; width: {{w}}; height: {{w}}">
+<div class="sw-lean" style="position: absolute; inset: 0">
+<div class="sw-blob" style="position: absolute; inset: 0; border-radius: 58% 42% 55% 45% / 52% 60% 40% 48%; background: {{blobColor}}"></div>
+<div class="sw-gaze" style="position: absolute; left: 0; right: 0; top: 33%; height: {{wickH}}; display: flex; align-items: center; justify-content: center; gap: {{eyeGap}}">
+<span class="sw-wink" style="position: relative; width: {{eyeW}}; height: {{wickH}}; display: grid; place-items: center"><span style="position: absolute; inset: 0; margin: auto; width: {{wickW}}; height: 100%; border-radius: 999px; background: {{eyeColor}}"></span><span style="position: relative; width: 100%; height: {{eyeH}}; border-radius: 999px; background: {{eyeColor}}"></span></span>
+<span class="sw-wink" style="position: relative; width: {{eyeW}}; height: {{wickH}}; display: grid; place-items: center"><span style="position: absolute; inset: 0; margin: auto; width: {{wickW}}; height: 100%; border-radius: 999px; background: {{eyeColor}}"></span><span style="position: relative; width: 100%; height: {{eyeH}}; border-radius: 999px; background: {{eyeColor}}"></span></span>
+</div>
+</div>
+<span class="sw-dot" style="position: absolute; top: 0; right: 2%; width: {{dotW}}; height: {{dotW}}; border-radius: 999px; background: {{dotColor}}"></span>
+</div>
+<div class="sw-shade" style="width: {{shadeW}}; height: 10px; border-radius: 50%; background: {{c.ink}}; opacity: 0.1"></div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"compact":{"editor":"boolean","default":false},"height":{"editor":null},"$preview":{"width":480,"height":420}}'>
+class Component extends DCLogic {
+renderVals() {
+const p = this.props, sm = !!p.compact;
+const c = { bg: '#F9F9F9', ink: '#5A4847', line: '#7A6665', fill: '#FFF4E2', star: '#FF794A', up: '#0A7D45', down: '#CF222E' };
+return {
+c, h: p.height ?? '420px',
+blobColor: '#FF794A', dotColor: '#F3DF9A', eyeColor: '#3A2C2B',
+eyeW: sm ? '13px' : '16px', eyeH: sm ? '24px' : '30px', wickW: sm ? '3px' : '4px', wickH: sm ? '42px' : '52px', eyeGap: sm ? '22px' : '28px', dotW: sm ? '18px' : '22px', shadeW: sm ? '90px' : '110px',
+w: sm ? '180px' : '220px'
+};
+}
+}
+</script>
+</body>
+</html>
