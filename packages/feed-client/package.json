@@ -1,0 +1,21 @@
+{
+  "name": "@sarwatch/feed-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sarwatch/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@sarwatch/config": "workspace:*",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

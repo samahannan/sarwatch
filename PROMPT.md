@@ -120,3 +120,11 @@ Copied `SARWATCH-HANDOFF.md` and the four logo SVGs into `docs/design/` (the 13 
 
 17 tracer-bullet tickets published as sub-issues of #2 with native blocked-by edges: #4 scaffold → #5 shell, #6 protocol + feed → #7 feed client → #8 Market list → #9 search/sort, #10 Playwright public, #11 candles → #12 detail → #13 candle mode, #14 movers → #15 split view, #16 Clerk + Watchlist API + star → #17 Watchlist tab + authed E2E → #18 a11y audit → #19 deploy + README → #20 marketing + mascot (last, with copy-review subagent). Frontier: #4.
 
+## 2026-12-21 — Implement (`/work-tickets 2`)
+
+> Secrets added, run /work-tickets 2
+
+Working the frontier in waves, one PR per wave. Wave 1: #4 scaffold, #5 shell, #6 protocol + feed, #7 feed client, #8 Market list with live prices.
+
+Wave 1 shipped as [PR #22](https://github.com/samahannan/sarwatch/pull/22) (#4–#8). Review round fixed 16 findings; verifier PASS (79 tests); live list confirmed in Chrome. Two environment fixes made along the way: a corepack pnpm shim in the nvm bin dir (pnpm 9 refused the pnpm 10 pin), and the root `.env` reload in next.config.
+

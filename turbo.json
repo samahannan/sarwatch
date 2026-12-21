@@ -1,0 +1,26 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": ["biome.json", ".env.example"],
+  "globalPassThroughEnv": [
+    "PORT",
+    "ALLOWED_ORIGINS",
+    "FEED_SIMULATION_SEED",
+    "CLERK_SECRET_KEY",
+    "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY",
+    "DATABASE_URL",
+    "E2E_CLERK_USER_EMAIL",
+    "E2E_CLERK_USER_PASSWORD"
+  ],
+  "tasks": {
+    "//#format:check": {},
+    "//#lint": {},
+    "typecheck": { "dependsOn": ["^typecheck"] },
+    "test": {},
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"],
+      "env": ["API_URL", "NEXT_PUBLIC_*"]
+    },
+    "dev": { "cache": false, "persistent": true, "env": ["API_URL", "NEXT_PUBLIC_*"] }
+  }
+}

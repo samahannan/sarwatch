@@ -1,0 +1,92 @@
+"use client";
+
+import type { Stock } from "@sarwatch/protocol";
+import { Star } from "lucide-react";
+import Link from "next/link";
+import type { CSSProperties } from "react";
+import {
+  getChange,
+  getChangePercent,
+  isUp,
+  useIsLive,
+  useIsStale,
+  useLivePrice,
+} from "@/features/feed";
+import { formatChange, formatPrice } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+export const ROW_HEIGHT = 60;
+
+interface MarketRowProps {
+  stock: Stock;
+  /** Zero-based position in the full list (rows are virtualised, so the DOM order is partial). */
+  index: number;
+  count: number;
+  style?: CSSProperties;
+}
+
+export function MarketRow({ stock, index, count, style }: MarketRowProps) {
+  const { symbol, name } = stock;
+  const quote = useLivePrice(symbol);
+  const live = useIsLive();
+  const stale = useIsStale(quote?.lastUpdateAt);
+
+  const change = quote ? getChange(quote.price, quote.prevClose) : 0;
+  const changePercent = quote ? getChangePercent(quote.price, quote.prevClose) : 0;
+
+  return (
+    <li
+      style={style}
+      className="flex items-center"
+      data-index={index}
+      aria-posinset={index + 1}
+      aria-setsize={count}
+    >
+      <Link
+        href={`/markets/${symbol}`}
+        className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-lg"
+      >
+        <span
+          aria-hidden="true"
+          className="type-small flex size-10 shrink-0 items-center justify-center rounded-full bg-fill"
+        >
+          {symbol.slice(0, 2).toUpperCase()}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="type-body block truncate font-medium">{name}</span>
+          <span className="type-caption block text-mute">{symbol}</span>
+        </span>
+        <span
+          data-testid={`figures-${symbol}`}
+          className={cn("flex shrink-0 flex-col items-end", (!live || stale) && "opacity-50")}
+        >
+          {quote ? (
+            <>
+              <span className="type-body text-ink tabular-nums">{formatPrice(quote.price)}</span>
+              <span
+                className={cn("type-caption tabular-nums", isUp(change) ? "text-up" : "text-down")}
+              >
+                {formatChange(change, changePercent)}
+              </span>
+            </>
+          ) : (
+            <>
+              <span aria-hidden="true" className="my-0.5 h-4 w-16 rounded-lg bg-fill" />
+              <span aria-hidden="true" className="my-0.5 h-3 w-24 rounded-lg bg-fill" />
+            </>
+          )}
+        </span>
+      </Link>
+      {/* Placeholder until sign-in and the Watchlist arrive; focusable but does nothing. */}
+      <button
+        type="button"
+        aria-pressed="false"
+        aria-label={`Add ${symbol} to watchlist`}
+        data-testid={`star-${symbol}`}
+        className="flex size-11 shrink-0 items-center justify-center rounded-lg text-line"
+      >
+        <Star aria-hidden="true" className="size-5" />
+      </button>
+    </li>
+  );
+}

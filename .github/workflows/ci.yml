@@ -15,23 +15,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Until the app is scaffolded there is no package.json; the job passes
-      # with a notice instead of failing on pnpm setup.
-      - id: pkg
-        run: |
-          if [ -f package.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"
-          else echo "::notice::No package.json yet — skipping check and build."; fi
-
-      - if: steps.pkg.outputs.present == 'true'
-        uses: pnpm/action-setup@v4
-      - if: steps.pkg.outputs.present == 'true'
-        uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
-      - if: steps.pkg.outputs.present == 'true'
-        run: pnpm install --frozen-lockfile
-      - if: steps.pkg.outputs.present == 'true'
-        run: pnpm check
-      - if: steps.pkg.outputs.present == 'true'
-        run: pnpm build
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm build

@@ -1,0 +1,236 @@
+import { act, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import type { FeedClient, FeedListener, FeedStatus } from "@sarwatch/feed-client";
+import type { Stock } from "@sarwatch/protocol";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FeedProvider } from "@/features/feed";
+import { MarketCaption } from "./market-caption";
+import { MarketList } from "./market-list";
+import { ReconnectingBanner } from "./reconnecting-banner";
+
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+const stocks: Stock[] = [
+  { symbol: "AAPL", name: "Apple Inc." },
+  { symbol: "MSFT", name: "Microsoft Corporation" },
+];
+
+function createFakeFeed() {
+  const listeners = new Map<string, Set<FeedListener>>();
+  const statusListeners = new Set<(s: FeedStatus) => void>();
+  let status: FeedStatus = "connecting";
+  const client: FeedClient = {
+    subscribe(symbol, listener) {
+      const set = listeners.get(symbol) ?? new Set();
+      set.add(listener);
+      listeners.set(symbol, set);
+      return () => set.delete(listener);
+    },
+    getStatus: () => status,
+    onStatusChange(l) {
+      statusListeners.add(l);
+      return () => statusListeners.delete(l);
+    },
+    getLastTickAt: () => null,
+    connect() {},
+    close() {},
+  };
+  return {
+    client,
+    listenerCount: (symbol: string) => listeners.get(symbol)?.size ?? 0,
+    setStatus(next: FeedStatus) {
+      status = next;
+      act(() => {
+        for (const l of statusListeners) l(next);
+      });
+    },
+    snapshot(symbol: string, price: number, prevClose: number) {
+      act(() => {
+        for (const l of listeners.get(symbol) ?? [])
+          l({
+            type: "snapshot",
+            symbol,
+            price,
+            ts: Date.now(),
+            open: prevClose,
+            high: Math.max(price, prevClose),
+            low: Math.min(price, prevClose),
+            prevClose,
+          });
+      });
+    },
+    tick(symbol: string, price: number) {
+      act(() => {
+        for (const l of listeners.get(symbol) ?? [])
+          l({ type: "tick", symbol, price, ts: Date.now() });
+      });
+    },
+  };
+}
+
+function setup() {
+  const feed = createFakeFeed();
+  render(
+    <FeedProvider createClient={() => feed.client}>
+      <MarketCaption count={stocks.length} />
+      <ReconnectingBanner />
+      <MarketList stocks={stocks} />
+    </FeedProvider>,
+  );
+  return feed;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+  vi.setSystemTime(new Date("2026-01-05T12:00:00Z"));
+});
+afterEach(() => vi.useRealTimers());
+
+describe("market list", () => {
+  it("exposes list semantics with a link per row to the detail page", () => {
+    setup();
+    const list = screen.getByRole("list");
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toHaveAttribute("aria-posinset", "2");
+    expect(rows[1]).toHaveAttribute("aria-setsize", "2");
+    expect(screen.getByRole("link", { name: /Apple Inc\./ })).toHaveAttribute(
+      "href",
+      "/markets/AAPL",
+    );
+    const star = screen.getByRole("button", { name: "Add AAPL to watchlist" });
+    expect(star).toHaveAttribute("aria-pressed", "false");
+    expect(star.closest("a")).toBeNull();
+  });
+
+  it("subscribes on mount and unsubscribes on unmount", () => {
+    const feed = createFakeFeed();
+    const { unmount } = render(
+      <FeedProvider createClient={() => feed.client}>
+        <MarketList stocks={stocks} />
+      </FeedProvider>,
+    );
+    expect(feed.listenerCount("AAPL")).toBe(1);
+    unmount();
+    expect(feed.listenerCount("AAPL")).toBe(0);
+  });
+
+  it("shows a skeleton, then price and change in place", () => {
+    const feed = setup();
+    const figures = screen.getByTestId("figures-AAPL");
+    expect(figures).not.toHaveTextContent("$");
+    feed.snapshot("AAPL", 187.5, 185.35);
+    expect(figures).toHaveTextContent("$187.50");
+    expect(screen.getByText("▲ 2.15 (1.16%)")).toHaveClass("text-up");
+    expect(screen.getByText("$187.50")).not.toHaveClass("text-up");
+  });
+
+  it("shows a down glyph in the down colour and tracks ticks", () => {
+    const feed = setup();
+    feed.snapshot("MSFT", 100, 100);
+    expect(screen.getByText("▲ 0.00 (0.00%)")).toHaveClass("text-up");
+    feed.tick("MSFT", 98);
+    expect(screen.getByText("▼ 2.00 (2.00%)")).toHaveClass("text-down");
+  });
+
+  it("flips the caption and shows the banner when the feed drops", () => {
+    const feed = setup();
+    expect(screen.getByText("2 stocks · Connecting…")).toBeInTheDocument();
+    feed.setStatus("live");
+    feed.snapshot("AAPL", 187.5, 185.35);
+    expect(screen.getByText("2 stocks · Live")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+
+    feed.setStatus("reconnecting");
+    expect(screen.getByText("2 stocks · Offline")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/^Reconnecting… Prices as of /);
+  });
+
+  it("shows no banner before any tick was received", () => {
+    const feed = setup();
+    feed.setStatus("reconnecting");
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
+  it("dims price and change but not the star while not live", () => {
+    const feed = setup();
+    feed.setStatus("live");
+    feed.snapshot("AAPL", 187.5, 185.35);
+    expect(screen.getByTestId("figures-AAPL")).not.toHaveClass("opacity-50");
+    feed.setStatus("reconnecting");
+    expect(screen.getByTestId("figures-AAPL")).toHaveClass("opacity-50");
+    expect(screen.getByTestId("star-AAPL")).not.toHaveClass("opacity-50");
+  });
+
+  it("dims a single row after 30 s without a tick while live", () => {
+    const feed = setup();
+    feed.setStatus("live");
+    feed.snapshot("AAPL", 187.5, 185.35);
+    feed.snapshot("MSFT", 100, 100);
+    act(() => {
+      vi.advanceTimersByTime(20_000);
+    });
+    feed.tick("MSFT", 101);
+    act(() => {
+      vi.advanceTimersByTime(15_000);
+    });
+    expect(screen.getByTestId("figures-AAPL")).toHaveClass("opacity-50");
+    expect(screen.getByTestId("figures-MSFT")).not.toHaveClass("opacity-50");
+    feed.tick("AAPL", 188);
+    expect(screen.getByTestId("figures-AAPL")).not.toHaveClass("opacity-50");
+  });
+});
+
+const many: Stock[] = Array.from({ length: 100 }, (_, i) => {
+  const symbol = `S${String.fromCharCode(65 + Math.floor(i / 26))}${String.fromCharCode(65 + (i % 26))}`;
+  return { symbol, name: `Company ${i}` };
+});
+
+describe("market list on the server", () => {
+  it("renders the first rows with names, Symbols and skeletons", () => {
+    const feed = createFakeFeed();
+    const html = renderToString(
+      <FeedProvider createClient={() => feed.client}>
+        <MarketList stocks={many} />
+      </FeedProvider>,
+    );
+    expect(html).toContain("<li");
+    for (const { symbol, name } of many.slice(0, 15)) {
+      expect(html).toContain(name);
+      expect(html).toContain(symbol);
+    }
+    expect(html).not.toContain("$");
+    expect(html).not.toContain("Company 99");
+  });
+});
+
+describe("market list virtualisation", () => {
+  it("keeps focus on a row that scrolls out of the rendered range", () => {
+    const feed = createFakeFeed();
+    render(
+      <FeedProvider createClient={() => feed.client}>
+        <MarketList stocks={many} />
+      </FeedProvider>,
+    );
+    const link = screen.getByRole("link", { name: /^Company 2[A-Z]/ });
+    act(() => link.focus());
+    expect(document.activeElement).toBe(link);
+
+    act(() => {
+      Object.defineProperty(window, "scrollY", { value: 4500, configurable: true });
+      window.dispatchEvent(new Event("scroll"));
+    });
+    // A far row is now rendered, proving the range moved...
+    expect(screen.getByRole("link", { name: /^Company 80[A-Z]/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Company 5[A-Z]/ })).toBeNull();
+    // ...but the focused row was kept.
+    expect(screen.getByRole("link", { name: /^Company 2[A-Z]/ })).toBe(link);
+    expect(document.activeElement).toBe(link);
+  });
+});

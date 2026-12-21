@@ -1,0 +1,15 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "root": true,
+  "extends": ["./packages/config/biome.base.json"],
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "**/*.{ts,tsx,js,jsx,mjs,cjs,json,jsonc,css}",
+      "!**/.claude",
+      "!**/.next",
+      "!**/next-env.d.ts",
+      "!**/components/ui"
+    ]
+  }
+}
