@@ -46,3 +46,56 @@ export function formatTime(
     timeZone: options.timeZone,
   }).format(ts);
 }
+
+/** "195.00": a figure without the currency symbol, for axis labels and the Prev close label. */
+export function formatAmount(value: number): string {
+  return amount.format(value);
+}
+
+/** Zone used for all chart times: Trading Days are UTC days (ADR-0007). */
+export const CHART_TIME_ZONE = "UTC";
+
+function pad2(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+/** "11:05" in 24-hour time. Pass `timeZone: "UTC"` for Trading Day times. */
+export function formatClock(ts: number, timeZone: string = CHART_TIME_ZONE): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone,
+  }).formatToParts(ts);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
+  return `${pad2(Number(get("hour")))}:${pad2(Number(get("minute")))}`;
+}
+
+/** "12 Mar 2026" */
+export function formatDate(ts: number, timeZone: string = CHART_TIME_ZONE): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone,
+  }).format(ts);
+}
+
+/** "Mon" */
+export function formatWeekday(ts: number, timeZone: string = CHART_TIME_ZONE): string {
+  return new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone }).format(ts);
+}
+
+/** "12 Mar" */
+export function formatDayMonth(ts: number, timeZone: string = CHART_TIME_ZONE): string {
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone }).format(ts);
+}
+
+/** "Mar 26": month and two-digit year. */
+export function formatMonthYear(ts: number, timeZone: string = CHART_TIME_ZONE): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    month: "short",
+    year: "2-digit",
+    timeZone,
+  }).format(ts);
+}

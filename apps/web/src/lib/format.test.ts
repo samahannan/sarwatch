@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { formatChange, formatPercent, formatPrice, formatTime } from "./format";
+import {
+  formatAmount,
+  formatChange,
+  formatClock,
+  formatDate,
+  formatPercent,
+  formatPrice,
+  formatTime,
+} from "./format";
 
 describe("formatPrice", () => {
   it("uses USD with two decimals", () => {
@@ -36,5 +44,15 @@ describe("formatTime", () => {
     const ts = Date.UTC(2026, 0, 5, 12, 54, 30);
     expect(formatTime(ts, { locale: "en-US", timeZone: "UTC" })).toMatch(/^12:54\sPM$/);
     expect(formatTime(ts, { locale: "en-GB", timeZone: "UTC" })).toBe("12:54");
+  });
+});
+
+describe("chart time formats", () => {
+  const ts = Date.UTC(2026, 2, 12, 11, 5);
+  it("formats in UTC by default", () => {
+    expect(formatClock(ts)).toBe("11:05");
+    expect(formatDate(ts)).toBe("12 Mar 2026");
+    expect(formatClock(ts, "Asia/Tokyo")).toBe("20:05");
+    expect(formatAmount(195)).toBe("195.00");
   });
 });

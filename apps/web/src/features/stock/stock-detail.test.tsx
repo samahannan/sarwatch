@@ -1,0 +1,217 @@
+import type { FeedClient, FeedListener, FeedStatus } from "@sarwatch/feed-client";
+import type { Candle } from "@sarwatch/protocol";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { FeedProvider } from "@/features/feed";
+import { createQueryClient } from "@/lib/query-provider";
+import { StockDetail } from "./stock-detail";
+
+beforeAll(() => {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+});
+
+function createFakeFeed() {
+  const listeners = new Map<string, Set<FeedListener>>();
+  const client: FeedClient = {
+    subscribe(symbol, listener) {
+      const set = listeners.get(symbol) ?? new Set();
+      set.add(listener);
+      listeners.set(symbol, set);
+      return () => set.delete(listener);
+    },
+    getStatus: (): FeedStatus => "live",
+    onStatusChange: () => () => {},
+    getLastTickAt: () => null,
+    connect() {},
+    close() {},
+  };
+  return {
+    client,
+    snapshot(symbol: string, price: number, prevClose: number, open = prevClose, high = price) {
+      act(() => {
+        for (const l of listeners.get(symbol) ?? [])
+          l({ type: "snapshot", symbol, price, ts: Date.now(), open, high, low: 190, prevClose });
+      });
+    },
+    tick(symbol: string, price: number) {
+      act(() => {
+        for (const l of listeners.get(symbol) ?? [])
+          l({ type: "tick", symbol, price, ts: Date.now() });
+      });
+    },
+  };
+}
+
+function makeCandles(first: number, last: number): Candle[] {
+  const base = Date.now() - 4 * 3_600_000;
+  return [first, (first + last) / 2, last].map((close, i) => ({
+    ts: base + i * 3_600_000,
+    open: close,
+    high: close,
+    low: close,
+    close,
+  }));
+}
+
+type Handler = (url: URL) => Response | Promise<Response>;
+let handler: Handler;
+const fetchMock = vi.fn((input: RequestInfo | URL) =>
+  Promise.resolve(handler(new URL(String(input)))),
+);
+
+const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+const candlesFor = (url: URL, first = 200, last = 195) =>
+  json({
+    symbol: "AAPL",
+    resolution: Number(url.searchParams.get("resolution")),
+    candles: makeCandles(first, last),
+  });
+
+function setup() {
+  const feed = createFakeFeed();
+  render(
+    <QueryClientProvider client={createQueryClient({ retry: false })}>
+      <FeedProvider createClient={() => feed.client}>
+        <StockDetail symbol="AAPL" name="Apple Inc." />
+      </FeedProvider>
+    </QueryClientProvider>,
+  );
+  return feed;
+}
+
+beforeEach(() => {
+  handler = (url) => candlesFor(url);
+  vi.stubGlobal("fetch", fetchMock);
+});
+afterEach(() => {
+  fetchMock.mockClear();
+  vi.unstubAllGlobals();
+});
+
+const chart = () => screen.getByRole("img");
+
+describe("StockDetail", () => {
+  it("shows skeletons until the snapshot, then price and change for Today", async () => {
+    const feed = setup();
+    expect(screen.queryByTestId("price")).not.toBeInTheDocument();
+    feed.snapshot("AAPL", 194.21, 195);
+    expect(screen.getByTestId("price")).toHaveTextContent("$194.21");
+    expect(screen.getByTestId("change-line")).toHaveTextContent("▼ 0.79 (0.41%) Today");
+    await waitFor(() =>
+      expect(chart()).toHaveAccessibleName("Apple Inc. share price, today: down 0.41%"),
+    );
+  });
+
+  it("fetches 1D candles for the Trading Day and updates the chart with live ticks", async () => {
+    const feed = setup();
+    feed.snapshot("AAPL", 194.21, 195);
+    await screen.findByRole("img");
+    const url = new URL(String(fetchMock.mock.calls[0]?.[0]));
+    expect(url.pathname).toBe("/candles");
+    expect(url.searchParams.get("symbol")).toBe("AAPL");
+    expect(url.searchParams.get("resolution")).toBe("5");
+    expect(Number(url.searchParams.get("from")) % 86_400_000).toBe(0);
+
+    feed.tick("AAPL", 196.5);
+    expect(screen.getByTestId("price")).toHaveTextContent("$196.50");
+    expect(chart()).toHaveAccessibleName("Apple Inc. share price, today: up 0.77%");
+  });
+
+  it("renders period tabs with roles and moves selection by keyboard", async () => {
+    const user = userEvent.setup();
+    const feed = setup();
+    feed.snapshot("AAPL", 194.21, 195);
+    await screen.findByRole("img");
+
+    expect(screen.getByRole("tablist", { name: "Period" })).toBeInTheDocument();
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((t) => t.textContent)).toEqual(["1D", "1W", "1M", "1Y", "5Y"]);
+    expect(screen.getByRole("tab", { name: "1D" })).toHaveAttribute("aria-selected", "true");
+
+    screen.getByRole("tab", { name: "1D" }).focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "1W" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "1W" })).toHaveFocus();
+    await user.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(screen.getByRole("tab", { name: "5Y" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("switching Period selects at once, fetches, and dims the old chart under a status", async () => {
+    const user = userEvent.setup();
+    const feed = setup();
+    feed.snapshot("AAPL", 194.21, 195);
+    await screen.findByRole("img");
+
+    let release: () => void = () => {};
+    handler = (url) =>
+      new Promise<Response>((resolve) => {
+        release = () => resolve(candlesFor(url, 150, 190));
+      }) as unknown as Response;
+
+    await user.click(screen.getByRole("tab", { name: "1M" }));
+    expect(screen.getByRole("tab", { name: "1M" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("status")).toHaveTextContent("Loading 1M");
+    // Old chart and old Change stay.
+    expect(chart()).toHaveAccessibleName(/today/);
+    expect(screen.getByTestId("change-line")).toHaveTextContent("Today");
+    const lastUrl = new URL(String(fetchMock.mock.calls.at(-1)?.[0]));
+    expect(lastUrl.searchParams.get("resolution")).toBe("240");
+
+    release();
+    await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+    expect(chart()).toHaveAccessibleName("Apple Inc. share price, past month: up 29.47%");
+    expect(screen.getByTestId("change-line")).toHaveTextContent("▲ 44.21 (29.47%) Past month");
+  });
+
+  it("does not refetch when switching back to a fresh Period", async () => {
+    const user = userEvent.setup();
+    const feed = setup();
+    feed.snapshot("AAPL", 194.21, 195);
+    await screen.findByRole("img");
+    await user.click(screen.getByRole("tab", { name: "1W" }));
+    await waitFor(() => expect(chart()).toHaveAccessibleName(/past week/));
+    const calls = fetchMock.mock.calls.length;
+    await user.click(screen.getByRole("tab", { name: "1D" }));
+    await waitFor(() => expect(chart()).toHaveAccessibleName(/today/));
+    expect(fetchMock.mock.calls.length).toBe(calls);
+  });
+
+  it("shows the chart error, keeps the price live, and Try again refetches", async () => {
+    const user = userEvent.setup();
+    const feed = setup();
+    feed.snapshot("AAPL", 194.21, 195);
+    await screen.findByRole("img");
+
+    handler = () => new Response("nope", { status: 500 });
+    await user.click(screen.getByRole("tab", { name: "1M" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't load the 1M chart");
+    expect(alert).toHaveTextContent("The price above is still live.");
+    expect(chart()).toBeInTheDocument(); // previous chart stays, dimmed
+
+    feed.tick("AAPL", 197.77);
+    expect(screen.getByTestId("price")).toHaveTextContent("$197.77");
+
+    handler = (url) => candlesFor(url, 150, 190);
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    expect(chart()).toHaveAccessibleName(/past month/);
+  });
+
+  it("fills the Today block from the live store", () => {
+    const feed = setup();
+    feed.snapshot("AAPL", 194.21, 195, 195.5, 199.99);
+    expect(screen.getByRole("heading", { name: "Today" })).toBeInTheDocument();
+    const value = (label: string) => screen.getByText(label).nextElementSibling;
+    expect(value("Open")).toHaveTextContent("$195.50");
+    expect(value("High")).toHaveTextContent("$199.99");
+    expect(value("Low")).toHaveTextContent("$190.00");
+    expect(value("Prev close")).toHaveTextContent("$195.00");
+  });
+});

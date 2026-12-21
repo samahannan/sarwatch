@@ -1,5 +1,5 @@
-import type { Stock } from "@sarwatch/protocol";
-import { StocksResponseSchema } from "@sarwatch/protocol";
+import type { CandlesResponse, Period, Stock } from "@sarwatch/protocol";
+import { CandlesResponseSchema, periodRange, StocksResponseSchema } from "@sarwatch/protocol";
 
 const DEFAULT_API_URL = "http://localhost:4000";
 
@@ -23,4 +23,23 @@ export async function fetchStocks(): Promise<Stock[]> {
   const res = await fetch(`${getServerApiUrl()}/stocks`, { next: { revalidate: 3600 } });
   if (!res.ok) throw new Error(`GET /stocks failed with ${res.status}`);
   return StocksResponseSchema.parse(await res.json()).stocks;
+}
+
+/** Candles for one Symbol and Period, fetched in the browser (TanStack Query owns the cache). */
+export async function fetchCandles(
+  symbol: string,
+  period: Period,
+  signal?: AbortSignal,
+  nowMs: number = Date.now(),
+): Promise<CandlesResponse> {
+  const { from, to, resolution } = periodRange(period, nowMs);
+  const query = new URLSearchParams({
+    symbol,
+    resolution: String(resolution),
+    from: String(from),
+    to: String(to),
+  });
+  const res = await fetch(`${getPublicApiUrl()}/candles?${query}`, { signal });
+  if (!res.ok) throw new Error(`GET /candles failed with ${res.status}`);
+  return CandlesResponseSchema.parse(await res.json());
 }
