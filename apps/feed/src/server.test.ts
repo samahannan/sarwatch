@@ -1,3 +1,4 @@
+import { connect as netConnect } from "node:net";
 import {
   CandlesResponseSchema,
   PERIODS,
@@ -12,7 +13,7 @@ import WebSocket from "ws";
 import { resolvePort } from "./config.js";
 import { MARKET } from "./market-data.js";
 import { createFeedServer, type FeedServer, type FeedServerOptions } from "./server.js";
-import { CandleCache, dayStats, prevClose, priceAt } from "./simulation.js";
+import { bucketStart, CandleCache, dayStats, prevClose, priceAt } from "./simulation.js";
 
 const FIXED = Date.UTC(2026, 5, 15, 12, 0, 0);
 const open: Array<{ close(): unknown }> = [];
@@ -218,6 +219,30 @@ describe("GET /candles", () => {
     expect(candleCache.hits).toBeGreaterThanOrEqual(first.body.candles.length - 1);
   });
 
+  it("counts weekly Candles on the Monday grid, so the cap is exact", async () => {
+    const { port } = await start({ clock, maxCandles: 52 });
+    const week = 10_080 * 60_000;
+    const monday = bucketStart(FIXED, 10_080);
+    const q = (from: number) => `symbol=AAPL&resolution=10080&from=${from}&to=${FIXED}`;
+    // A from inside the first Monday-aligned week still starts at that week's Monday.
+    const ok = await get(port, q(monday - 51 * week + 3 * 86_400_000));
+    expect(ok.status).toBe(200);
+    expect((await json(ok)).candles).toHaveLength(52);
+    const over = await get(port, q(monday - 52 * week + 3 * 86_400_000));
+    expect(over.status).toBe(400);
+    expect(await json(over)).toMatchObject({ code: "too_many_candles" });
+  });
+
+  it("rejects a from further back than 5 years plus a week", async () => {
+    const { port } = await start({ clock });
+    const day = 86_400_000;
+    const q = (from: number) => `symbol=AAPL&resolution=10080&from=${from}&to=${from + day}`;
+    const old = await get(port, q(FIXED - (5 * 365 + 8) * day));
+    expect(old.status).toBe(400);
+    expect((await json(old)).code).toBe("invalid_query");
+    expect((await get(port, q(FIXED - 5 * 365 * day))).status).toBe(200);
+  });
+
   it("sets Cache-Control scaled to the resolution and keeps CORS", async () => {
     const { port } = await start({ clock });
     const age = async (r: string) =>
@@ -259,21 +284,53 @@ describe("rate limiting", () => {
     expect(res.headers.get("access-control-allow-origin")).toBe("http://localhost:3000");
   });
 
-  it("ignores X-Forwarded-For unless the proxy is trusted", async () => {
+  it("ignores X-Real-IP unless the proxy is trusted", async () => {
     const { port } = await start({ rateLimit: frozen });
-    for (let i = 0; i < 3; i++) await health(port, { "x-forwarded-for": `9.9.9.${i}` });
-    expect((await health(port, { "x-forwarded-for": "9.9.9.9" })).status).toBe(429);
+    for (let i = 0; i < 3; i++) await health(port, { "x-real-ip": `9.9.9.${i}` });
+    expect((await health(port, { "x-real-ip": "9.9.9.9" })).status).toBe(429);
   });
 
-  it("separates clients by X-Forwarded-For when TRUST_PROXY is on, using the last entry", async () => {
+  it("separates clients by X-Real-IP when TRUST_PROXY is on", async () => {
     const { port } = await start({ rateLimit: frozen, trustProxy: true });
-    // The first entry is client-supplied and spoofable; the proxy's own entry is last.
     for (let i = 0; i < 3; i++) {
-      expect((await health(port, { "x-forwarded-for": `spoof-${i}, 1.1.1.1` })).status).toBe(200);
+      expect((await health(port, { "x-real-ip": "1.1.1.1" })).status).toBe(200);
     }
-    expect((await health(port, { "x-forwarded-for": "spoof-x, 1.1.1.1" })).status).toBe(429);
-    expect((await health(port, { "x-forwarded-for": "2.2.2.2" })).status).toBe(200);
-    expect((await health(port)).status).toBe(200); // no header: falls back to the socket address
+    expect((await health(port, { "x-real-ip": "1.1.1.1" })).status).toBe(429);
+    expect((await health(port, { "x-real-ip": "2.2.2.2" })).status).toBe(200);
+  });
+
+  it("falls back to the socket address when the header is absent, and ignores X-Forwarded-For", async () => {
+    const { port } = await start({ rateLimit: frozen, trustProxy: true });
+    for (let i = 0; i < 3; i++) {
+      expect((await health(port, { "x-forwarded-for": `8.8.8.${i}` })).status).toBe(200);
+    }
+    expect((await health(port, { "x-forwarded-for": "8.8.8.9" })).status).toBe(429);
+  });
+
+  it("limits an IPv6 client by its /64 prefix", async () => {
+    const { port } = await start({ rateLimit: frozen, trustProxy: true });
+    const ip = (n: number) => ({ "x-real-ip": `2001:db8:1:2:${n}::${n}` });
+    for (let i = 1; i <= 3; i++) expect((await health(port, ip(i))).status).toBe(200);
+    expect((await health(port, ip(4))).status).toBe(429);
+    expect((await health(port, { "x-real-ip": "2001:db8:1:3::1" })).status).toBe(200);
+  });
+
+  it("gives /candles its own stricter bucket on top of the general one", async () => {
+    const { port } = await start({
+      clock: { now: () => FIXED },
+      rateLimit: { perSecond: 1, burst: 100, now: () => 0 },
+      candlesRateLimit: { perSecond: 1, burst: 2, now: () => 0 },
+    });
+    const candles = () =>
+      fetch(
+        `http://localhost:${port}/candles?symbol=AAPL&resolution=5&from=${FIXED - 3_600_000}&to=${FIXED}`,
+      );
+    expect((await candles()).status).toBe(200);
+    expect((await candles()).status).toBe(200);
+    const limited = await candles();
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("retry-after")).toBe("1");
+    expect((await health(port)).status).toBe(200); // other routes keep their budget
   });
 
   it("refills with time", async () => {
@@ -337,9 +394,49 @@ describe("socket limits", () => {
 
   it("counts connections per client IP when the proxy is trusted", async () => {
     const { port } = await start({ trustProxy: true, socketLimits: { connectionsPerIp: 1 } });
-    await Client.connect(port, { "x-forwarded-for": "1.1.1.1" });
-    await Client.connect(port, { "x-forwarded-for": "2.2.2.2" });
-    await expect(Client.connect(port, { "x-forwarded-for": "1.1.1.1" })).rejects.toThrow(/429/);
+    await Client.connect(port, { "x-real-ip": "1.1.1.1" });
+    await Client.connect(port, { "x-real-ip": "2.2.2.2" });
+    await expect(Client.connect(port, { "x-real-ip": "1.1.1.1" })).rejects.toThrow(/429/);
+  });
+
+  it("does not count malformed upgrades against the connection limit", async () => {
+    const n = 3;
+    const { port } = await start({ socketLimits: { connectionsPerIp: n } });
+    for (let i = 0; i < n + 2; i++) {
+      const raw = netConnect(port, "127.0.0.1");
+      await new Promise<void>((resolve) => raw.once("connect", () => resolve()));
+      // No Sec-WebSocket-Key: ws drops this without a handshake callback.
+      raw.write(
+        "GET / HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\n\r\n",
+      );
+      await new Promise((r) => {
+        raw.once("data", r);
+        raw.once("close", r);
+      });
+      raw.destroy();
+    }
+    const clients = [];
+    for (let i = 0; i < n; i++) clients.push(await Client.connect(port));
+    expect(clients.every((c) => c.ws.readyState === WebSocket.OPEN)).toBe(true);
+  });
+
+  it("keeps a socket open through 100 unsubscribes and 100 subscribes in one burst", async () => {
+    const { port } = await start({ meanTickIntervalMs: 60_000 });
+    const c = await Client.connect(port);
+    for (const { symbol } of MARKET) c.send({ type: "subscribe", symbol });
+    await c.waitFor((m) => m.filter((x) => x.type === "snapshot").length === MARKET.length);
+    for (const { symbol } of MARKET) c.send({ type: "unsubscribe", symbol });
+    for (const { symbol } of MARKET) c.send({ type: "subscribe", symbol });
+    await c.waitFor((m) => m.filter((x) => x.type === "snapshot").length === 2 * MARKET.length);
+    expect(c.ws.readyState).toBe(WebSocket.OPEN);
+  });
+
+  it("does not charge unsubscribes against the message budget", async () => {
+    const { port } = await start({ socketLimits: { messagesPerSecond: 1, messageBurst: 3 } });
+    const c = await Client.connect(port);
+    for (let i = 0; i < 50; i++) c.send({ type: "unsubscribe", symbol: "AAPL" });
+    await new Promise((r) => setTimeout(r, 100));
+    expect(c.ws.readyState).toBe(WebSocket.OPEN);
   });
 
   it("allows the whole Market in one socket and refuses a subscription beyond the cap", async () => {

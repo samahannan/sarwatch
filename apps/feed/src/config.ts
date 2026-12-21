@@ -7,8 +7,11 @@ export interface FeedConfig {
   allowedOrigins: string[];
   /** Localhost origins pass the Origin check only outside production (`NODE_ENV`). */
   allowLocalhost: boolean;
-  /** Take the client IP from `X-Forwarded-For` (set `TRUST_PROXY=1` behind a proxy like Railway's). */
+  /** Take the client IP from `X-Real-IP` (set `TRUST_PROXY=1` behind a proxy like Railway's). */
   trustProxy: boolean;
+  /** HTTP limiter overrides (E2E turns it off); omitted means the defaults. */
+  rateLimit?: { disabled?: boolean };
+  socketLimits?: { connectionsPerIp?: number };
 }
 
 export function resolvePort(raw: string | undefined): number {
@@ -28,6 +31,11 @@ export function parseOrigins(raw: string | undefined): string[] {
     .filter((o) => o !== "" && isValidOriginEntry(o));
 }
 
+function positiveInt(raw: string | undefined): number | undefined {
+  const n = Number.parseInt(raw ?? "", 10);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+}
+
 export function loadConfig(env: Record<string, string | undefined>): FeedConfig {
   return {
     port: resolvePort(env.PORT),
@@ -35,6 +43,10 @@ export function loadConfig(env: Record<string, string | undefined>): FeedConfig 
     allowedOrigins: parseOrigins(env.ALLOWED_ORIGINS),
     allowLocalhost: env.NODE_ENV !== "production",
     trustProxy: env.TRUST_PROXY === "1",
+    ...(env.FEED_RATE_LIMIT_DISABLED === "1" ? { rateLimit: { disabled: true } } : {}),
+    ...(positiveInt(env.FEED_CONNECTIONS_PER_IP)
+      ? { socketLimits: { connectionsPerIp: positiveInt(env.FEED_CONNECTIONS_PER_IP) } }
+      : {}),
   };
 }
 

@@ -21,7 +21,8 @@ The Price Feed server: a plain Node + TypeScript process (no framework; `ws` for
 | `FEED_SIMULATION_SEED` | `sarwatch` | Seed of the price simulation; same seed gives the same prices |
 | `ALLOWED_ORIGINS` | empty | Comma-separated browser origins allowed (plus localhost in development), used for CORS and the WebSocket upgrade Origin check. See below |
 | `NODE_ENV` | unset | `production` rejects localhost origins; anything else (development, Playwright, tests) allows them. `pnpm start` sets `production` |
-| `TRUST_PROXY` | unset | `1` takes the client IP from the last `X-Forwarded-For` entry (the one our own proxy appended; earlier entries are client-supplied). Set it on Railway; leave it off when the feed is directly exposed, where the header is spoofable |
+| `TRUST_PROXY` | unset | `1` takes the client IP from the `X-Real-IP` header, which Railway's proxy sets (see Railway's public networking specs), falling back to the socket address when it is absent. Set it on Railway; leave it off when the feed is directly exposed, where the header is spoofable |
+| `FEED_RATE_LIMIT_DISABLED`, `FEED_CONNECTIONS_PER_IP` | unset | Overrides for tests: `1` switches off the HTTP rate limits; a number replaces the per-IP WebSocket connection limit. Playwright sets both for its own feed, since its parallel workers share one IP. Leave them unset in production |
 
 ### Allowed origins
 
@@ -53,15 +54,17 @@ Measured warm on one Symbol: 5Y weekly ~22 ms (262 Candles), 1D 5-minute ~10 ms 
 
 ## Limits
 
-All limits are per client IP (see `TRUST_PROXY`) unless noted.
+All limits are per client IP (see `TRUST_PROXY`) unless noted. IPv6 clients are keyed by their /64 prefix; IPv4 (and IPv4-mapped) addresses as is.
 
 | Limit | Value | Over the limit |
 |---|---|---|
 | HTTP requests | token bucket, 20/s sustained, burst 40 | 429 `{"code":"rate_limited"}` with `Retry-After` (seconds); CORS headers are kept |
+| `GET /candles` requests | an extra, stricter bucket: 4/s, burst 10 | same 429 |
+| `/candles` `from` | no further back than 5 years plus a week (bounds the memoisation key space) | 400 `invalid_query` |
 | `/candles` range | 400 Candles | 400 `too_many_candles` |
 | WebSocket connections | 10 concurrent per IP | upgrade refused with 429 |
 | Subscriptions per socket | 100 (the whole Market) | `error` message, code `too_many_subscriptions`; socket stays open |
-| Client messages per socket | 50/s sustained, burst 150 (a reconnect resubscribes to all 100 Symbols at once) | socket closed with code 1008 |
+| Client messages per socket | 50/s sustained, burst 300 (a reconnect or tab switch can unsubscribe and resubscribe all 100 Symbols at once); `unsubscribe` messages are not charged | socket closed with code 1008 |
 
 `/candles` memoises closed buckets in an LRU of 20,000 Candles keyed by (seed, Symbol, resolution, bucket ts); only the open bucket is computed per request. Measured on a dev machine for 400 Candles of one Symbol: about 19 ms cold for 5-minute Candles (30-40 ms for the other resolutions), about 0.3 ms warm. Memory use is bounded by the LRU (the per-day sample cache is separate).
 

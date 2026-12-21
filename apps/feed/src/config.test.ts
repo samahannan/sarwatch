@@ -52,6 +52,17 @@ describe("environment", () => {
   });
 });
 
+describe("limit overrides", () => {
+  it("are unset by default and read from FEED_RATE_LIMIT_DISABLED / FEED_CONNECTIONS_PER_IP", () => {
+    expect(loadConfig({}).rateLimit).toBeUndefined();
+    expect(loadConfig({}).socketLimits).toBeUndefined();
+    const config = loadConfig({ FEED_RATE_LIMIT_DISABLED: "1", FEED_CONNECTIONS_PER_IP: "1000" });
+    expect(config.rateLimit).toEqual({ disabled: true });
+    expect(config.socketLimits).toEqual({ connectionsPerIp: 1000 });
+    expect(loadConfig({ FEED_CONNECTIONS_PER_IP: "x" }).socketLimits).toBeUndefined();
+  });
+});
+
 describe("isOriginAllowed", () => {
   it("rejects localhost when it is switched off, but still honours the list", () => {
     expect(isOriginAllowed("http://localhost:3000", [], false)).toBe(false);
