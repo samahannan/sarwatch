@@ -10,8 +10,17 @@ import {
 } from "@sarwatch/protocol";
 import { type WebSocket, WebSocketServer } from "ws";
 import { DEFAULT_PORT, DEFAULT_SEED, isOriginAllowed } from "./config.js";
+import { limitKey } from "./ip.js";
 import { findStock, MARKET } from "./market-data.js";
-import { candlesBetween, dayStats, priceAt, tradingDayStart } from "./simulation.js";
+import { createIpRateLimiter, type RateLimitOptions, TokenBucket } from "./rate-limit.js";
+import {
+  bucketStart,
+  CandleCache,
+  candlesBetween,
+  dayStats,
+  priceAt,
+  tradingDayStart,
+} from "./simulation.js";
 
 export { DEFAULT_PORT, resolvePort } from "./config.js";
 
@@ -23,6 +32,20 @@ export interface FeedServerOptions {
   port?: number;
   seed?: string;
   allowedOrigins?: string[];
+  /** Allow localhost origins (development). Default true; `main.ts` passes false in production. */
+  allowLocalhost?: boolean;
+  /** Read the client IP from `X-Real-IP` (set by Railway's proxy). Default false. */
+  trustProxy?: boolean;
+  /** Maximum Candles per /candles request. Default 400. */
+  maxCandles?: number;
+  /** Extra per-IP bucket for GET /candles, the costly route. Defaults: 4 requests/s, burst 10. */
+  candlesRateLimit?: RateLimitOptions;
+  /** Per-IP HTTP rate limit. Defaults: 20 requests/s, burst 40. */
+  rateLimit?: RateLimitOptions;
+  /** LRU of closed Candles. Default: a new cache of 20000 entries. */
+  candleCache?: CandleCache;
+  /** Limits per WebSocket client. Defaults: 10 connections per IP, 100 subscriptions, 50 messages/s burst 300. */
+  socketLimits?: Partial<SocketLimits>;
   clock?: Clock;
   /** Mean gap between a Symbol's Ticks. Default 1000. */
   meanTickIntervalMs?: number;
@@ -34,6 +57,21 @@ export interface FeedServerOptions {
   logger?: { warn(message: string): void };
 }
 
+export interface SocketLimits {
+  connectionsPerIp: number;
+  subscriptionsPerSocket: number;
+  messagesPerSecond: number;
+  /** Burst allowance: a reconnecting client resubscribes to the whole Market at once. */
+  messageBurst: number;
+}
+
+export const DEFAULT_SOCKET_LIMITS: SocketLimits = {
+  connectionsPerIp: 10,
+  subscriptionsPerSocket: 100,
+  messagesPerSecond: 50,
+  messageBurst: 300,
+};
+
 export interface FeedServer {
   port: number;
   close(): Promise<void>;
@@ -43,7 +81,11 @@ const MISSED_PONGS_ALLOWED = 2;
 const BURST_CHANCE = 0.08;
 const BURST_GAP_MS = 60;
 const MAX_PAYLOAD_BYTES = 64 * 1024;
-const MAX_CANDLES = 5000;
+/** 1D is 288 five-minute Candles, 1Y is 365 daily ones; nothing the UI asks for exceeds this. */
+export const MAX_CANDLES = 400;
+const POLICY_VIOLATION = 1008;
+/** The 5Y Period plus a week of slack; bounds the cache key space of /candles. */
+const MAX_LOOKBACK_MS = (5 * 365 + 7) * 86_400_000;
 const MAX_LOGGED_ORIGINS = 100;
 /** Cache-Control max-age in seconds per resolution (minutes). */
 const CANDLE_MAX_AGE: Record<number, number> = { 5: 15, 60: 60, 240: 120, 1440: 300, 10080: 300 };
@@ -51,6 +93,26 @@ const CANDLE_MAX_AGE: Record<number, number> = { 5: 15, 60: 60, 240: 120, 1440: 
 export async function createFeedServer(options: FeedServerOptions = {}): Promise<FeedServer> {
   const seed = options.seed ?? DEFAULT_SEED;
   const allowedOrigins = options.allowedOrigins ?? [];
+  const allowLocalhost = options.allowLocalhost ?? true;
+  const trustProxy = options.trustProxy ?? false;
+  const limits = { ...DEFAULT_SOCKET_LIMITS, ...options.socketLimits };
+  const maxCandles = options.maxCandles ?? MAX_CANDLES;
+  const limiter = createIpRateLimiter(options.rateLimit);
+  const candlesLimiter = createIpRateLimiter({
+    perSecond: 4,
+    burst: 10,
+    ...options.candlesRateLimit,
+  });
+  const candleCache = options.candleCache ?? new CandleCache();
+  const connectionsByIp = new Map<string, number>();
+  const originOk = (origin: string) => isOriginAllowed(origin, allowedOrigins, allowLocalhost);
+
+  /** The limiting key: `X-Real-IP` when the proxy is trusted (else the socket address), IPv6 by /64. */
+  const clientIp = (req: IncomingMessage): string => {
+    const header = trustProxy ? req.headers["x-real-ip"] : undefined;
+    const real = (Array.isArray(header) ? header[0] : header)?.trim();
+    return limitKey(real || (req.socket.remoteAddress ?? "unknown"));
+  };
   const clock = options.clock ?? { now: () => Date.now() };
   const meanTickMs = options.meanTickIntervalMs ?? 1000;
   const pingMs = options.pingIntervalMs ?? 10_000;
@@ -113,6 +175,12 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
     if (!tickers.has(symbol)) startTicker(symbol);
   }
 
+  function subscriptionCount(ws: WebSocket): number {
+    let n = 0;
+    for (const set of subscribers.values()) if (set.has(ws)) n++;
+    return n;
+  }
+
   function unsubscribe(ws: WebSocket, symbol: string) {
     const set = subscribers.get(symbol);
     if (!set) return;
@@ -125,11 +193,17 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
     }
   }
 
-  function handleMessage(ws: WebSocket, raw: string) {
+  /** `charge` spends a token from the socket's message budget; false means it is exhausted. */
+  function handleMessage(ws: WebSocket, raw: string, charge: () => boolean) {
+    if (ws.readyState !== ws.OPEN) return;
+    const overBudget = () => {
+      ws.close(POLICY_VIOLATION, "message rate exceeded");
+    };
     let json: unknown;
     try {
       json = JSON.parse(raw);
     } catch {
+      if (!charge()) return overBudget();
       return send(ws, {
         type: "error",
         code: "invalid_message",
@@ -138,6 +212,7 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
     }
     const parsed = parseClientMessage(json);
     if (!parsed.success) {
+      if (!charge()) return overBudget();
       return send(ws, {
         type: "error",
         code: "invalid_message",
@@ -145,6 +220,8 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
       });
     }
     const msg = parsed.data;
+    // Unsubscribes are free: a client may drop and re-add the whole Market in one go.
+    if (msg.type !== "unsubscribe" && !charge()) return overBudget();
     if (msg.type === "pong") return;
     if (!findStock(msg.symbol)) {
       return send(ws, {
@@ -155,6 +232,17 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
       });
     }
     if (msg.type === "unsubscribe") return unsubscribe(ws, msg.symbol);
+    if (
+      !subscribers.get(msg.symbol)?.has(ws) &&
+      subscriptionCount(ws) >= limits.subscriptionsPerSocket
+    ) {
+      return send(ws, {
+        type: "error",
+        code: "too_many_subscriptions",
+        message: `At most ${limits.subscriptionsPerSocket} subscriptions per connection`,
+        symbol: msg.symbol,
+      });
+    }
     const ts = clock.now();
     sendSnapshot(ws, msg.symbol, ts);
     if (!tickers.has(msg.symbol)) lastDay.set(msg.symbol, tradingDayStart(ts));
@@ -163,7 +251,7 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
 
   const cors = (req: IncomingMessage, res: ServerResponse) => {
     const origin = req.headers.origin;
-    if (origin && isOriginAllowed(origin, allowedOrigins)) {
+    if (origin && originOk(origin)) {
       res.setHeader("access-control-allow-origin", origin);
       res.setHeader("vary", "Origin");
       res.setHeader("access-control-allow-methods", "GET, OPTIONS");
@@ -182,6 +270,14 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
       res.writeHead(204);
       return res.end();
     }
+    const ip = clientIp(req);
+    let limited = limiter.check(ip);
+    if (limited.ok && req.method === "GET" && path === "/candles")
+      limited = candlesLimiter.check(ip);
+    if (!limited.ok) {
+      res.setHeader("retry-after", String(limited.retryAfterSeconds));
+      return json(429, { code: "rate_limited", error: "Too many requests" });
+    }
     if (req.method === "GET" && path === "/health") return json(200, { ok: true });
     if (req.method === "GET" && path === "/stocks") return json(200, stocksBody);
     if (req.method === "GET" && path === "/candles") {
@@ -195,19 +291,25 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
         return json(404, { code: "unknown_symbol", error: `Unknown symbol ${symbol}` });
       }
       const now = clock.now();
+      if (from < now - MAX_LOOKBACK_MS) {
+        return json(400, {
+          code: "invalid_query",
+          error: "from is further back than the 5 years of history served",
+        });
+      }
       const to = Math.min(parsed.data.to, now);
       const bucketMs = resolution * 60_000;
-      const count = Math.ceil((to - Math.floor(from / bucketMs) * bucketMs) / bucketMs);
-      if (count > MAX_CANDLES) {
+      const count = Math.ceil((to - bucketStart(from, resolution)) / bucketMs);
+      if (count > maxCandles) {
         return json(400, {
           code: "too_many_candles",
-          error: `Range yields ${count} candles; the maximum is ${MAX_CANDLES}`,
+          error: `Range yields ${count} candles; the maximum is ${maxCandles}`,
         });
       }
       const body: CandlesResponse = {
         symbol,
         resolution,
-        candles: candlesBetween(seed, symbol, from, to, resolution, now),
+        candles: candlesBetween(seed, symbol, from, to, resolution, now, candleCache),
       };
       res.setHeader("cache-control", `public, max-age=${CANDLE_MAX_AGE[resolution]}`);
       return json(200, body);
@@ -218,13 +320,13 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_PAYLOAD_BYTES });
   http.on("upgrade", (req, socket, head) => {
     const origin = req.headers.origin;
-    if (origin && !isOriginAllowed(origin, allowedOrigins)) {
+    if (origin && !originOk(origin)) {
       // Once per origin (bounded) so a misconfigured ALLOWED_ORIGINS is visible without log floods.
       if (!rejectedOrigins.has(origin) && rejectedOrigins.size < MAX_LOGGED_ORIGINS) {
         rejectedOrigins.add(origin);
         logger.warn(
           `rejected WebSocket upgrade from origin ${origin}; add it to ALLOWED_ORIGINS (allowed: ${
-            allowedOrigins.join(", ") || "none besides localhost"
+            [...(allowLocalhost ? ["localhost"] : []), ...allowedOrigins].join(", ") || "none"
           })`,
         );
       }
@@ -232,11 +334,27 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
       socket.destroy();
       return;
     }
-    wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, req));
+    const ip = clientIp(req);
+    if ((connectionsByIp.get(ip) ?? 0) >= limits.connectionsPerIp) {
+      socket.write("HTTP/1.1 429 Too Many Requests\r\nRetry-After: 5\r\nConnection: close\r\n\r\n");
+      socket.destroy();
+      return;
+    }
+    // ws drops malformed upgrades without calling back, so count only once the socket is accepted
+    // (the callback runs synchronously, so the check above and this increment stay atomic).
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      connectionsByIp.set(ip, (connectionsByIp.get(ip) ?? 0) + 1);
+      wss.emit("connection", ws, req, ip);
+    });
   });
 
-  wss.on("connection", (ws: WebSocket) => {
+  wss.on("connection", (ws: WebSocket, _req: IncomingMessage, ip: string) => {
     sockets.add(ws);
+    const messages = new TokenBucket(
+      limits.messagesPerSecond,
+      limits.messageBurst,
+      performance.now(),
+    );
     let missed = 0;
     const alive = () => {
       missed = 0;
@@ -244,7 +362,7 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
     ws.on("pong", alive);
     ws.on("message", (data) => {
       alive();
-      handleMessage(ws, data.toString());
+      handleMessage(ws, data.toString(), () => messages.take(performance.now()));
     });
     const pinger = setInterval(() => {
       if (missed >= MISSED_PONGS_ALLOWED) return ws.terminate();
@@ -255,6 +373,9 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
     ws.on("close", () => {
       clearInterval(pinger);
       sockets.delete(ws);
+      const remaining = (connectionsByIp.get(ip) ?? 1) - 1;
+      if (remaining > 0) connectionsByIp.set(ip, remaining);
+      else connectionsByIp.delete(ip);
       for (const symbol of [...subscribers.keys()]) unsubscribe(ws, symbol);
     });
     ws.on("error", () => ws.terminate());

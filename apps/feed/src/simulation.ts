@@ -144,6 +144,50 @@ const WEEK_RESOLUTION_MIN = 10_080;
 /** The epoch is a Thursday; weekly buckets are shifted four days so weeks start on Monday 00:00 UTC. */
 const WEEK_GRID_OFFSET_MS = 4 * DAY_MS;
 
+/** Start of the bucket containing `tMs` on the resolution grid (weekly buckets start on Monday). */
+export function bucketStart(tMs: number, resolutionMin: number): number {
+  const bucketMs = resolutionMin * MINUTE_MS;
+  const offset = resolutionMin === WEEK_RESOLUTION_MIN ? WEEK_GRID_OFFSET_MS : 0;
+  return Math.floor((tMs - offset) / bucketMs) * bucketMs + offset;
+}
+
+/**
+ * Bounded LRU of closed Candles, keyed (seed, Symbol, resolution, bucket ts). A closed bucket never
+ * changes (the simulation is pure), so it is computed once; only the open bucket is recomputed.
+ */
+export class CandleCache {
+  private readonly entries = new Map<string, Candle>();
+  hits = 0;
+  misses = 0;
+  constructor(readonly capacity = 20_000) {}
+
+  get size(): number {
+    return this.entries.size;
+  }
+
+  get(key: string): Candle | undefined {
+    const value = this.entries.get(key);
+    if (value === undefined) {
+      this.misses++;
+      return undefined;
+    }
+    this.hits++;
+    // Re-insert to mark as most recently used.
+    this.entries.delete(key);
+    this.entries.set(key, value);
+    return value;
+  }
+
+  set(key: string, value: Candle): void {
+    this.entries.delete(key);
+    this.entries.set(key, value);
+    if (this.entries.size > this.capacity) {
+      const oldest = this.entries.keys().next().value;
+      if (oldest !== undefined) this.entries.delete(oldest);
+    }
+  }
+}
+
 /**
  * Candles on the resolution grid (multiples of the resolution since the epoch, so 1D Candles align
  * to the Trading Day; weekly buckets are offset to start on Monday 00:00 UTC). `nowMs` caps the range: the bucket containing it is partial and closes at
@@ -158,18 +202,21 @@ export function candlesBetween(
   toMs: number,
   resolutionMin: number,
   nowMs: number,
+  cache?: CandleCache,
 ): Candle[] {
   const bucketMs = resolutionMin * MINUTE_MS;
   const stepMs = resolutionMin === 5 ? MINUTE_MS : bucketMs / SUBSAMPLES_PER_BUCKET;
   const shared = stepMs === SAMPLE_INTERVAL_MS;
   const end = Math.min(toMs, nowMs);
-  const offset = resolutionMin === WEEK_RESOLUTION_MIN ? WEEK_GRID_OFFSET_MS : 0;
   const out: Candle[] = [];
-  for (
-    let ts = Math.floor((fromMs - offset) / bucketMs) * bucketMs + offset;
-    ts < end;
-    ts += bucketMs
-  ) {
+  for (let ts = bucketStart(fromMs, resolutionMin); ts < end; ts += bucketMs) {
+    const closed = ts + bucketMs <= nowMs;
+    const cacheKey = `${seed}\u0000${symbol}\u0000${resolutionMin}\u0000${ts}`;
+    const cached = closed ? cache?.get(cacheKey) : undefined;
+    if (cached) {
+      out.push(cached);
+      continue;
+    }
     const close_t = Math.min(ts + bucketMs, nowMs);
     const open = priceAt(seed, symbol, ts);
     const close = priceAt(seed, symbol, close_t);
@@ -186,7 +233,9 @@ export function candlesBetween(
       if (p > high) high = p;
       if (p < low) low = p;
     }
-    out.push({ ts, open, high, low, close });
+    const candle = { ts, open, high, low, close };
+    if (closed) cache?.set(cacheKey, candle);
+    out.push(candle);
   }
   return out;
 }
