@@ -70,6 +70,15 @@ describe("chartLabel", () => {
       "Apple Inc. share price, past week: up 1.00%",
     );
   });
+  it("appends the chart kind in candle mode", () => {
+    const change = { change: -1.44, changePercent: -0.742, sign: "down" as const };
+    expect(chartLabel("Apple Inc.", "1D", change, "candles")).toBe(
+      "Apple Inc. share price, today: down 0.74%, candlestick chart",
+    );
+    expect(chartLabel("Apple Inc.", "1M", null, "candles")).toBe(
+      "Apple Inc. share price, past month, candlestick chart",
+    );
+  });
   it("omits the direction while the Change is unknown", () => {
     expect(chartLabel("Apple Inc.", "1M", null)).toBe("Apple Inc. share price, past month");
   });

@@ -32,3 +32,48 @@ test("a direct visit to an unknown Symbol shows the not-found state", async ({ p
   await expect(page).toHaveURL(/\/markets$/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { name: "Markets" })).toBeVisible();
 });
+
+test("toggles the chart between Line and Candles, and trading actions are disabled", async ({
+  page,
+}) => {
+  await page.goto("/markets/AAPL");
+  await expect(page.getByTestId("price")).toContainText(/\$\d/, { timeout: 10_000 });
+  await expect(page.getByRole("img", { name: /Apple Inc\. share price, today/ })).toBeVisible({
+    timeout: 10_000,
+  });
+
+  await page.getByRole("radio", { name: "Candles" }).click();
+  await expect(page.getByRole("img", { name: /candlestick chart$/ })).toBeVisible();
+  await expect(page.getByTestId("candle").first()).toBeVisible();
+
+  await page.getByRole("radio", { name: "Line" }).click();
+  await expect(page.getByRole("img", { name: /candlestick/ })).toHaveCount(0);
+  await expect(page.getByRole("img", { name: /Apple Inc\. share price, today/ })).toBeVisible();
+
+  await expect(page.getByRole("button", { name: "Buy" })).toBeDisabled();
+  await expect(page.getByRole("heading", { name: /Fundamentals/ })).toBeVisible();
+});
+
+test("press-and-drag on the chart shows the tooltip on touch", async ({
+  page,
+  hasTouch,
+  browserName,
+}) => {
+  test.skip(!hasTouch || browserName !== "chromium", "touch input needs a touch Chromium project");
+  await page.goto("/markets/AAPL");
+  await page.getByRole("tab", { name: "1W" }).click();
+  await page.getByRole("radio", { name: "Candles" }).click();
+  const chart = page.getByRole("img", { name: /past week.*candlestick chart$/ });
+  await expect(chart).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("candle").first()).toBeVisible();
+  await expect(chart.locator('[data-slot="chart"]')).toHaveCSS("touch-action", "pan-y");
+
+  const box = await chart.locator('[data-slot="chart"]').boundingBox();
+  if (!box) throw new Error("chart has no box");
+  const cdp = await page.context().newCDPSession(page);
+  const at = (fx: number) => [{ x: box.x + box.width * fx, y: box.y + box.height / 2, id: 1 }];
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0.5) });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(0.6) });
+  await expect(page.getByText(/^O \d.* · H \d.* · L \d.* · C \d/)).toBeVisible();
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+});

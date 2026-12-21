@@ -149,7 +149,9 @@ describe("market list", () => {
 
     feed.setStatus("reconnecting");
     expect(screen.getByText("2 stocks · Offline")).toBeInTheDocument();
-    expect(screen.getByRole("status", { name: "Connection status" })).toHaveTextContent(/^Reconnecting… Prices as of /);
+    expect(screen.getByRole("status", { name: "Connection status" })).toHaveTextContent(
+      /^Reconnecting… Prices as of /,
+    );
   });
 
   it("shows no banner before any tick was received", () => {

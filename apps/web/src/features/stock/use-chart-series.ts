@@ -83,9 +83,15 @@ export function useChartSeries(
 }
 
 /** "Apple Inc. share price, today: down 0.74%" */
-export function chartLabel(name: string, period: Period, change: PeriodChange | null): string {
+export function chartLabel(
+  name: string,
+  period: Period,
+  change: PeriodChange | null,
+  chartType: "line" | "candles" = "line",
+): string {
   const base = `${name} share price, ${PERIOD_LABELS[period].toLowerCase()}`;
-  if (!change) return base;
+  const suffix = chartType === "candles" ? ", candlestick chart" : "";
+  if (!change) return base + suffix;
   const pct = Math.abs(change.changePercent).toFixed(2);
-  return `${base}: ${change.sign === "up" ? "up" : "down"} ${pct}%`;
+  return `${base}: ${change.sign === "up" ? "up" : "down"} ${pct}%${suffix}`;
 }

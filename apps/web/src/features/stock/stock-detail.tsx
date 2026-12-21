@@ -6,16 +6,20 @@ import { useState } from "react";
 import { useLivePrice } from "@/features/feed";
 import { formatChange, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { ChartTypeToggle } from "./chart-type-toggle";
+import { Fundamentals } from "./fundamentals";
 import { PeriodTabs } from "./period-tabs";
 import { PriceChart } from "./price-chart";
 import { TodayStats } from "./today-stats";
+import { TradeActions } from "./trade-actions";
+import type { ChartType } from "./candle-series";
 import { type CandlesData, useCandles } from "./use-candles";
 import { chartLabel, PERIOD_LABELS, useChartSeries } from "./use-chart-series";
 
 interface StockDetailProps {
   symbol: string;
   name: string;
-  /** Reserved for the split-view pane; only the full layout is implemented. */
+  /** Split-view pane: hides the trade actions and Fundamentals. */
   embed?: boolean;
 }
 
@@ -24,7 +28,7 @@ const pill =
 
 /** Price, Change, chart, Period tabs and the Today block for one Stock (handoff 6.1). */
 export function StockDetail({ symbol, name, embed = false }: StockDetailProps) {
-  void embed;
+  const [chartType, setChartType] = useState<ChartType>("line");
   const [period, setPeriod] = useState<Period>("1D");
   const quote = useLivePrice(symbol);
   const candles = useCandles(symbol, period);
@@ -82,7 +86,10 @@ export function StockDetail({ symbol, name, embed = false }: StockDetailProps) {
               previousClose={quote?.prevClose}
               period={shownPeriod}
               changeSign={sign}
-              ariaLabel={chartLabel(name, shownPeriod, change)}
+              chartType={chartType}
+              candles={shown?.candles}
+              livePrice={quote?.price}
+              ariaLabel={chartLabel(name, shownPeriod, change, chartType)}
             />
           </div>
         ) : (
@@ -117,17 +124,20 @@ export function StockDetail({ symbol, name, embed = false }: StockDetailProps) {
 
       <div className="mt-2 flex items-center justify-between gap-4">
         <PeriodTabs value={period} onChange={setPeriod} />
-        {/* Slot: chart-type toggle (Line / Candles), ticket #13. */}
-        <div />
+        <ChartTypeToggle value={chartType} onChange={setChartType} />
       </div>
 
-      {/* Slot: disabled Buy / Sell / Set alert row, ticket #13. */}
+      {!embed && <TradeActions />}
 
       <div className="mt-8">
         <TodayStats symbol={symbol} />
       </div>
 
-      {/* Slot: Fundamentals ("Soon"), ticket #13. */}
+      {!embed && (
+        <div className="mt-8">
+          <Fundamentals symbol={symbol} />
+        </div>
+      )}
     </div>
   );
 }

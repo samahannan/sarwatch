@@ -1,7 +1,7 @@
 import type { FeedClient, FeedListener, FeedStatus } from "@sarwatch/feed-client";
 import type { Candle } from "@sarwatch/protocol";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeedProvider } from "@/features/feed";
@@ -73,12 +73,12 @@ const candlesFor = (url: URL, first = 200, last = 195) =>
     candles: makeCandles(first, last),
   });
 
-function setup() {
+function setup(embed = false) {
   const feed = createFakeFeed();
   render(
     <QueryClientProvider client={createQueryClient({ retry: false })}>
       <FeedProvider createClient={() => feed.client}>
-        <StockDetail symbol="AAPL" name="Apple Inc." />
+        <StockDetail symbol="AAPL" name="Apple Inc." embed={embed} />
       </FeedProvider>
     </QueryClientProvider>,
   );
@@ -213,5 +213,70 @@ describe("StockDetail", () => {
     expect(value("High")).toHaveTextContent("$199.99");
     expect(value("Low")).toHaveTextContent("$190.00");
     expect(value("Prev close")).toHaveTextContent("$195.00");
+  });
+
+  it("toggles between Line and Candles, relabels the chart and keeps the Period", async () => {
+    const user = userEvent.setup();
+    const feed = setup();
+    feed.snapshot("AAPL", 194.21, 195);
+    await screen.findByRole("img");
+
+    const group = screen.getByRole("radiogroup", { name: "Chart type" });
+    expect(group).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Line" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: "Candles" })).toHaveAttribute("aria-checked", "false");
+    expect(chart()).not.toHaveAccessibleName(/candlestick/);
+
+    await user.click(screen.getByRole("radio", { name: "Candles" }));
+    expect(screen.getByRole("radio", { name: "Candles" })).toHaveAttribute("aria-checked", "true");
+    expect(chart()).toHaveAccessibleName(
+      "Apple Inc. share price, today: down 0.41%, candlestick chart",
+    );
+
+    await user.click(screen.getByRole("tab", { name: "1W" }));
+    await waitFor(() => expect(chart()).toHaveAccessibleName(/past week.*candlestick chart$/));
+    expect(screen.getByRole("tab", { name: "1W" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("radio", { name: "Candles" })).toHaveAttribute("aria-checked", "true");
+
+    await user.click(screen.getByRole("radio", { name: "Line" }));
+    expect(chart()).not.toHaveAccessibleName(/candlestick/);
+    expect(screen.getByRole("tab", { name: "1W" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("shows disabled, labelled Buy, Sell and Set alert with the watch-only line", async () => {
+    setup();
+    for (const name of ["Buy", "Sell", "Set alert"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute("aria-disabled", "true");
+    }
+    expect(
+      screen.getByText(
+        "Trading and price alerts are coming soon. For now, Sarwatch is watch-only.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows Fundamentals with four placeholder items and a Soon tag", () => {
+    setup();
+    const section = screen.getByRole("region", { name: /Fundamentals/ });
+    expect(section).toHaveTextContent("Soon");
+    const terms = within(section)
+      .getAllByRole("term")
+      .map((t) => t.textContent);
+    expect(terms).toEqual(["Volume", "Market cap", "P/E ratio", "52-week range"]);
+    expect(
+      within(section)
+        .getAllByRole("definition")
+        .map((d) => d.textContent),
+    ).toEqual(["—", "—", "—", "—"]);
+  });
+
+  it("hides the trade actions and Fundamentals when embedded", () => {
+    setup(true);
+    expect(screen.queryByRole("button", { name: "Buy" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/watch-only/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /Fundamentals/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Today" })).toBeInTheDocument();
   });
 });
