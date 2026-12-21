@@ -11,6 +11,7 @@ export interface FeedConfig {
   trustProxy: boolean;
   /** HTTP limiter overrides (E2E turns it off); omitted means the defaults. */
   rateLimit?: { disabled?: boolean };
+  candlesRateLimit?: { disabled?: boolean };
   socketLimits?: { connectionsPerIp?: number };
 }
 
@@ -43,7 +44,9 @@ export function loadConfig(env: Record<string, string | undefined>): FeedConfig 
     allowedOrigins: parseOrigins(env.ALLOWED_ORIGINS),
     allowLocalhost: env.NODE_ENV !== "production",
     trustProxy: env.TRUST_PROXY === "1",
-    ...(env.FEED_RATE_LIMIT_DISABLED === "1" ? { rateLimit: { disabled: true } } : {}),
+    ...(env.FEED_RATE_LIMIT_DISABLED === "1"
+      ? { rateLimit: { disabled: true }, candlesRateLimit: { disabled: true } }
+      : {}),
     ...(positiveInt(env.FEED_CONNECTIONS_PER_IP)
       ? { socketLimits: { connectionsPerIp: positiveInt(env.FEED_CONNECTIONS_PER_IP) } }
       : {}),

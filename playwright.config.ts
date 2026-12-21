@@ -147,7 +147,8 @@ export default defineConfig({
       command: "pnpm --filter @sarwatch/feed exec tsx src/main.ts",
       url: `${API_URL}/stocks`,
       // Development mode, so localhost origins stay allowed (production rejects them).
-      // Parallel workers share 127.0.0.1, so the per-IP limits are relaxed for this feed only.
+      // Parallel workers share 127.0.0.1, so for this feed only the HTTP rate limits (general and
+      // /candles) are switched off and the per-IP connection limit is raised.
       env: {
         PORT: String(FEED_PORT),
         FEED_SIMULATION_SEED: "e2e-fixed",
