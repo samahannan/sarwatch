@@ -50,7 +50,8 @@ test("search filters, shows an empty state and clears", async ({ page }, testInf
   await expect(apple).toBeVisible();
 });
 
-test("sort menu ranks the list by gain", async ({ page }) => {
+test("sort menu ranks the list by gain", async ({ page }, testInfo) => {
+  const desk = isDesk(testInfo);
   await page.goto("/markets");
   const rows = page.getByRole("list", { name: "Stocks" }).getByRole("listitem");
   await expect(page.getByText("100 stocks · Live")).toBeVisible({ timeout: 10_000 });
@@ -63,8 +64,8 @@ test("sort menu ranks the list by gain", async ({ page }) => {
   await expect(page).toHaveURL(/[?&]sort=gainers/);
   await expect(page.getByRole("button", { name: "Sort: Top gainers" })).toBeVisible();
 
-  // Signed change percent of a row (the same markup on phone and desktop; the phone's parentheses
-  // are CSS-generated and not part of the text).
+  // Signed change percent of a row. Phone: the glyph carries the direction and the figures are
+  // unsigned ("▲ 2.15 (1.16%)"); desktop has a separate signed percent column.
   const changePercents = async (count: number) => {
     const values: number[] = [];
     for (let i = 0; i < count; i++) {
@@ -72,7 +73,7 @@ test("sort menu ranks the list by gain", async ({ page }) => {
         .nth(i)
         .getByTestId(/^figures-/)
         .innerText();
-      const match = text.match(/([+-])([\d.,]+)%/);
+      const match = desk ? text.match(/([+-])([\d.,]+)%/) : text.match(/([▲▼])[^(]*\(([\d.,]+)%\)/);
       if (!match) return [];
       const negative = match[1] === "▼" || match[1] === "-";
       values.push((negative ? -1 : 1) * Number(match[2]?.replace(/,/g, "")));

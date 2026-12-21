@@ -12,10 +12,16 @@ import {
   useLivePrice,
 } from "@/features/feed";
 import { StarButton } from "@/features/watchlist";
-import { formatChangeAmount, formatPrice, formatSignedPercent } from "@/lib/format";
+import { formatChangeAmount, formatPercent, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const ROW_HEIGHT = 60;
+
+/**
+ * Stacked rows (phone, narrow pane) read "▲ 2.15 (1.16%)" (handoff 5.1); the column layout shows
+ * the signed percent "+1.16%" instead. Real characters, hidden by CSS from the column breakpoint.
+ */
+const BRACKET = "desk:@min-[461px]:hidden";
 
 interface MarketRowProps {
   stock: Stock;
@@ -109,12 +115,17 @@ export function MarketRow({
             </span>
             <span
               className={cn(
-                "type-caption whitespace-nowrap text-right tabular-nums before:content-['('] after:content-[')'] desk:@min-[461px]:before:content-none desk:@min-[461px]:after:content-none",
+                "type-caption whitespace-nowrap text-right tabular-nums",
                 DESK_COLUMNS.percent,
                 sign,
               )}
             >
-              {formatSignedPercent(changePercent)}
+              <span className={BRACKET}>(</span>
+              <span className="hidden desk:@min-[461px]:inline">
+                {changePercent >= 0 ? "+" : "-"}
+              </span>
+              {formatPercent(Math.abs(changePercent))}
+              <span className={BRACKET}>)</span>
             </span>
           </span>
         </>

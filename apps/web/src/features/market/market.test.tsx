@@ -128,7 +128,13 @@ describe("market list", () => {
     feed.snapshot("AAPL", 187.5, 185.35);
     expect(figures).toHaveTextContent("$187.50");
     expect(screen.getByText("▲ 2.15")).toHaveClass("text-up");
-    expect(screen.getByText("+1.16%")).toHaveClass("text-up");
+    // One markup: the sign is shown only in the column layout, the brackets only when stacked.
+    const percent = screen.getByTestId("figures-AAPL").querySelector(".type-caption:last-child");
+    expect(percent).toHaveClass("text-up");
+    expect(percent).toHaveTextContent("(+1.16%)");
+    expect(screen.getByText("+")).toHaveClass("hidden", "desk:@min-[461px]:inline");
+    expect(screen.getByText("(")).toHaveClass("desk:@min-[461px]:hidden");
+    expect(screen.getByText(")")).toHaveClass("desk:@min-[461px]:hidden");
     expect(screen.getByText("$187.50")).not.toHaveClass("text-up");
   });
 
