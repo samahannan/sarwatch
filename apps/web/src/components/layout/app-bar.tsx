@@ -11,8 +11,9 @@ const navLink = "group inline-flex min-h-11 items-center";
 const navPill = `${navItem} text-mute group-hover:bg-fill group-aria-[current=page]:bg-sun group-aria-[current=page]:text-on-panel`;
 
 export function AppBar() {
+  // Sticky from `desk`: the split view pins its left section just below this bar (--app-bar-h).
   return (
-    <header className="flex h-14 items-center border-b border-separator gap-2 px-5 desk:h-16 desk:px-8">
+    <header className="z-30 flex h-(--app-bar-h) items-center gap-2 border-b border-separator bg-bg px-5 desk:sticky desk:top-0 desk:px-8">
       <Link href="/" aria-label="Sarwatch home" className="inline-flex min-h-11 items-center">
         <Logo className="h-7 w-auto" />
       </Link>

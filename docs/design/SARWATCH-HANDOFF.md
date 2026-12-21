@@ -93,7 +93,7 @@ One breakpoint: **720px**, measured on the page width.
 | | Below 720px (phone) | 720px and up (desktop) |
 |---|---|---|
 | App bar | Logo, theme toggle, avatar or Sign in | Adds nav links: Markets, Portfolio (Soon), Alerts (Soon) |
-| Stock list | One column, max 640px, 20px side padding, page scrolls | Split view, fixed to the viewport height (see 5.2) |
+| Stock list | One column, max 640px, 20px side padding, page scrolls | Split view, page scrolls with the list pinned (see 5.2) |
 | Stock detail | One column, 20px side padding | One column, max 960px, centred |
 | Marketing | Sections stack, 20px side padding | Max 1120px, 32px side padding, hero in two columns |
 
@@ -118,14 +118,14 @@ Items 4 and 5 are hidden while the search field has text and on the Watchlist ta
 
 ### 5.2 Desktop layout (split view)
 
-The page is exactly the viewport height and does not scroll as a whole. Below the app bar are two panes, centred, with a 48px gap and 32px outer padding.
+The page scrolls as a whole; the left pane is pinned below the app bar (updated by ticket #40, see the Martistel handoff). Below the app bar are two panes, centred, with a 48px gap and 32px outer padding.
 
-- **Left pane, 520px.** Title row, search, tabs and sort, then a column header ("Stock", "Price", "Change", "Change %"), then the rows. Only the rows scroll; everything above them stays put.
+- **Left pane, 520px.** Title row, search, tabs and sort, then a column header ("Stock", "Price", "Change", "Change %"), then the rows. Only the rows scroll inside it; everything above them stays put.
   - Rows show three right-aligned columns instead of the stacked figures: price (84px), change with glyph (76px), signed change % (72px), then the star.
   - Clicking a row **selects** it. It does not navigate. The selected row gets a `fill` background with a 12px radius that extends 12px past the text on each side, and its monogram disc switches to `bg` so it stays visible.
-- **Right pane, flexible, max 840px.** Shows the selected stock using the detail component in "embed" mode: monogram, name, ticker, a "Full page" link and the star on one line; then the price, the change line, the chart, the range and chart-type controls, and the "Today" stats. Below that, side by side: Indices (Soon) at 264px and the top **three** movers as tiles. Clicking a mover tile selects that stock.
+- **Right pane, flexible, max 840px.** Shows the selected stock using the detail component in "embed" mode: monogram, name, ticker, a "Full page" link and the star on one line; then the price, the change line, the chart, the range and chart-type controls, and the "Today" stats. A 176px sidebar sits beside the detail: the top **five** movers as rows, then Indices (Soon). Clicking a mover row selects that stock.
 - The first stock is selected on load. The star in the right pane and the star on the row are the same state.
-- The right pane scrolls on its own if the window is short.
+- The right pane has no scrollbar of its own; the page scrolls.
 
 ### 5.3 Sorting, searching, tabs
 

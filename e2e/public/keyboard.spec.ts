@@ -115,6 +115,8 @@ test("a focused row stays focused while it is scrolled out of the virtual range 
     handle.evaluate((el) => el.isConnected && el === document.activeElement);
   expect(await isFocusedAndMounted()).toBe(true);
 
+  // The page scrolls too (the left section is pinned); the row list still scrolls inside it.
+  await page.evaluate(() => window.scrollTo(0, 150));
   // Wheel over the list scrolls the desktop scroll container far past the overscan.
   await rows(page).first().hover();
   await page.mouse.wheel(0, 3000);

@@ -15,6 +15,8 @@ const TONES = [
   { surface: "bg-fill", text: "text-ink" },
 ] as const;
 const toneAt = (index: number) => TONES[index % TONES.length] ?? TONES[0];
+const ROW =
+  "flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left";
 const DIM = "opacity-50";
 
 /**
@@ -27,15 +29,18 @@ export function MoverTile({
   symbol,
   onSelect,
   index = 0,
+  layout = "tile",
 }: {
   symbol: string;
   onSelect?: () => void;
   /** Position in the row; picks the tile colour. */
   index?: number;
+  /** `row`: the split-view pane's compact full-width row (no sparkline); `tile`: the phone tile. */
+  layout?: "tile" | "row";
 }) {
   const quote = useLivePrice(symbol);
   const live = useIsLive();
-  if (!quote) return <MoverTileSkeleton />;
+  if (!quote) return <MoverTileSkeleton layout={layout} />;
   const tone = toneAt(index);
 
   const change = getChange(quote.price, quote.prevClose);
@@ -43,40 +48,57 @@ export function MoverTile({
   const up = isUp(change);
   const price = formatPrice(quote.price);
 
-  const content = (
-    <>
-      <span className="flex w-full items-center justify-between gap-1.5">
-        <span className={cn("type-small font-display font-bold", tone.text)}>{symbol}</span>{" "}
-        <Sparkline symbol={symbol} up={up} className={tone.text} />
-      </span>{" "}
-      <span data-testid={`mover-figures-${symbol}`} className="flex flex-col items-start gap-0.5">
-        <span className={cn("type-caption tabular-nums", tone.text)}>{price}</span>{" "}
-        <span
-          className={cn(
-            "type-caption rounded-sm bg-bg/90 px-1 font-semibold tabular-nums",
-            up ? "text-up" : "text-down",
-          )}
-        >
-          <span aria-hidden="true">{up ? "▲" : "▼"}</span>{" "}
-          <span className="sr-only">{up ? "up" : "down"}</span> {pct}{" "}
-          <span className="sr-only">today</span>
-        </span>
-      </span>
-    </>
+  const pill = (
+    <span
+      className={cn(
+        "type-caption rounded-sm bg-bg/90 px-1 font-semibold tabular-nums",
+        up ? "text-up" : "text-down",
+      )}
+    >
+      <span aria-hidden="true">{up ? "▲" : "▼"}</span>{" "}
+      <span className="sr-only">{up ? "up" : "down"}</span> {pct}{" "}
+      <span className="sr-only">today</span>
+    </span>
   );
 
+  const content =
+    layout === "row" ? (
+      <>
+        <span className="flex min-w-0 flex-col">
+          <span className={cn("font-display text-[13px] leading-4 font-bold", tone.text)}>
+            {symbol}
+          </span>{" "}
+          <span className={cn("type-micro tabular-nums", tone.text)}>{price}</span>
+        </span>{" "}
+        {pill}
+      </>
+    ) : (
+      <>
+        <span className="flex w-full items-center justify-between gap-1.5">
+          <span className={cn("type-small font-display font-bold", tone.text)}>{symbol}</span>{" "}
+          <Sparkline symbol={symbol} up={up} className={tone.text} />
+        </span>{" "}
+        <span data-testid={`mover-figures-${symbol}`} className="flex flex-col items-start gap-0.5">
+          <span className={cn("type-caption tabular-nums", tone.text)}>{price}</span> {pill}
+        </span>
+      </>
+    );
+
+  const box = layout === "row" ? ROW : TILE;
   return onSelect ? (
-    <button type="button" onClick={onSelect} className={cn(TILE, tone.surface, !live && DIM)}>
+    <button type="button" onClick={onSelect} className={cn(box, tone.surface, !live && DIM)}>
       {content}
     </button>
   ) : (
-    <Link href={`/markets/${symbol}`} className={cn(TILE, tone.surface, !live && DIM)}>
+    <Link href={`/markets/${symbol}`} className={cn(box, tone.surface, !live && DIM)}>
       {content}
     </Link>
   );
 }
 
-export function MoverTileSkeleton() {
+export function MoverTileSkeleton({ layout = "tile" }: { layout?: "tile" | "row" }) {
+  if (layout === "row")
+    return <div aria-hidden="true" className="h-11 w-full rounded-lg bg-fill" />;
   return (
     <div aria-hidden="true" className={cn(TILE, "bg-fill")}>
       <span className="my-0.5 h-4 w-12 rounded-sm bg-line/40" />

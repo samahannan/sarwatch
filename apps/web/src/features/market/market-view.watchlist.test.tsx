@@ -359,7 +359,9 @@ describe("desktop pane", () => {
     await screen.findByRole("list", { name: "Stocks" });
     expect(screen.queryByRole("region", { name: "Indices" })).toBeNull();
     expect(screen.queryByRole("list", { name: "Top movers today" })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Market" })).toBeNull(); // no sidebar
     await userEvent.click(screen.getByRole("tab", { name: "All" }));
+    expect(screen.getByRole("complementary", { name: "Market" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Indices" })).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Top movers today" })).toBeInTheDocument();
     vi.restoreAllMocks();

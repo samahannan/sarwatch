@@ -11,6 +11,8 @@
 
 /* Martistel look (docs/design/martistel/MARTISTEL-HANDOFF.md): warm neutrals, orange accent, yellow primary. */
 :root {
+  /* The app bar's height (56px phone, 64px from `desk`): the split view's pinned left section sits below it. */
+  --app-bar-h: 56px;
   --bg: #f9f9f9;
   --ink: #5a4847;
   --mute: #7a6665;
@@ -31,6 +33,12 @@
   --radius: 6px;
   /* Focus ring: `accent` in light (3:1 on bg and fill; `star` is only 2.5:1), `star` in dark. */
   --ring: var(--accent);
+}
+
+@media (min-width: 720px) {
+  :root {
+    --app-bar-h: 64px;
+  }
 }
 
 .dark {

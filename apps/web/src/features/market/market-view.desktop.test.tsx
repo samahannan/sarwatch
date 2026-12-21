@@ -342,7 +342,7 @@ describe("split view (from 720px)", () => {
     expect(within(pane).queryByRole("link", { name: /Markets$/ })).toBeNull();
   });
 
-  it("moves Indices and the movers into the pane, three tiles that select", async () => {
+  it("moves Indices and the movers into the pane sidebar, five rows that select", async () => {
     const user = userEvent.setup();
     const feed = setup();
     feed.snapshot("AAPL", 101, 100);
@@ -359,7 +359,7 @@ describe("split view (from 720px)", () => {
     expect(pane).toContainElement(screen.getByRole("region", { name: "Indices" }));
 
     const tiles = await within(movers).findAllByRole("button");
-    expect(tiles).toHaveLength(3);
+    expect(tiles).toHaveLength(4); // only four Symbols have quotes here
     expect(tiles[0]).toHaveAccessibleName(/^TSLA \$/);
     await user.click(tiles[0] as HTMLElement);
     expect(push).toHaveBeenCalledWith(null, "", "/markets?symbol=TSLA");

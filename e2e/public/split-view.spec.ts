@@ -50,37 +50,91 @@ test("clicking a row updates the pane and the URL; Full page and back keep the s
   await expect(page.getByRole("heading", { level: 2, name: thirdName })).toBeVisible();
 });
 
-test("a mover tile selects its Stock", async ({ page }) => {
+const moverRows = (page: Page) =>
+  page.getByRole("list", { name: "Top movers today" }).getByRole("button");
+const leftSection = (page: Page) =>
+  page
+    .getByRole("list", { name: "Stocks" })
+    .locator("xpath=ancestor::div[contains(@class,'@container')][1]");
+
+test("a mover row selects its Stock", async ({ page }) => {
   await page.goto("/markets");
-  const tiles = page.getByRole("list", { name: "Top movers today" }).getByRole("button");
-  await expect(tiles).toHaveCount(3, { timeout: 15_000 });
-  // The tile's name is built from its text, which starts with the Symbol.
-  const symbol = (await tiles.first().innerText()).split(/\s/)[0] ?? "";
-  await tiles.first().click();
+  await expect(moverRows(page)).toHaveCount(5, { timeout: 15_000 });
+  // The row's name is built from its text, which starts with the Symbol.
+  const symbol = (await moverRows(page).nth(1).innerText()).split(/\s/)[0] ?? "";
+  await moverRows(page).nth(1).click();
   await expect(page).toHaveURL(new RegExp(`symbol=${symbol.replace(".", "\\.")}$`));
   await expect(paneHeading(page)).toBeVisible();
 });
 
-test("the page does not scroll as a whole, only the rows and the pane do", async ({ page }) => {
+test("the page scrolls while the left section stays pinned and its rows scroll inside it", async ({
+  page,
+}) => {
+  // A short window: the pane is taller than the pinned section, so the page has room to scroll.
+  await page.setViewportSize({ width: 1280, height: 560 });
   await page.goto("/markets");
   await expect(rowButton(page, 0)).toHaveAttribute("aria-pressed", "true");
-  // The pane's movers are the last thing to mount; their sr-only text once overflowed the page.
-  await expect(
-    page.getByRole("list", { name: "Top movers today" }).getByRole("button"),
-  ).toHaveCount(3, { timeout: 15_000 });
+  await expect(moverRows(page)).toHaveCount(5, { timeout: 15_000 });
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight))
-    .toBeLessThanOrEqual(0);
+    .toBeGreaterThan(0);
 
-  const list = page.getByRole("list", { name: "Stocks" });
-  const scroller = list.locator("xpath=..");
+  const left = leftSection(page);
+  const top0 = (await left.boundingBox())?.y ?? Number.NaN;
+  await page.mouse.move(900, 300);
+  await page.mouse.wheel(0, 100);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  // Pinned: the left section sits at the same offset, just below the 64px app bar.
+  const top1 = (await left.boundingBox())?.y ?? Number.NaN;
+  expect(top1).toBe(64);
+  expect(top0).toBe(64); // it was already at the app bar's edge before the page scrolled
+  await expect(page.getByRole("searchbox", { name: "Search by symbol or name" })).toBeInViewport();
+
+  // Its row list still scrolls on its own, with the page already scrolled.
+  const scroller = page.getByRole("list", { name: "Stocks" }).locator("xpath=..");
   const before = await scroller.evaluate((el) => el.scrollTop);
+  const pageY = await page.evaluate(() => window.scrollY);
   await scroller.hover();
   await page.mouse.wheel(0, 600);
   await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(before);
-  // The header stays: the page itself did not move.
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  await expect(page.getByRole("searchbox", { name: "Search by symbol or name" })).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(pageY);
+  // Rows keep their ARIA position while virtualised.
+  const posinset = await rows(page).first().getAttribute("aria-posinset");
+  expect(Number(posinset)).toBeGreaterThan(1);
+});
+
+test("the pane has no scrollbar of its own and shows the movers list beside the detail", async ({
+  page,
+}) => {
+  await page.goto("/markets");
+  await expect(moverRows(page)).toHaveCount(5, { timeout: 15_000 });
+  const pane = page.getByRole("region", { name: "Apple Inc." });
+  const overflows = await pane.evaluate((el) => {
+    const scrolls = (e: Element) => {
+      const s = getComputedStyle(e);
+      return /(auto|scroll)/.test(s.overflowY) && e.scrollHeight > e.clientHeight;
+    };
+    return [el, ...el.querySelectorAll("*")].filter(scrolls).length;
+  });
+  expect(overflows).toBe(0);
+  expect(await pane.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
+  // Sidebar beside the detail: the movers sit to the right of the stock heading.
+  const heading = (await paneHeading(page).boundingBox())?.x ?? 0;
+  const movers = (await moverRows(page).first().boundingBox())?.x ?? 0;
+  expect(movers).toBeGreaterThan(heading + 200);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+});
+
+test("the Watchlist tab hides the sidebar", async ({ page }) => {
+  await page.goto("/markets?tab=watchlist");
+  await expect(page.getByRole("tab", { name: /Watchlist/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.getByRole("list", { name: "Top movers today" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Indices" })).toHaveCount(0);
 });
 
 test("at 800px the pane keeps at least 300px and the list switches to stacked figures", async ({
@@ -109,6 +163,17 @@ test("at 800px the pane keeps at least 300px and the list switches to stacked fi
     .locator("xpath=following-sibling::dl")
     .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
   expect(columns).toBe(2);
+
+  // The sidebar drops under the detail as two columns (movers, indices); nothing overflows sideways.
+  await expect(moverRows(page)).toHaveCount(5, { timeout: 15_000 });
+  const detailY = (await heading.boundingBox())?.y ?? 0;
+  const moversBox = await moverRows(page).first().boundingBox();
+  expect(moversBox?.y ?? 0).toBeGreaterThan(detailY + 200);
+  const indicesBox = await page.getByRole("region", { name: "Indices" }).boundingBox();
+  expect(indicesBox?.x ?? 0).toBeGreaterThan((moversBox?.x ?? 0) + (moversBox?.width ?? 0) - 1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
 });
 
 test("the server HTML already carries the split-view shell and the first rows", async ({
@@ -168,9 +233,12 @@ test("no layout shift between the server HTML and the hydrated page", async ({
   await expect(paneHeading(page)).toBeVisible();
   const after = await measure(page);
 
+  // The pane is in normal flow, so its height follows its content (skeleton vs live detail); the
+  // pinned left section and the first row keep their exact boxes.
   for (const key of ["left", "row", "pane"] as const) {
     expect(before[key], `${key} exists in the server HTML`).not.toBeNull();
     for (const side of ["x", "y", "width", "height"] as const) {
+      if (key === "pane" && side === "height") continue;
       expect(
         Math.abs((before[key]?.[side] ?? Number.NaN) - (after[key]?.[side] ?? Number.NaN)),
         `${key}.${side}`,
@@ -182,10 +250,8 @@ test("no layout shift between the server HTML and the hydrated page", async ({
 test("the phone-only movers list and indices are not visible at 1280px", async ({ page }) => {
   await page.goto("/markets");
   await expect(rowButton(page, 0)).toHaveAttribute("aria-pressed", "true");
-  // Wait for the pane's movers (3 tiles); the phone row has 5 and is hidden by CSS.
-  await expect(
-    page.getByRole("list", { name: "Top movers today" }).getByRole("button"),
-  ).toHaveCount(3, { timeout: 15_000 });
+  // Wait for the pane's movers; the phone row is hidden by CSS and not mounted on a desktop.
+  await expect(moverRows(page)).toHaveCount(5, { timeout: 15_000 });
   const visibleLists = await page
     .getByRole("list", { name: "Top movers today" })
     .evaluateAll((els) => els.filter((el) => (el as HTMLElement).offsetParent !== null).length);

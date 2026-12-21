@@ -139,7 +139,7 @@ export function StockDetail({ symbol, name, embed = false }: StockDetailProps) {
         )}
       </div>
 
-      <div className="mt-2 flex items-center justify-between gap-4">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4">
         <PeriodTabs value={period} onChange={setPeriod} />
         <ChartTypeToggle value={chartType} onChange={setChartType} />
       </div>

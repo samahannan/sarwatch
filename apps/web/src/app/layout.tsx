@@ -49,8 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         data-scroll-behavior="smooth"
         className={`${sora.variable} ${figtree.variable}`}
       >
-        {/* The /markets split view marks itself `data-split-view`: from 720px the page is exactly the viewport. */}
-        <body className="flex min-h-dvh flex-col desk:has-[[data-split-view]]:h-dvh desk:has-[[data-split-view]]:overflow-hidden">
+        <body className="flex min-h-dvh flex-col">
           <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
             <QueryProvider>
               <FeedProvider>{children}</FeedProvider>

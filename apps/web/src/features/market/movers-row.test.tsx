@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import type { FeedClient, FeedListener } from "@sarwatch/feed-client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, within } from "@testing-library/react";
@@ -76,12 +77,16 @@ const fetchMock = vi.fn((_url: string) =>
   ),
 );
 
-function setup(symbols: string[] = SYMBOLS, status: "live" | "reconnecting" = "live") {
+function setup(
+  symbols: string[] = SYMBOLS,
+  status: "live" | "reconnecting" = "live",
+  props: Partial<ComponentProps<typeof MoversRow>> = {},
+) {
   const feed = createFakeFeed(status);
   const view = render(
     <QueryClientProvider client={createQueryClient({ retry: false })}>
       <FeedProvider createClient={() => feed.client}>
-        <MoversRow symbols={symbols} />
+        <MoversRow symbols={symbols} {...props} />
       </FeedProvider>
     </QueryClientProvider>,
   );
@@ -233,5 +238,59 @@ describe("MoversRow", () => {
       await vi.advanceTimersByTimeAsync(250);
     });
     expect(screen.getByRole("link")).toHaveClass("opacity-50");
+  });
+
+  describe("vertical (the split-view pane)", () => {
+    const quote = async (feed: ReturnType<typeof createFakeFeed>) => {
+      feed.snapshot("AAPL", 98.94);
+      feed.snapshot("MSFT", 103);
+      feed.snapshot("NVDA", 95);
+      feed.snapshot("TSLA", 100.5);
+      feed.snapshot("AMZN", 108);
+      feed.snapshot("GOOG", 100.1);
+      feed.snapshot("META", 90);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(250);
+      });
+    };
+    const rows = () => within(screen.getByRole("list")).getAllByRole("button");
+
+    it("lists five full-width rows as buttons that select, with the tile names", async () => {
+      const onSelect = vi.fn();
+      const { feed } = setup(SYMBOLS, "live", { orientation: "vertical", onSelect });
+      expect(screen.getByRole("list")).toHaveAccessibleName("Top movers today");
+      expect(screen.getByRole("list")).toHaveClass("flex-col");
+      await quote(feed);
+      expect(rows()).toHaveLength(5);
+      expect(rows()[0]).toHaveClass("w-full", "min-h-11");
+      const aapl = screen.getByRole("button", { name: "AAPL $98.94 down 1.06% today" });
+      expect(within(aapl).getByText(/1\.06%/)).toHaveClass("text-down");
+      expect(within(aapl).queryByText("AAPL")).toBeInTheDocument();
+      expect(aapl.querySelector("svg")).toBeNull(); // no sparkline in a row
+      await act(async () => {
+        aapl.click();
+      });
+      expect(onSelect).toHaveBeenCalledWith("AAPL");
+    });
+
+    it("cycles the colours like the tiles and dims while not live", async () => {
+      const { feed } = setup(SYMBOLS, "reconnecting", { orientation: "vertical", onSelect() {} });
+      await quote(feed);
+      expect(rows().map((t) => t.className.match(/bg-(coral|sky|fill)/)?.[1])).toEqual([
+        "coral",
+        "sky",
+        "fill",
+        "coral",
+        "sky",
+      ]);
+      for (const row of rows()) expect(row).toHaveClass("opacity-50");
+    });
+
+    it("shows five row skeletons until quotes arrive", () => {
+      setup(SYMBOLS, "live", { orientation: "vertical", onSelect() {} });
+      const items = within(screen.getByRole("list")).getAllByRole("listitem");
+      expect(items).toHaveLength(5);
+      expect(items[0]?.firstElementChild).toHaveClass("h-11", "w-full");
+    });
   });
 });
