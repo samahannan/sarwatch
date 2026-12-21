@@ -132,3 +132,5 @@ Wave 1 shipped as [PR #22](https://github.com/samahannan/sarwatch/pull/22) (#4â€
 
 Wave 2 on `feat/search-sort-detail`: #9 search + sort, #10 Playwright public project, #11 candles endpoint, #12 Stock detail with line chart, #13 candle mode + placeholders.
 
+Wave 2 shipped (#9â€“#13). Review found 1 blocker (candle mode showed a slice of the Period) + 9 should-fixes (chart refetch/bucket rollover, gainers/losers subscription churn, locale-aware UTC times, shadows, deep imports, 44 px menu items, radiogroup keys, real chart render in tests, E2E hardening); all fixed. Verifier PASS: 183 unit tests, build, 17 E2E passed. Detail page, 1W candles and tooltip confirmed in Chrome.
+
