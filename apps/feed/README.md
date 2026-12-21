@@ -64,7 +64,8 @@ All limits are per client IP (see `TRUST_PROXY`) unless noted. IPv6 clients are 
 | `/candles` range | 400 Candles | 400 `too_many_candles` |
 | WebSocket connections | 10 concurrent per IP | upgrade refused with 429 |
 | Subscriptions per socket | 100 (the whole Market) | `error` message, code `too_many_subscriptions`; socket stays open |
-| Client messages per socket | 50/s sustained, burst 300 (a reconnect or tab switch can unsubscribe and resubscribe all 100 Symbols at once); an `unsubscribe` that removes a real subscription is not charged, any other (unknown or not-subscribed Symbol) is). Frames above 4 KiB close the socket (1009) | socket closed with code 1008 |
+| Client messages per socket | 50/s sustained, burst 300 (a reconnect or tab switch can unsubscribe and resubscribe all 100 Symbols at once); an `unsubscribe` that removes a real subscription is not charged, any other (unknown or not-subscribed Symbol) is | socket closed with code 1008 |
+| Client frame size | 4 KiB | socket closed with code 1009 |
 
 `/candles` memoises closed buckets in an LRU of 20,000 Candles keyed by (seed, Symbol, resolution, bucket ts); only the open bucket is computed per request. Measured on a dev machine for 400 Candles of one Symbol: about 19 ms cold for 5-minute Candles (30-40 ms for the other resolutions), about 0.3 ms warm. Memory use is bounded by the LRU (the per-day sample cache is separate).
 
