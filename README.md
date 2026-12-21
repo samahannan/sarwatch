@@ -22,7 +22,7 @@ Features:
 - **Watchlist.** After signing in with Clerk, you can star a stock. Your stars are saved in a Neon database and listed on the Watchlist tab.
 - **Throughout:** light and dark themes, keyboard and screen-reader support, and reduced motion for people who turn animation off.
 
-There is no buying or selling. The brief asks for prices, charts and a watchlist, so the stock page shows Buy, Sell and Set alert as disabled buttons, with a note that the app is watch-only for now. See [Not in phase 1](#9-not-in-phase-1).
+There is no buying or selling yet. The stock page shows Buy, Sell and Set alert as disabled buttons, with a note that the app is watch-only for now. See [Not in phase 1](#9-not-in-phase-1).
 
 This is the app at `/markets`:
 
@@ -202,7 +202,7 @@ Known limitations, and what I would change first:
 
 ## 10. How it was built with AI
 
-The brief asks for the AI setup to be committed, so all of it is in this repo. If you open the repo in Claude Code, the agents, hooks and skills in `.claude/` load automatically. [`CLAUDE.md`](CLAUDE.md) is the starting point, and [`.claude/README.md`](.claude/README.md) explains each piece. [`PROMPT.md`](PROMPT.md) lists every prompt I gave, in order, with what came out of each one.
+The whole AI setup is committed in this repo. If you open the repo in Claude Code, the agents, hooks and skills in `.claude/` load automatically. [`CLAUDE.md`](CLAUDE.md) is the starting point, and [`.claude/README.md`](.claude/README.md) explains each piece. [`PROMPT.md`](PROMPT.md) lists every prompt I gave, in order, with what came out of each one.
 
 The steps, in the order they happened:
 
