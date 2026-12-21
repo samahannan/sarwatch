@@ -26,10 +26,14 @@ export const metadata: Metadata = {
   description: "Watch simulated stock prices move live.",
 };
 
-/** Clerk's UI follows the app tokens (handoff 3.1): yellow primary, 6px radius, Figtree. */
+/**
+ * Clerk's UI follows the app tokens. `colorPrimary` is `ink`, not the yellow button token: Clerk
+ * also uses the primary colour for text (the active item in the account menu, links), and yellow
+ * text is unreadable on its light panels. The primary button is styled directly as our yellow button.
+ */
 const clerkAppearance = {
   variables: {
-    colorPrimary: "var(--blue)",
+    colorPrimary: "var(--ink)",
     colorBackground: "var(--bg)",
     colorText: "var(--ink)",
     colorTextSecondary: "var(--mute)",
@@ -37,6 +41,15 @@ const clerkAppearance = {
     colorInputText: "var(--ink)",
     borderRadius: "6px",
     fontFamily: "var(--font-figtree), system-ui, sans-serif",
+  },
+  elements: {
+    formButtonPrimary: {
+      backgroundColor: "var(--blue)",
+      color: "var(--on-blue)",
+      fontWeight: 600,
+      boxShadow: "none",
+      "&:hover, &:focus": { backgroundColor: "var(--blue)", opacity: 0.9 },
+    },
   },
 };
 
