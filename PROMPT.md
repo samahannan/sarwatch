@@ -126,3 +126,5 @@ Copied `SARWATCH-HANDOFF.md` and the four logo SVGs into `docs/design/` (the 13 
 
 Working the frontier in waves, one PR per wave. Wave 1: #4 scaffold, #5 shell, #6 protocol + feed, #7 feed client, #8 Market list with live prices.
 
+Wave 1 shipped as [PR #22](https://github.com/samahannan/sarwatch/pull/22) (#4–#8). Review round fixed 16 findings; verifier PASS (79 tests); live list confirmed in Chrome. Two environment fixes made along the way: a corepack pnpm shim in the nvm bin dir (pnpm 9 refused the pnpm 10 pin), and the root `.env` reload in next.config.
+
