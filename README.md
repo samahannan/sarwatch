@@ -23,3 +23,14 @@ GitHub side (already done for this repo, idempotent to re-run):
 
 - `bash scripts/create-labels.sh` creates the triage labels.
 - Add `CLAUDE_CODE_OAUTH_TOKEN` as a repository secret (run `/install-github-app` in Claude Code, or create one with `claude setup-token`) so `.github/workflows/claude.yml` and `claude-code-review.yml` work. Delete those two files if you do not want the GitHub integration.
+
+## End-to-end tests
+
+Playwright runs from the repo root and boots its own servers: the feed on port 4100 (seed `e2e-fixed`) and `next dev` on port 3100, independent of `.env`. Existing servers are reused outside CI.
+
+```sh
+pnpm e2e:install   # once: Chromium and its system dependencies
+pnpm e2e           # runs both projects headless; report in playwright-report/
+```
+
+Projects: `public` (desktop Chrome) and `public-mobile` (390px wide), both running `e2e/public/*.spec.ts`, which need no secrets. `e2e/authed/` is reserved for the signed-in project. `pnpm check` does not run E2E; CI runs it as a separate `e2e` job.
