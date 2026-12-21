@@ -138,3 +138,5 @@ Wave 2 shipped (#9–#13). Review found 1 blocker (candle mode showed a slice of
 
 Wave 3 on `feat/movers-splitview-watchlist`: #14 top movers, #15 desktop split view + URL state, #16 Clerk + Watchlist API + star, #17 Watchlist tab + authed E2E.
 
+Wave 3 shipped (#14–#17). Review found no blockers; fixed 4 should-fixes of substance (user-scoped Watchlist cache, sticky pane selection written to the URL once, left pane shrinks below ~990px so the right pane keeps ≥300px — recorded on #15, per-Symbol star rollback with guarded invalidation) plus URL updates via the History API (push for selection, replace for tab/sort), authed E2E in its own CI job with a concurrency group, public E2E needing only the publishable key, tabpanel semantics, copy and token nits, 404 for Symbols outside the Market. Also fixed a flaky reconnect E2E by showing "Reconnecting…" even before the first price. Follow-up ticket #24 (CSS-first desktop shell). Verifier PASS: 262 unit tests, build, 29 E2E incl. 3 authed.
+
