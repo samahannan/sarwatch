@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Geist } from "next/font/google";
-import { cn } from "@/lib/utils";
-
-const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
+import { GeistSans } from "geist/font/sans";
+import { ThemeProvider } from "next-themes";
+import { AppBar } from "@/components/layout/app-bar";
 
 export const metadata: Metadata = {
   title: "sarwatch",
@@ -12,8 +11,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={cn("h-full antialiased", "font-sans", geist.variable)}>
-      <body className="flex min-h-full flex-col">{children}</body>
+    <html lang="en" suppressHydrationWarning className={GeistSans.variable}>
+      <body className="flex min-h-dvh flex-col">
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+          <AppBar />
+          <main className="flex-1">{children}</main>
+          <footer className="type-caption px-5 py-6 text-mute desk:px-8">
+            Market data is for information only, not investment advice.
+          </footer>
+        </ThemeProvider>
+      </body>
     </html>
   );
 }
