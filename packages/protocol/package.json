@@ -14,5 +14,8 @@
     "@sarwatch/config": "workspace:*",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
   }
 }
