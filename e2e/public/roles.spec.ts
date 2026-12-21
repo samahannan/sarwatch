@@ -100,6 +100,34 @@ test.describe("/markets/AAPL roles and names", () => {
   });
 });
 
+test.describe("/markets/AAPL chart states", () => {
+  test("a failed candles fetch shows an alert with a retry", async ({ page }) => {
+    await page.route("**/candles*", (route) => route.fulfill({ status: 500, body: "nope" }));
+    await page.goto("/markets/AAPL");
+    const alert = page.getByRole("alert").filter({ hasText: "Couldn't load the 1D chart" });
+    await expect(alert).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  });
+
+  test("the loading status container is always mounted and announces the Period", async ({
+    page,
+  }) => {
+    await page.route("**/candles*", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await page.goto("/markets/AAPL");
+    // Present (even while empty) before any loading text appears.
+    await expect(page.locator("div[role=status].absolute")).toBeAttached();
+    await expect(page.getByRole("status").filter({ hasText: /^Loading 1D$/ })).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(page.getByRole("status").filter({ hasText: /^Loading/ })).toHaveCount(0, {
+      timeout: 15_000,
+    });
+  });
+});
+
 test("the not-found page has one h1 and a main landmark", async ({ page }) => {
   await page.goto("/markets/ZZZZ");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);

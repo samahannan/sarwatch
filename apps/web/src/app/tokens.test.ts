@@ -50,6 +50,27 @@ describe("colour contrast (handoff 3.1)", () => {
     }
   }
 
+  // Direction colours carry the Change figures, so they must read on both surfaces; `on-blue` is
+  // the label on the blue primary action.
+  for (const [theme, values] of Object.entries(themes)) {
+    for (const text of ["up", "down"]) {
+      for (const surface of ["bg", "fill"]) {
+        it(`${theme}: ${text} on ${surface} is at least 4.5:1`, () => {
+          const fg = values[text];
+          const bg = values[surface];
+          if (!fg || !bg) throw new Error(`missing token ${text} or ${surface} in ${theme}`);
+          expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+        });
+      }
+    }
+    it(`${theme}: on-blue on blue is at least 4.5:1`, () => {
+      const fg = values["on-blue"];
+      const bg = values.blue;
+      if (!fg || !bg) throw new Error(`missing token on-blue or blue in ${theme}`);
+      expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+
   // `faint` is exempt: it is reserved for disabled text and "coming soon" values, which WCAG
   // does not require to meet contrast. Handoff 5.4 also accepts the 50% dimming of figures while
   // the feed is offline or stale as a temporary state.
