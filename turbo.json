@@ -1,0 +1,12 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": ["biome.json", ".env.example"],
+  "tasks": {
+    "//#format:check": {},
+    "//#lint": {},
+    "typecheck": { "dependsOn": ["^typecheck"] },
+    "test": {},
+    "build": { "dependsOn": ["^build"], "outputs": [".next/**", "!.next/cache/**", "dist/**"] },
+    "dev": { "cache": false, "persistent": true }
+  }
+}

@@ -1,6 +1,6 @@
 # sarwatch
 
-<One line: what this is.> <Stack line, e.g. "TypeScript project (pnpm, vitest, oxlint, Node 22)" — update when the app is scaffolded.>
+A mini trading app with simulated live stock prices. TypeScript pnpm 10 + Turborepo monorepo (Next.js App Router, Tailwind v4, shadcn/ui, a Node feed server, Vitest, Biome, Node 22).
 
 ## Agentic workflow
 

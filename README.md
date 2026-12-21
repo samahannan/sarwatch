@@ -1,6 +1,6 @@
 # sarwatch
 
-<One line: what this is.>
+A mini trading app: browse stocks, watch their prices move live, inspect history and star favourites, built as a pnpm + Turborepo monorepo (Next.js web app and a Node price-feed server).
 
 ## Working on this repo with Claude Code
 
@@ -17,7 +17,7 @@ git clone https://github.com/samahannan/sarwatch.git && cd sarwatch
 git config core.hooksPath .githooks   # blocks direct pushes to main for humans
 ```
 
-When the app is scaffolded, merge the scripts in `package.scripts.json` into `package.json` (the hooks only call `check`, `lint:file <file>` and `test:related <file>`); the `prepare` script in there sets `core.hooksPath` on every `pnpm install`, after which the manual `git config` line above is unnecessary. Until a `package.json` with those scripts exists the hooks skip silently.
+The `prepare` script sets `core.hooksPath` on every `pnpm install`, after which the manual `git config` line above is unnecessary. The hooks call the root `check`, `lint:file <file>` and `test:related <file>` scripts.
 
 GitHub side (already done for this repo, idempotent to re-run):
 

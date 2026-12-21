@@ -1,0 +1,30 @@
+{
+  "name": "sarwatch",
+  "private": true,
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=22 <23",
+    "pnpm": ">=10 <11"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "check": "turbo run //#format:check //#lint typecheck test",
+    "lint": "biome lint .",
+    "lint:file": "biome check --no-errors-on-unmatched",
+    "test:related": "vitest related --run --passWithNoTests",
+    "typecheck": "turbo run typecheck",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "test": "turbo run test",
+    "e2e": "echo 'E2E arrives in ticket #10'",
+    "prepare": "git config core.hooksPath .githooks || true"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "22.20.8",
+    "turbo": "2.11.17",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}
