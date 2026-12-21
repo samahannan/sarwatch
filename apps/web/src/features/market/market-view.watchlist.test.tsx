@@ -3,7 +3,7 @@ import type { Stock } from "@sarwatch/protocol";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { FeedProvider } from "@/features/feed";
 import { createQueryClient } from "@/lib/query-provider";
 import { stubChartSize } from "@/test/chart-env";
@@ -22,7 +22,6 @@ vi.mock("@clerk/nextjs", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
-let push: MockInstance<History["pushState"]>;
 let replace: MockInstance<History["replaceState"]>;
 
 const nav = vi.hoisted(() => ({
@@ -122,9 +121,10 @@ beforeEach(() => {
     }),
   );
   // Next syncs the History API into `useSearchParams`; the mock does the same.
-  push = vi
-    .spyOn(window.history, "pushState")
-    .mockImplementation((_s, _t, url) => navigate(String(url).split("?")[1] ?? ""));
+  // Kept as a spy for its side effect only; selection tests assert on the resulting params.
+  vi.spyOn(window.history, "pushState").mockImplementation((_s, _t, url) =>
+    navigate(String(url).split("?")[1] ?? ""),
+  );
   replace = vi
     .spyOn(window.history, "replaceState")
     .mockImplementation((_s, _t, url) => navigate(String(url).split("?")[1] ?? ""));
