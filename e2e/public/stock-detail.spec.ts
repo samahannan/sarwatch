@@ -94,8 +94,15 @@ test("clicking the chart does not draw a focus outline", async ({ page }) => {
   const box = await chart.boundingBox();
   if (!box) throw new Error("chart has no box");
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  const outline = await page.evaluate(
-    () => getComputedStyle(document.activeElement as Element).outlineStyle,
-  );
+  // Focus must have landed inside the chart, otherwise `activeElement` is <body> and the
+  // outline check would pass whether or not the fix is there.
+  const { inChart, outline } = await page.evaluate(() => {
+    const el = document.activeElement as Element;
+    return {
+      inChart: el !== document.body && !!el.closest('[role="img"]'),
+      outline: getComputedStyle(el).outlineStyle,
+    };
+  });
+  expect(inChart).toBe(true);
   expect(outline).toBe("none");
 });
