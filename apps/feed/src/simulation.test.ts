@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MARKET } from "./market-data.js";
-import { dayStats, DAY_MS, prevClose, priceAt, tradingDayStart } from "./simulation.js";
+import { DAY_MS, dayStats, prevClose, priceAt, tradingDayStart } from "./simulation.js";
 
 const T = Date.UTC(2026, 5, 15, 13, 37, 12, 345);
 

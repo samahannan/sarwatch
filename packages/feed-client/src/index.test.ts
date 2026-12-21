@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createFeedClient } from "./index";
 import type { FeedMessage, WebSocketLike } from "./index";
+import { createFeedClient } from "./index";
 
 class FakeSocket implements WebSocketLike {
   static all: FakeSocket[] = [];

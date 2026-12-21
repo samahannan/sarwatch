@@ -1,0 +1,156 @@
+"use client";
+
+import type { Period } from "@sarwatch/protocol";
+import { Loader2 } from "lucide-react";
+import { useState } from "react";
+import { useLivePrice } from "@/features/feed";
+import { formatChange, formatPrice } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { ChartType } from "./candle-series";
+import { ChartTypeToggle } from "./chart-type-toggle";
+import { Fundamentals } from "./fundamentals";
+import { PeriodTabs } from "./period-tabs";
+import { PriceChart } from "./price-chart";
+import { TodayStats } from "./today-stats";
+import { TradeActions } from "./trade-actions";
+import { type CandlesData, useCandles } from "./use-candles";
+import { chartLabel, PERIOD_LABELS, useChartSeries } from "./use-chart-series";
+
+interface StockDetailProps {
+  symbol: string;
+  name: string;
+  /** Split-view pane: hides the trade actions and Fundamentals. */
+  embed?: boolean;
+}
+
+const pill =
+  "type-small inline-flex min-h-11 items-center justify-center rounded-full bg-fill px-6";
+
+/** Price, Change, chart, Period tabs and the Today block for one Stock (handoff 6.1). */
+export function StockDetail({ symbol, name, embed = false }: StockDetailProps) {
+  const [chartType, setChartType] = useState<ChartType>("line");
+  const [period, setPeriod] = useState<Period>("1D");
+  const quote = useLivePrice(symbol);
+  const candles = useCandles(symbol, period);
+
+  // Keep the last Candles that arrived: on error TanStack drops the placeholder data, but the
+  // previous chart must stay visible under the message (handoff 6.3).
+  const [shown, setShown] = useState<CandlesData | undefined>(candles.data);
+  if (candles.data && candles.data !== shown) setShown(candles.data);
+
+  const shownPeriod = shown?.period ?? period;
+  const {
+    points,
+    candles: mergedCandles,
+    change,
+  } = useChartSeries(shown?.candles, shownPeriod, quote);
+
+  const loading = candles.isFetching && (candles.isPlaceholderData || !candles.isSuccess);
+  // Only a load that left the selected Period with no Candles is a failure the user must see. A
+  // failed background refetch (1D and 1W poll on an interval) keeps the data it already had, so the
+  // chart stays as it is and the next interval or a Period switch retries quietly.
+  const failed = candles.isError && !candles.isFetching && shown?.period !== period;
+  const sign = change?.sign ?? "up";
+
+  return (
+    <div>
+      <div className="mt-6">
+        {quote ? (
+          <p
+            data-testid="price"
+            className="text-[40px] font-semibold leading-[1.1] tracking-[-0.03em] text-ink desk:text-[56px]"
+          >
+            {formatPrice(quote.price)}
+          </p>
+        ) : (
+          <div aria-hidden="true" className="h-11 w-48 rounded-lg bg-fill desk:h-15" />
+        )}
+        <p data-testid="change-line" className="type-body mt-2 min-h-5">
+          {change ? (
+            <>
+              <span className={cn("tabular-nums", sign === "up" ? "text-up" : "text-down")}>
+                {formatChange(change.change, change.changePercent)}
+              </span>{" "}
+              <span className="text-mute">{PERIOD_LABELS[shownPeriod]}</span>
+            </>
+          ) : (
+            <span aria-hidden="true" className="inline-block h-4 w-36 rounded-lg bg-fill" />
+          )}
+        </p>
+      </div>
+
+      <div className="relative mt-6">
+        {shown ? (
+          <div
+            className={cn(
+              "transition-opacity",
+              loading && "opacity-30",
+              failed && "opacity-[0.08]",
+            )}
+          >
+            <PriceChart
+              series={points}
+              previousClose={quote?.prevClose}
+              period={shownPeriod}
+              changeSign={sign}
+              chartType={chartType}
+              candles={mergedCandles}
+              ariaLabel={chartLabel(name, shownPeriod, change, chartType)}
+            />
+          </div>
+        ) : (
+          <div
+            data-testid="chart-skeleton"
+            aria-hidden="true"
+            className="h-60 rounded-xl bg-fill desk:h-90"
+          />
+        )}
+        {/* Always mounted so assistive technology reliably announces the text added while loading. */}
+        <div
+          role="status"
+          className={cn(
+            "absolute inset-0 flex items-center justify-center",
+            !loading && "pointer-events-none",
+          )}
+        >
+          {loading && (
+            <p className={cn(pill, "gap-2")}>
+              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+              Loading {period}
+            </p>
+          )}
+        </div>
+        {failed && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center">
+            <div role="alert">
+              <p className="type-body font-semibold">Couldn't load the {period} chart</p>
+              <p className="type-small mt-1 font-normal text-mute">
+                The price above is still live.
+              </p>
+            </div>
+            <button type="button" onClick={() => void candles.refetch()} className={pill}>
+              Try again
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-2 flex items-center justify-between gap-4">
+        <PeriodTabs value={period} onChange={setPeriod} />
+        <ChartTypeToggle value={chartType} onChange={setChartType} />
+      </div>
+
+      {!embed && <TradeActions />}
+
+      <div className="mt-8">
+        <TodayStats symbol={symbol} />
+      </div>
+
+      {!embed && (
+        <div className="mt-8">
+          <Fundamentals symbol={symbol} />
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,10 +1,10 @@
 "use client";
 
-import { defaultRangeExtractor, useWindowVirtualizer } from "@tanstack/react-virtual";
-import type { Range } from "@tanstack/react-virtual";
 import type { Stock } from "@sarwatch/protocol";
-import { useCallback, useEffect, useRef, useState } from "react";
+import type { Range } from "@tanstack/react-virtual";
+import { defaultRangeExtractor, useWindowVirtualizer } from "@tanstack/react-virtual";
 import type { FocusEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MarketRow, ROW_HEIGHT } from "./market-row";
 
 /** Server render and first client render assume a viewport of about 15 rows (ADR-0005). */

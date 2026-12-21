@@ -1,4 +1,4 @@
-import { MarketCaption, MarketList, ReconnectingBanner } from "@/features/market";
+import { MarketCaption, MarketView, ReconnectingBanner } from "@/features/market";
 import { fetchStocks } from "@/lib/api";
 
 // The Market is cached for an hour by fetch; the page itself must not prerender at build,
@@ -14,10 +14,7 @@ export default async function MarketsPage() {
         <MarketCaption count={stocks.length} />
       </div>
       <ReconnectingBanner />
-      {/* Later tickets: search field, indices, top movers, tabs and sort go here, above the list. */}
-      <div className="mt-4">
-        <MarketList stocks={stocks} />
-      </div>
+      <MarketView stocks={stocks} />
     </div>
   );
 }

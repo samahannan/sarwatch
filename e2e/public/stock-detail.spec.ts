@@ -1,0 +1,79 @@
+import { expect, test } from "@playwright/test";
+
+test("opens a stock from the list and switches Periods", async ({ page }) => {
+  await page.goto("/markets");
+  await page.getByRole("link", { name: /Apple Inc\./ }).click();
+
+  await expect(page).toHaveURL(/\/markets\/AAPL$/, { timeout: 20_000 });
+  await expect(page).toHaveTitle("AAPL · Sarwatch");
+  await expect(page.getByRole("heading", { name: "Apple Inc." })).toBeVisible();
+  await expect(page.getByTestId("price")).toContainText(/\$\d/, { timeout: 10_000 });
+  await expect(page.getByRole("link", { name: "‹ Markets" })).toHaveAttribute("href", "/markets");
+
+  const tablist = page.getByRole("tablist", { name: "Period" });
+  await expect(tablist).toBeVisible();
+  const chart = page.getByRole("img", { name: /Apple Inc\. share price, today/ });
+  await expect(chart).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+
+  await tablist.getByRole("tab", { name: "1W" }).click();
+  await expect(tablist.getByRole("tab", { name: "1W" })).toHaveAttribute("aria-selected", "true");
+  await expect(tablist.getByRole("tab", { name: "1D" })).toHaveAttribute("aria-selected", "false");
+  await expect(page.getByRole("img", { name: /share price, past week/ })).toBeVisible({
+    timeout: 10_000,
+  });
+});
+
+test("a direct visit to an unknown Symbol shows the not-found state", async ({ page }) => {
+  await page.goto("/markets/ZZZZ");
+  await expect(page.getByRole("heading", { name: "We can't find “ZZZZ”" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Back to markets" }).click();
+  await expect(page).toHaveURL(/\/markets$/, { timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Markets" })).toBeVisible();
+});
+
+test("toggles the chart between Line and Candles, and trading actions are disabled", async ({
+  page,
+}) => {
+  await page.goto("/markets/AAPL");
+  await expect(page.getByTestId("price")).toContainText(/\$\d/, { timeout: 10_000 });
+  await expect(page.getByRole("img", { name: /Apple Inc\. share price, today/ })).toBeVisible({
+    timeout: 10_000,
+  });
+
+  await page.getByRole("radio", { name: "Candles" }).click();
+  await expect(page.getByRole("img", { name: /candlestick chart$/ })).toBeVisible();
+  await expect(page.getByTestId("candle").first()).toBeVisible();
+
+  await page.getByRole("radio", { name: "Line" }).click();
+  await expect(page.getByRole("img", { name: /candlestick/ })).toHaveCount(0);
+  await expect(page.getByRole("img", { name: /Apple Inc\. share price, today/ })).toBeVisible();
+
+  await expect(page.getByRole("button", { name: "Buy" })).toBeDisabled();
+  await expect(page.getByRole("heading", { name: /Fundamentals/ })).toBeVisible();
+});
+
+test("press-and-drag on the chart shows the tooltip on touch", async ({
+  page,
+  hasTouch,
+  browserName,
+}) => {
+  test.skip(!hasTouch || browserName !== "chromium", "touch input needs a touch Chromium project");
+  await page.goto("/markets/AAPL");
+  await page.getByRole("tab", { name: "1W" }).click();
+  await page.getByRole("radio", { name: "Candles" }).click();
+  const chart = page.getByRole("img", { name: /past week.*candlestick chart$/ });
+  await expect(chart).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("candle").first()).toBeVisible();
+  await expect(chart.locator('[data-slot="chart"]')).toHaveCSS("touch-action", "pan-y");
+
+  const box = await chart.locator('[data-slot="chart"]').boundingBox();
+  if (!box) throw new Error("chart has no box");
+  const cdp = await page.context().newCDPSession(page);
+  const at = (fx: number) => [{ x: box.x + box.width * fx, y: box.y + box.height / 2, id: 1 }];
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0.5) });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(0.6) });
+  await expect(page.getByText(/^O \d.* · H \d.* · L \d.* · C \d/)).toBeVisible();
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+});

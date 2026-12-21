@@ -128,3 +128,9 @@ Working the frontier in waves, one PR per wave. Wave 1: #4 scaffold, #5 shell, #
 
 Wave 1 shipped as [PR #22](https://github.com/samahannan/sarwatch/pull/22) (#4–#8). Review round fixed 16 findings; verifier PASS (79 tests); live list confirmed in Chrome. Two environment fixes made along the way: a corepack pnpm shim in the nvm bin dir (pnpm 9 refused the pnpm 10 pin), and the root `.env` reload in next.config.
 
+> PR merged, let's continue ticket work
+
+Wave 2 on `feat/search-sort-detail`: #9 search + sort, #10 Playwright public project, #11 candles endpoint, #12 Stock detail with line chart, #13 candle mode + placeholders.
+
+Wave 2 shipped (#9–#13). Review found 1 blocker (candle mode showed a slice of the Period) + 9 should-fixes (chart refetch/bucket rollover, gainers/losers subscription churn, locale-aware UTC times, shadows, deep imports, 44 px menu items, radiogroup keys, real chart render in tests, E2E hardening); all fixed. Verifier PASS: 183 unit tests, build, 17 E2E passed. Detail page, 1W candles and tooltip confirmed in Chrome.
+

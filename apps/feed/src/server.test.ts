@@ -1,10 +1,18 @@
-import { type ServerMessage, StocksResponseSchema, parseServerMessage } from "@sarwatch/protocol";
+import {
+  CandlesResponseSchema,
+  PERIODS,
+  type Period,
+  parseServerMessage,
+  periodRange,
+  type ServerMessage,
+  StocksResponseSchema,
+} from "@sarwatch/protocol";
 import { afterEach, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 import { resolvePort } from "./config.js";
 import { MARKET } from "./market-data.js";
 import { createFeedServer, type FeedServer, type FeedServerOptions } from "./server.js";
-import { dayStats } from "./simulation.js";
+import { dayStats, prevClose, priceAt } from "./simulation.js";
 
 const FIXED = Date.UTC(2026, 5, 15, 12, 0, 0);
 const open: Array<{ close(): unknown }> = [];
@@ -87,6 +95,120 @@ describe("HTTP", () => {
     expect(await get("http://localhost:3000")).toBe("http://localhost:3000");
     expect(await get("https://app.example.com")).toBe("https://app.example.com");
     expect(await get("https://evil.example.com")).toBeNull();
+  });
+});
+
+describe("GET /candles", () => {
+  const clock = { now: () => FIXED };
+  // biome-ignore lint/suspicious/noExplicitAny: loosely typed JSON in tests
+  const json = (r: Response) => r.json() as Promise<any>;
+  const get = (port: number, query: string) => fetch(`http://localhost:${port}/candles?${query}`);
+  const forPeriod = async (port: number, period: Period, symbol = "AAPL") => {
+    const { from, to, resolution } = periodRange(period, FIXED);
+    const res = await get(port, `symbol=${symbol}&resolution=${resolution}&from=${from}&to=${to}`);
+    return { res, body: CandlesResponseSchema.parse(await json(res)), resolution };
+  };
+
+  it.each(PERIODS)("returns grid-aligned, ordered, contiguous Candles for %s", async (period) => {
+    const { port } = await start({ seed: "x", clock });
+    const { res, body, resolution } = await forPeriod(port, period);
+    expect(res.status).toBe(200);
+    expect(body.resolution).toBe(resolution);
+    expect(body.candles.length).toBeGreaterThan(0);
+    const bucket = resolution * 60_000;
+    // Weekly buckets start on Monday 00:00 UTC; the epoch is a Thursday.
+    const offset = resolution === 10_080 ? 4 * 86_400_000 : 0;
+    body.candles.forEach((c, i) => {
+      expect(c.ts % bucket).toBe(offset);
+      if (resolution === 10_080) expect(new Date(c.ts).getUTCDay()).toBe(1);
+      expect(c.high).toBeGreaterThanOrEqual(Math.max(c.open, c.close));
+      expect(c.low).toBeLessThanOrEqual(Math.min(c.open, c.close));
+      const prev = body.candles[i - 1];
+      if (prev) {
+        expect(c.ts).toBe(prev.ts + bucket);
+        expect(c.open).toBe(prev.close);
+      }
+    });
+  });
+
+  it("agrees with the live price and the Previous Close", async () => {
+    const { port } = await start({ seed: "x", clock });
+    const { body } = await forPeriod(port, "1D");
+    const last = body.candles.at(-1);
+    expect(last?.close).toBe(priceAt("x", "AAPL", FIXED));
+    expect(body.candles[0]?.ts).toBe(Date.UTC(2026, 5, 15));
+    expect(body.candles[0]?.open).toBe(prevClose("x", "AAPL", FIXED));
+    expect(body.candles).toHaveLength(12 * 12);
+  });
+
+  it("clamps to to the clock and is deterministic across servers", async () => {
+    const a = await start({ seed: "x", clock });
+    const b = await start({ seed: "x", clock });
+    const future = FIXED + 86_400_000;
+    const q = `symbol=MSFT&resolution=60&from=${FIXED - 86_400_000}&to=${future}`;
+    const [ra, rb] = await Promise.all([get(a.port, q), get(b.port, q)]);
+    const [ba, bb] = [await json(ra), await json(rb)];
+    expect(ba).toEqual(bb);
+    expect(ba.candles.at(-1).close).toBe(priceAt("x", "MSFT", FIXED));
+  });
+
+  it("accepts Finnhub letter resolutions", async () => {
+    const { port } = await start({ clock });
+    const res = await get(
+      port,
+      `symbol=AAPL&resolution=D&from=${FIXED - 5 * 86_400_000}&to=${FIXED}`,
+    );
+    expect((await json(res)).resolution).toBe(1440);
+  });
+
+  it("rejects invalid queries with 400", async () => {
+    const { port } = await start({ clock });
+    for (const q of [
+      "",
+      "symbol=AAPL&resolution=7&from=0&to=1",
+      "symbol=AAPL&resolution=5&from=0",
+      "symbol=aapl&resolution=5&from=0&to=1",
+      "symbol=AAPL&resolution=5&from=10&to=1",
+    ]) {
+      const res = await get(port, q);
+      expect(res.status, q).toBe(400);
+      expect((await json(res)).code).toBe("invalid_query");
+    }
+  });
+
+  it("answers 404 unknown_symbol", async () => {
+    const { port } = await start({ clock });
+    const res = await get(port, "symbol=ZZZZ&resolution=5&from=0&to=1");
+    expect(res.status).toBe(404);
+    expect((await json(res)).code).toBe("unknown_symbol");
+  });
+
+  it("caps the number of Candles", async () => {
+    const { port } = await start({ clock });
+    const res = await get(
+      port,
+      `symbol=AAPL&resolution=5&from=${FIXED - 20 * 86_400_000}&to=${FIXED}`,
+    );
+    expect(res.status).toBe(400);
+    expect((await json(res)).code).toBe("too_many_candles");
+  });
+
+  it("sets Cache-Control scaled to the resolution and keeps CORS", async () => {
+    const { port } = await start({ clock });
+    const age = async (r: string) =>
+      (
+        await get(port, `symbol=AAPL&resolution=${r}&from=${FIXED - 86_400_000}&to=${FIXED}`)
+      ).headers.get("cache-control");
+    expect(await age("5")).toBe("public, max-age=15");
+    expect(await age("60")).toBe("public, max-age=60");
+    expect(await age("D")).toBe("public, max-age=300");
+    const res = await fetch(
+      `http://localhost:${port}/candles?symbol=AAPL&resolution=5&from=${FIXED}&to=${FIXED}`,
+      {
+        headers: { origin: "http://localhost:3000" },
+      },
+    );
+    expect(res.headers.get("access-control-allow-origin")).toBe("http://localhost:3000");
   });
 });
 

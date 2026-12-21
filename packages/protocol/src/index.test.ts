@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  CandlesQuerySchema,
+  PERIOD_CONFIG,
+  PERIODS,
+  PeriodSchema,
   parseClientMessage,
   parseServerMessage,
-  PeriodSchema,
+  periodRange,
   StocksResponseSchema,
   SymbolSchema,
 } from "./index";
@@ -64,5 +68,45 @@ describe("StocksResponseSchema and PeriodSchema", () => {
     expect(StocksResponseSchema.safeParse({ stocks: [{ symbol: "AAPL" }] }).success).toBe(false);
     expect(PeriodSchema.safeParse("5Y").success).toBe(true);
     expect(PeriodSchema.safeParse("2Y").success).toBe(false);
+  });
+});
+
+describe("periodRange", () => {
+  const now = Date.UTC(2026, 5, 15, 12, 34, 56);
+  it("1D starts at the Trading Day start with 5-minute Candles", () => {
+    expect(periodRange("1D", now)).toEqual({
+      from: Date.UTC(2026, 5, 15),
+      to: now,
+      resolution: 5,
+    });
+  });
+  it("other Periods reach back by their span at their resolution", () => {
+    const day = 86_400_000;
+    const spans = { "1W": 7, "1M": 30, "1Y": 365, "5Y": 1825 } as const;
+    const res = { "1W": 60, "1M": 240, "1Y": 1440, "5Y": 10080 } as const;
+    for (const p of ["1W", "1M", "1Y", "5Y"] as const) {
+      expect(periodRange(p, now)).toEqual({
+        from: now - spans[p] * day,
+        to: now,
+        resolution: res[p],
+      });
+    }
+    expect(PERIODS.map((p) => PERIOD_CONFIG[p].resolution)).toEqual([5, 60, 240, 1440, 10080]);
+  });
+});
+
+describe("CandlesQuerySchema", () => {
+  const base = { symbol: "AAPL", from: "0", to: "1000" };
+  it("accepts minutes and Finnhub letter codes", () => {
+    expect(CandlesQuerySchema.parse({ ...base, resolution: "60" }).resolution).toBe(60);
+    expect(CandlesQuerySchema.parse({ ...base, resolution: "D" }).resolution).toBe(1440);
+    expect(CandlesQuerySchema.parse({ ...base, resolution: "W" }).resolution).toBe(10080);
+  });
+  it("rejects bad resolution, missing params and from after to", () => {
+    expect(CandlesQuerySchema.safeParse({ ...base, resolution: "7" }).success).toBe(false);
+    expect(CandlesQuerySchema.safeParse({ symbol: "AAPL", resolution: "5" }).success).toBe(false);
+    expect(CandlesQuerySchema.safeParse({ ...base, resolution: "5", from: "2000" }).success).toBe(
+      false,
+    );
   });
 });

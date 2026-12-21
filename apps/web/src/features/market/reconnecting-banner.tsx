@@ -12,6 +12,7 @@ export function ReconnectingBanner() {
   return (
     <div
       role="status"
+      aria-label="Connection status"
       className={offlineSince === null ? undefined : "type-small mt-4 rounded-lg bg-fill px-4 py-3"}
     >
       {offlineSince === null ? null : `Reconnecting… Prices as of ${formatTime(offlineSince)}`}

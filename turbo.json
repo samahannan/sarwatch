@@ -14,6 +14,7 @@
   "tasks": {
     "//#format:check": {},
     "//#lint": {},
+    "//#typecheck:e2e": {},
     "typecheck": { "dependsOn": ["^typecheck"] },
     "test": {},
     "build": {
