@@ -147,6 +147,13 @@
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
+  /* The app bar is sticky on app pages from 720px: keep focused or scrolled-to elements out from
+     under it (WCAG 2.4.11). The marketing header is not sticky, so its anchors are unaffected. */
+  @media (min-width: 720px) {
+    html:not(:has([data-marketing-page])) {
+      scroll-padding-top: var(--app-bar-h);
+    }
+  }
   /* Smooth only on the marketing page (its layout sets `data-marketing-page`); app pages jump. */
   html:has([data-marketing-page]) {
     scroll-behavior: smooth;

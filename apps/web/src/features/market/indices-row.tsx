@@ -4,7 +4,7 @@ const INDICES = ["S&P 500", "Nasdaq 100", "Dow Jones"];
 
 /**
  * Handoff 5.1 item 4: no data source yet, so purely presentational. `stacked` is the split-view
- * pane's 264px column (5.2), with a title like the movers beside it.
+ * pane's sidebar (176px, under the movers list), with a title like the movers.
  */
 export function IndicesRow({ stacked = false }: { stacked?: boolean }) {
   const items = INDICES.map((name) => (
