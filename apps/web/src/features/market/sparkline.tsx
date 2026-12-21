@@ -1,5 +1,7 @@
 "use client";
 
+import { DIRECTION_TEXT } from "@/components/change-figure";
+import type { Direction } from "@/features/feed";
 import { useCandles } from "@/features/stock";
 import { cn } from "@/lib/utils";
 import { downsample, toPolylinePoints } from "./sparkline-points";
@@ -10,12 +12,12 @@ const HEIGHT = 18;
 /** Today's 1D Candles (shared cache with the detail page) as a tiny line; decorative. */
 export function Sparkline({
   symbol,
-  up,
+  direction,
   className,
 }: {
   symbol: string;
-  up: boolean;
-  /** Overrides the up/down stroke colour (the coloured Mover tiles use a dark stroke). */
+  direction: Direction;
+  /** Overrides the direction stroke colour (the coloured Mover tiles use a dark stroke). */
   className?: string;
 }) {
   const { data, isPending } = useCandles(symbol, "1D");
@@ -34,7 +36,7 @@ export function Sparkline({
       width={WIDTH}
       height={HEIGHT}
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-      className={cn(slot, className ?? (up ? "text-up" : "text-down"))}
+      className={cn(slot, className ?? DIRECTION_TEXT[direction])}
     >
       <polyline
         points={points}

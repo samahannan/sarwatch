@@ -1,4 +1,5 @@
-export { getChange, getChangePercent, isUp } from "./derive";
+export type { Direction } from "./derive";
+export { getChange, getChangePercent, getDirection } from "./derive";
 export { FeedProvider, useFeedContext } from "./feed-provider";
 export {
   useConnectionStatus,

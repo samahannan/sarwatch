@@ -308,12 +308,12 @@ describe("split view (from 720px)", () => {
     expect(row).toHaveAttribute("aria-setsize", "4");
   });
 
-  it("shows desktop figure columns: price, change with glyph, signed change %", () => {
+  it("shows desktop figure columns: price, change with direction, signed change %", () => {
     const feed = setup();
     feed.snapshot("AAPL", 1234.56, 1200);
     const figures = screen.getByTestId("figures-AAPL");
     expect(figures).toHaveTextContent("$1,234.56");
-    expect(figures).toHaveTextContent("▲ 34.56");
+    expect(figures).toHaveTextContent("up 34.56");
     expect(figures).toHaveTextContent("+2.88%");
     // The brackets are real text for the stacked layout; from the column breakpoint CSS hides them.
     expect(within(figures).getByText("(")).toHaveClass("desk:@min-[461px]:hidden");

@@ -1,7 +1,8 @@
 "use client";
 
 import type { Stock } from "@sarwatch/protocol";
-import { getChange, getChangePercent, isUp, useIsLive, useLivePrice } from "@/features/feed";
+import { getChange, getChangePercent, getDirection, useIsLive, useLivePrice } from "@/features/feed";
+import { DIRECTION_TEXT, directionGlyph } from "@/components/change-figure";
 import { formatPrice, formatSignedPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -19,8 +20,8 @@ function Chip({ symbol }: { symbol: string }) {
       {quote ? (
         <>
           <span>{formatPrice(quote.price)}</span>
-          <span className={isUp(change) ? "text-up" : "text-down"}>
-            {isUp(change) ? "▲" : "▼"} {formatSignedPercent(changePercent)}
+          <span className={DIRECTION_TEXT[getDirection(change)]}>
+            {directionGlyph(getDirection(change))} {formatSignedPercent(changePercent)}
           </span>
         </>
       ) : (

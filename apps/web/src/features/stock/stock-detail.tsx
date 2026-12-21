@@ -3,6 +3,7 @@
 import type { Period } from "@sarwatch/protocol";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
+import { ChangeFigure } from "@/components/change-figure";
 import { useLivePrice } from "@/features/feed";
 import { formatChange, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -49,7 +50,7 @@ export function StockDetail({ symbol, name, embed = false }: StockDetailProps) {
   // failed background refetch (1D and 1W poll on an interval) keeps the data it already had, so the
   // chart stays as it is and the next interval or a Period switch retries quietly.
   const failed = candles.isError && !candles.isFetching && shown?.period !== period;
-  const sign = change?.sign ?? "up";
+  const sign = change?.sign ?? "flat";
 
   return (
     <div>
@@ -73,9 +74,9 @@ export function StockDetail({ symbol, name, embed = false }: StockDetailProps) {
         <p data-testid="change-line" className="type-body mt-2 min-h-5">
           {change ? (
             <>
-              <span className={cn("tabular-nums", sign === "up" ? "text-up" : "text-down")}>
+              <ChangeFigure direction={sign}>
                 {formatChange(change.change, change.changePercent)}
-              </span>{" "}
+              </ChangeFigure>{" "}
               <span className="text-mute">{PERIOD_LABELS[shownPeriod]}</span>
             </>
           ) : (

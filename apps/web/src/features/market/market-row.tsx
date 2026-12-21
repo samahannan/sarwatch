@@ -3,23 +3,25 @@
 import type { Stock } from "@sarwatch/protocol";
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { ChangeFigure, DIRECTION_TEXT } from "@/components/change-figure";
 import {
   getChange,
   getChangePercent,
-  isUp,
+  getDirection,
   useIsLive,
   useIsStale,
   useLivePrice,
 } from "@/features/feed";
 import { StarButton } from "@/features/watchlist";
-import { formatChangeAmount, formatPercent, formatPrice } from "@/lib/format";
+import { formatChangeAmount, formatPrice, formatSignedPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const ROW_HEIGHT = 60;
 
 /**
- * Stacked rows (phone, narrow pane) read "▲ 2.15 (1.16%)" (handoff 5.1); the column layout shows
- * the signed percent "+1.16%" instead. Real characters, hidden by CSS from the column breakpoint.
+ * Stacked rows (phone, narrow pane) read "▲ 2.15 (+1.16%)" (handoff 5.1); the column layout shows
+ * the signed percent "+1.16%" without the brackets. Real characters, hidden by CSS from the column
+ * breakpoint.
  */
 const BRACKET = "desk:@min-[461px]:hidden";
 
@@ -87,7 +89,7 @@ export function MarketRow({
   );
 
   const dim = (!live || stale) && "opacity-50";
-  const sign = isUp(change) ? "text-up" : "text-down";
+  const direction = getDirection(change);
   // One markup for every layout: stacked by default (phone, narrow pane), three columns from
   // `desk` when the left pane is wider than 460px. Only CSS decides, so nothing swaps on hydration.
   const figures = (
@@ -104,27 +106,21 @@ export function MarketRow({
             {formatPrice(quote.price)}
           </span>
           <span className="flex items-center gap-1 desk:@min-[461px]:gap-3">
-            <span
-              className={cn(
-                "type-caption whitespace-nowrap text-right tabular-nums",
-                DESK_COLUMNS.change,
-                sign,
-              )}
+            <ChangeFigure
+              direction={direction}
+              className={cn("type-caption whitespace-nowrap text-right", DESK_COLUMNS.change)}
             >
               {formatChangeAmount(change)}
-            </span>
+            </ChangeFigure>
             <span
               className={cn(
                 "type-caption whitespace-nowrap text-right tabular-nums",
                 DESK_COLUMNS.percent,
-                sign,
+                DIRECTION_TEXT[direction],
               )}
             >
               <span className={BRACKET}>(</span>
-              <span className="hidden desk:@min-[461px]:inline">
-                {changePercent >= 0 ? "+" : "-"}
-              </span>
-              {formatPercent(Math.abs(changePercent))}
+              {formatSignedPercent(changePercent)}
               <span className={BRACKET}>)</span>
             </span>
           </span>

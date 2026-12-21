@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { getChange, getChangePercent, isUp, useIsLive, useLivePrice } from "@/features/feed";
+import { ChangeFigure } from "@/components/change-figure";
+import { getChange, getChangePercent, getDirection, useIsLive, useLivePrice } from "@/features/feed";
 import { formatPercent, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Sparkline } from "./sparkline";
@@ -22,7 +23,7 @@ const DIM = "opacity-50";
 /**
  * A Mover: a link to the Stock's detail, or a button when `onSelect` is given (split view).
  * The accessible name comes from the visible text (symbol, price, change) plus screen-reader-only
- * "up"/"down" and "today", so it contains the visible label as WCAG 2.5.3 requires (an
+ * "up"/"down"/"unchanged" and "today", so it contains the visible label as WCAG 2.5.3 requires (an
  * `aria-label` that rephrased the figures failed axe's label-content-name-mismatch).
  */
 export function MoverTile({
@@ -45,18 +46,12 @@ export function MoverTile({
 
   const change = getChange(quote.price, quote.prevClose);
   const pct = formatPercent(Math.abs(getChangePercent(quote.price, quote.prevClose)));
-  const up = isUp(change);
+  const direction = getDirection(change);
   const price = formatPrice(quote.price);
 
   const pill = (
-    <span
-      className={cn(
-        "type-caption rounded-sm bg-bg/90 px-1 font-semibold whitespace-nowrap tabular-nums",
-        up ? "text-up" : "text-down",
-      )}
-    >
-      <span aria-hidden="true">{up ? "▲" : "▼"}</span>{" "}
-      <span className="sr-only">{up ? "up" : "down"}</span> {pct}{" "}
+    <span className="type-caption rounded-sm bg-bg/90 px-1 font-semibold whitespace-nowrap tabular-nums">
+      <ChangeFigure direction={direction}>{pct}</ChangeFigure>{" "}
       <span className="sr-only">today</span>
     </span>
   );
@@ -74,7 +69,7 @@ export function MoverTile({
       <>
         <span className="flex w-full items-center justify-between gap-1.5">
           <span className={cn("type-small font-display font-bold", tone.text)}>{symbol}</span>{" "}
-          <Sparkline symbol={symbol} up={up} className={tone.text} />
+          <Sparkline symbol={symbol} direction={direction} className={tone.text} />
         </span>{" "}
         <span data-testid={`mover-figures-${symbol}`} className="flex flex-col items-start gap-0.5">
           <span className={cn("type-caption tabular-nums", tone.text)}>{price}</span> {pill}

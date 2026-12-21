@@ -127,23 +127,33 @@ describe("market list", () => {
     expect(figures).not.toHaveTextContent("$");
     feed.snapshot("AAPL", 187.5, 185.35);
     expect(figures).toHaveTextContent("$187.50");
-    expect(screen.getByText("▲ 2.15")).toHaveClass("text-up");
-    // One markup: the sign is shown only in the column layout, the brackets only when stacked.
+    const change = screen.getByText("2.15");
+    expect(change).toHaveClass("text-up");
+    // The glyph is hidden from screen readers, which hear "up" instead.
+    expect(within(change).getByText("▲")).toHaveAttribute("aria-hidden", "true");
+    expect(within(change).getByText("up")).toHaveClass("sr-only");
+    // One markup: the percent is always signed, the brackets only show when stacked.
     const percent = screen.getByTestId("figures-AAPL").querySelector(".type-caption:last-child");
     expect(percent).toHaveClass("text-up");
     expect(percent).toHaveTextContent("(+1.16%)");
-    expect(screen.getByText("+")).toHaveClass("hidden", "desk:@min-[461px]:inline");
     expect(screen.getByText("(")).toHaveClass("desk:@min-[461px]:hidden");
     expect(screen.getByText(")")).toHaveClass("desk:@min-[461px]:hidden");
     expect(screen.getByText("$187.50")).not.toHaveClass("text-up");
+    // The accessible name speaks the direction instead of the glyph.
+    expect(screen.getAllByRole("link", { name: /\$187\.50up 2\.15\s?\(\+1\.16%\)$/ })).toHaveLength(1);
   });
 
   it("shows a down glyph in the down colour and tracks ticks", () => {
     const feed = setup();
     feed.snapshot("MSFT", 100, 100);
-    expect(screen.getByText("▲ 0.00")).toHaveClass("text-up");
+    // Zero change is neutral: mute, no up or down colour, spoken as "unchanged".
+    const flat = screen.getByText("0.00");
+    expect(flat).toHaveClass("text-mute");
+    expect(flat).not.toHaveClass("text-up", "text-down");
+    expect(within(flat).getByText("unchanged")).toHaveClass("sr-only");
     feed.tick("MSFT", 98);
-    expect(screen.getByText("▼ 2.00")).toHaveClass("text-down");
+    expect(screen.getByText("2.00")).toHaveClass("text-down");
+    expect(within(screen.getByText("2.00")).getByText("down")).toHaveClass("sr-only");
   });
 
   it("flips the caption and shows the banner when the feed drops", () => {

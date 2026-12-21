@@ -93,12 +93,23 @@ afterEach(() => {
 const chart = () => screen.getByRole("img");
 
 describe("StockDetail", () => {
+  it("shows a zero change as neutral: mute, spoken as unchanged", async () => {
+    const feed = setup();
+    feed.snapshot("AAPL", 195, 195);
+    const line = screen.getByTestId("change-line");
+    expect(line).toHaveTextContent("unchanged 0.00 (0.00%) Today");
+    expect(within(line).getByText("0.00 (0.00%)")).toHaveClass("text-mute");
+    await waitFor(() =>
+      expect(chart()).toHaveAccessibleName("Apple Inc. share price, today: unchanged"),
+    );
+  });
+
   it("shows skeletons until the snapshot, then price and change for Today", async () => {
     const feed = setup();
     expect(screen.queryByTestId("price")).not.toBeInTheDocument();
     feed.snapshot("AAPL", 194.21, 195);
     expect(screen.getByTestId("price")).toHaveTextContent("$194.21");
-    expect(screen.getByTestId("change-line")).toHaveTextContent("▼ 0.79 (0.41%) Today");
+    expect(screen.getByTestId("change-line")).toHaveTextContent("down 0.79 (0.41%) Today");
     await waitFor(() =>
       expect(chart()).toHaveAccessibleName("Apple Inc. share price, today: down 0.41%"),
     );
@@ -171,7 +182,7 @@ describe("StockDetail", () => {
     release();
     await waitFor(() => expect(screen.getByRole("status")).toBeEmpty());
     expect(chart()).toHaveAccessibleName("Apple Inc. share price, past month: up 29.47%");
-    expect(screen.getByTestId("change-line")).toHaveTextContent("▲ 44.21 (29.47%) Past month");
+    expect(screen.getByTestId("change-line")).toHaveTextContent("up 44.21 (29.47%) Past month");
   });
 
   it("does not refetch when switching back to a fresh Period", async () => {

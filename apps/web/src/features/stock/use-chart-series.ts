@@ -1,7 +1,7 @@
 import type { Candle, Period } from "@sarwatch/protocol";
 import { PERIOD_CONFIG } from "@sarwatch/protocol";
 import { useMemo } from "react";
-import { getChangePercent, type Quote } from "@/features/feed";
+import { type Direction, getChangePercent, getDirection, type Quote } from "@/features/feed";
 
 export interface SeriesPoint {
   /** Unix ms: the instant of the price (a Candle's close sits at the end of its bucket, or now). */
@@ -12,7 +12,7 @@ export interface SeriesPoint {
 export interface PeriodChange {
   change: number;
   changePercent: number;
-  sign: "up" | "down";
+  sign: Direction;
 }
 
 export interface ChartSeries {
@@ -81,7 +81,7 @@ export function buildChartSeries(
     change = {
       change: diff,
       changePercent: getChangePercent(price, baseline),
-      sign: diff >= 0 ? "up" : "down",
+      sign: getDirection(diff),
     };
   }
   return { points, candles: merged, change };
@@ -119,5 +119,6 @@ export function chartLabel(
   const suffix = chartType === "candles" ? ", candlestick chart" : "";
   if (!change) return base + suffix;
   const pct = Math.abs(change.changePercent).toFixed(2);
-  return `${base}: ${change.sign === "up" ? "up" : "down"} ${pct}%${suffix}`;
+  const word = change.sign === "flat" ? "unchanged" : change.sign;
+  return `${base}: ${word}${change.sign === "flat" ? "" : ` ${pct}%`}${suffix}`;
 }
