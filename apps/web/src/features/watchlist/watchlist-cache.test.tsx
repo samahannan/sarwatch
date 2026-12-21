@@ -10,9 +10,13 @@ const clerk = vi.hoisted(() => ({
   userId: "user_a" as string | null,
   openSignIn: vi.fn(),
 }));
-vi.mock("@clerk/nextjs", () => ({
-  useAuth: () => ({ isSignedIn: !!clerk.userId, userId: clerk.userId }),
-  useClerk: () => ({ openSignIn: clerk.openSignIn }),
+vi.mock("@/features/auth", () => ({
+  useAppAuth: () => ({
+    isLoaded: true,
+    isSignedIn: !!clerk.userId,
+    userId: clerk.userId,
+    openSignIn: clerk.openSignIn,
+  }),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 

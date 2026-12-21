@@ -16,9 +16,13 @@ const clerk = vi.hoisted(() => ({
   isSignedIn: true as boolean | undefined,
   openSignIn: vi.fn(),
 }));
-vi.mock("@clerk/nextjs", () => ({
-  useAuth: () => ({ isSignedIn: clerk.isSignedIn, userId: clerk.isSignedIn ? "user_1" : null }),
-  useClerk: () => ({ openSignIn: clerk.openSignIn }),
+vi.mock("@/features/auth", () => ({
+  useAppAuth: () => ({
+    isLoaded: true,
+    isSignedIn: clerk.isSignedIn,
+    userId: clerk.isSignedIn ? "user_1" : null,
+    openSignIn: clerk.openSignIn,
+  }),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
@@ -308,13 +312,11 @@ describe("inside the tab", () => {
     await waitFor(() => expect(order()).toEqual(["MSFT", "AAPL"]));
   });
 
-  it("hides the indices and movers", async () => {
+  it("hides the movers", async () => {
     setup();
     await screen.findByRole("list", { name: "Stocks" });
-    expect(screen.queryByRole("region", { name: "Indices" })).toBeNull();
     expect(screen.queryByRole("list", { name: "Top movers today" })).toBeNull();
     await userEvent.click(screen.getByRole("tab", { name: "All" }));
-    expect(screen.getByRole("region", { name: "Indices" })).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Top movers today" })).toBeInTheDocument();
   });
 
@@ -352,15 +354,13 @@ describe("desktop pane", () => {
     vi.restoreAllMocks();
   });
 
-  it("hides the pane's Indices and Movers on the Watchlist tab and shows them on All", async () => {
+  it("hides the pane's Movers on the Watchlist tab and shows them on All", async () => {
     stubDesktop();
     nav.params = new URLSearchParams("tab=watchlist&symbol=AAPL");
     setup();
     await screen.findByRole("list", { name: "Stocks" });
-    expect(screen.queryByRole("region", { name: "Indices" })).toBeNull();
     expect(screen.queryByRole("list", { name: "Top movers today" })).toBeNull();
     await userEvent.click(screen.getByRole("tab", { name: "All" }));
-    expect(screen.getByRole("region", { name: "Indices" })).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Top movers today" })).toBeInTheDocument();
     vi.restoreAllMocks();
   });

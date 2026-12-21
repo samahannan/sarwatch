@@ -1,6 +1,7 @@
 "use client";
 
-import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
+import { UserButton } from "@clerk/nextjs";
+import { useAppAuth } from "@/features/auth";
 
 /** 32px `fill` disc inside a 44px hit area (handoff 5.1). */
 const userButtonAppearance = {
@@ -12,22 +13,22 @@ const userButtonAppearance = {
 } as const;
 
 /**
- * Signed out: a yellow "Sign in" button that opens Clerk's modal. Signed in: Clerk's account button.
+ * Signed out: a yellow "Sign in" button that opens Clerk's modal, or the "sign-in isn't set up"
+ * dialog when there are no Clerk keys. Signed in: Clerk's account button.
  * A 44px placeholder holds the place until Clerk has loaded, so the app bar does not shift.
  */
 export function AccountSlot() {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, openSignIn } = useAppAuth();
 
   if (!isLoaded) return <span aria-hidden="true" className="inline-block size-11" />;
   if (isSignedIn) return <UserButton appearance={userButtonAppearance} />;
   return (
-    <SignInButton mode="modal">
-      <button
-        type="button"
-        className="type-small inline-flex min-h-11 items-center rounded-md bg-blue px-4 text-on-blue"
-      >
-        Sign in
-      </button>
-    </SignInButton>
+    <button
+      type="button"
+      onClick={openSignIn}
+      className="type-small inline-flex min-h-11 items-center rounded-md bg-blue px-4 text-on-blue"
+    >
+      Sign in
+    </button>
   );
 }

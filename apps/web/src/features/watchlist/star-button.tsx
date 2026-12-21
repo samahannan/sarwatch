@@ -1,8 +1,8 @@
 "use client";
 
-import { useAuth, useClerk } from "@clerk/nextjs";
 import { Star } from "lucide-react";
 import type { MouseEvent } from "react";
+import { useAppAuth } from "@/features/auth";
 import { cn } from "@/lib/utils";
 import { useToggleStar } from "./use-toggle-star";
 import { useWatchlist } from "./use-watchlist";
@@ -14,11 +14,10 @@ interface StarButtonProps {
 
 /**
  * Star toggle: a 20px icon in a 44px button (handoff 8, 10). It never navigates. Signed out, it
- * shows "off" and a click opens Clerk's sign-in modal instead of calling the API.
+ * shows "off" and a click opens the sign-in modal (or the "not set up" dialog) instead of calling the API.
  */
 export function StarButton({ symbol, className }: StarButtonProps) {
-  const { isSignedIn } = useAuth();
-  const { openSignIn } = useClerk();
+  const { isSignedIn, openSignIn } = useAppAuth();
   const { data: symbols } = useWatchlist();
   const { mutate } = useToggleStar(symbol);
   const starred = !!isSignedIn && !!symbols?.includes(symbol);

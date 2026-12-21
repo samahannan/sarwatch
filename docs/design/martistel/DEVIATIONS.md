@@ -2,7 +2,7 @@
 
 - Trade actions use the `separator` grey, as on the board: kept.
 - Light focus ring uses `accent`, not `star`, for 3:1 contrast: kept.
-- Phone indices row keeps per-item Soon tags and no title (existing structure): kept.
+- Indices block (phone row and pane sidebar) dropped from the app, per ticket #46.
 - Pane movers row clips the third tile at 1280 (it scrolls): kept.
 - Selected-row monogram uses `bg`: kept.
 - Tighter gap between price and Change columns: kept.

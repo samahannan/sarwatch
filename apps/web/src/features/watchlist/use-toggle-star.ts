@@ -1,8 +1,8 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useAppAuth } from "@/features/auth";
 import { setStarred } from "@/lib/watchlist-api";
 import { WATCHLIST_KEY, watchlistKey } from "./use-watchlist";
 
@@ -21,7 +21,7 @@ function withSymbol(list: string[] | undefined, symbol: string, star: boolean) {
  */
 export function useToggleStar(symbol: string) {
   const queryClient = useQueryClient();
-  const { userId } = useAuth();
+  const { userId } = useAppAuth();
   const key = watchlistKey(userId);
   return useMutation({
     mutationKey: WATCHLIST_KEY,

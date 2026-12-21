@@ -13,6 +13,8 @@ loadEnvConfig(
 );
 
 const nextConfig: NextConfig = {
+  // The no-auth E2E server builds beside the normal one, so it needs its own output directory.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // Stop `next dev` from generating AGENTS.md; agent guidance lives in CLAUDE.md.
   agentRules: false,
   experimental: {

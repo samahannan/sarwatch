@@ -186,13 +186,10 @@ describe("search", () => {
     expect(order()).toHaveLength(4);
   });
 
-  it("hides the indices row while searching", () => {
+  it("has no Indices block", () => {
     setup();
-    expect(screen.getByRole("region", { name: "Indices" })).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "a" } });
     expect(screen.queryByRole("region", { name: "Indices" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
-    expect(screen.getByRole("region", { name: "Indices" })).toBeInTheDocument();
+    expect(screen.queryByText("S&P 500")).toBeNull();
   });
 });
 
@@ -204,18 +201,6 @@ describe("top movers", () => {
     expect(screen.queryByRole("list", { name: "Top movers today" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
     expect(screen.getByRole("list", { name: "Top movers today" })).toBeInTheDocument();
-  });
-});
-
-describe("indices and tabs", () => {
-  it("shows three Soon indices with dashes", () => {
-    setup();
-    const region = screen.getByRole("region", { name: "Indices" });
-    for (const name of ["S&P 500", "Nasdaq 100", "Dow Jones"]) {
-      expect(within(region).getByText(name)).toBeInTheDocument();
-    }
-    expect(within(region).getAllByText("Soon")).toHaveLength(3);
-    for (const dash of within(region).getAllByText("—")) expect(dash).toHaveClass("text-faint");
   });
 });
 

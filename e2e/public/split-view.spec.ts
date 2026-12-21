@@ -158,7 +158,6 @@ test("the Watchlist tab hides the sidebar", async ({ page }) => {
     "true",
   );
   await expect(page.getByRole("list", { name: "Top movers today" })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Indices" })).toHaveCount(0);
 });
 
 test("at 800px the pane keeps at least 300px and the list switches to stacked figures", async ({
@@ -188,17 +187,24 @@ test("at 800px the pane keeps at least 300px and the list switches to stacked fi
     .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
   expect(columns).toBe(2);
 
-  // The sidebar drops under the detail; with no room for two columns, indices stack under the movers.
+  // The sidebar drops under the detail.
   await expect(moverRows(page)).toHaveCount(5, { timeout: 15_000 });
   const detailY = (await heading.boundingBox())?.y ?? 0;
   const moversBox = await moverRows(page).first().boundingBox();
   expect(moversBox?.y ?? 0).toBeGreaterThan(detailY + 200);
-  const indicesBox = await page.getByRole("region", { name: "Indices" }).boundingBox();
-  const lastMover = await moverRows(page).last().boundingBox();
-  expect(indicesBox?.y ?? 0).toBeGreaterThan((lastMover?.y ?? 0) + (lastMover?.height ?? 0) - 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
+});
+
+test("the server HTML already shows the view the URL asks for", async ({ page }) => {
+  const html = await (await page.request.get("/markets?tab=watchlist&sort=gainers")).text();
+  const tabs = [...html.matchAll(/<button[^>]*role="tab"[^>]*>[\s\S]*?<\/button>/g)].map(
+    (m) => m[0],
+  );
+  const selected = tabs.filter((t) => t.includes('aria-selected="true"'));
+  expect(selected).toHaveLength(1);
+  expect(selected[0]).toContain("Watchlist");
 });
 
 test("the server HTML already carries the split-view shell and the first rows", async ({
@@ -222,7 +228,7 @@ test("the server HTML already carries the split-view shell and the first rows", 
   expect(detail).not.toMatch(price);
 });
 
-test("no layout shift between the server HTML and the hydrated page", async ({
+test("no layout shift between the server HTML and the hydrated page, also for a deep link", async ({
   browser,
   baseURL,
   page,
@@ -245,34 +251,44 @@ test("no layout shift between the server HTML and the hydrated page", async ({
       };
     });
 
-  // Without JavaScript the page is exactly the server HTML, laid out by CSS alone.
-  const bare = await browser.newContext({ javaScriptEnabled: false, viewport, baseURL });
-  const barePage = await bare.newPage();
-  await barePage.goto("/markets");
-  const before = await measure(barePage);
-  await bare.close();
+  // The default view and a deep link: the server HTML already shows the view the URL asks for.
+  for (const url of ["/markets", "/markets?symbol=MSFT"]) {
+    // With the app's scripts blocked the page is exactly the server HTML, laid out by CSS alone. Only
+    // the inline scripts run: they are what swaps the streamed page in for loading.tsx's skeleton,
+    // so a context with JavaScript off would measure the skeleton instead.
+    const bare = await browser.newContext({ viewport, baseURL });
+    const barePage = await bare.newPage();
+    await barePage.route(/\/_next\/static\/.*\.js/, (route) => route.abort());
+    await barePage.goto(url);
+    // The inline swap of the streamed page can land just after `load`.
+    await expect(barePage.getByRole("list", { name: "Stocks" })).toBeVisible();
+    const before = await measure(barePage);
+    await bare.close();
 
-  await page.setViewportSize(viewport);
-  await page.goto("/markets");
-  await expect(rowButton(page, 0)).toHaveAttribute("aria-pressed", "true");
-  await expect(paneHeading(page)).toBeVisible();
-  const after = await measure(page);
+    await page.setViewportSize(viewport);
+    await page.goto(url);
+    if (!url.includes("symbol=")) {
+      await expect(rowButton(page, 0)).toHaveAttribute("aria-pressed", "true");
+    }
+    await expect(paneHeading(page)).toBeVisible();
+    const after = await measure(page);
 
-  // The pane is in normal flow, so its height follows its content (skeleton vs live detail); the
-  // pinned left section and the first row keep their exact boxes.
-  for (const key of ["left", "row", "pane"] as const) {
-    expect(before[key], `${key} exists in the server HTML`).not.toBeNull();
-    for (const side of ["x", "y", "width", "height"] as const) {
-      if (key === "pane" && side === "height") continue;
-      expect(
-        Math.abs((before[key]?.[side] ?? Number.NaN) - (after[key]?.[side] ?? Number.NaN)),
-        `${key}.${side}`,
-      ).toBeLessThanOrEqual(1);
+    // The pane is in normal flow, so its height follows its content (skeleton vs live detail); the
+    // pinned left section and the first row keep their exact boxes.
+    for (const key of ["left", "row", "pane"] as const) {
+      expect(before[key], `${key} exists in the server HTML`).not.toBeNull();
+      for (const side of ["x", "y", "width", "height"] as const) {
+        if (key === "pane" && side === "height") continue;
+        expect(
+          Math.abs((before[key]?.[side] ?? Number.NaN) - (after[key]?.[side] ?? Number.NaN)),
+          `${key}.${side}`,
+        ).toBeLessThanOrEqual(1);
+      }
     }
   }
 });
 
-test("the phone-only movers list and indices are not visible at 1280px", async ({ page }) => {
+test("the phone-only movers list is not visible at 1280px", async ({ page }) => {
   await page.goto("/markets");
   await expect(rowButton(page, 0)).toHaveAttribute("aria-pressed", "true");
   // Wait for the pane's movers; the phone row is hidden by CSS and not mounted on a desktop.
@@ -281,7 +297,6 @@ test("the phone-only movers list and indices are not visible at 1280px", async (
     .getByRole("list", { name: "Top movers today" })
     .evaluateAll((els) => els.filter((el) => (el as HTMLElement).offsetParent !== null).length);
   expect(visibleLists).toBe(1);
-  await expect(page.getByRole("region", { name: "Indices" })).toHaveCount(1);
 });
 
 test("app pages pad scroll targets below the sticky app bar; the marketing page does not", async ({

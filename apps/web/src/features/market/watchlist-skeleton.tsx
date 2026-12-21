@@ -1,9 +1,9 @@
 import { ROW_HEIGHT } from "./market-row";
 
 /** Handoff 5.4: five loading rows (monogram disc, two text bars, two figure bars) with a sweep. */
-export function WatchlistSkeleton() {
+export function WatchlistSkeleton({ label = "Loading your watchlist" }: { label?: string }) {
   return (
-    <div role="status" aria-label="Loading your watchlist" className="mt-1">
+    <div role="status" aria-label={label} className="mt-1">
       <ul className="skeleton-sweep list-none p-0" aria-hidden="true">
         {Array.from({ length: 5 }, (_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder rows

@@ -4,6 +4,10 @@ The Price Feed contract shared by the web app and the feed server: Zod schemas a
 
 Rule: this package must stay pure TypeScript with Zod as its only runtime dependency. No React, no DOM, no Node-only APIs, so a future React Native client can reuse it.
 
+## The Market list
+
+`MARKET_STOCKS` is the Market: the Symbol and name of the 100 Stocks, and `findMarketStock(symbol)` looks one up. It is plain data, so the web app imports it to render names with no request to the feed, and the feed imports it and adds its own prices and volatilities (a feed test checks both cover the same Symbols).
+
 ## Period config
 
 `PERIOD_CONFIG` maps each Period to a Candle resolution in minutes and a span; `periodRange(period, nowMs)` returns `{from, to, resolution}` (unix ms) for `GET /candles`, used by both the web app and the feed.

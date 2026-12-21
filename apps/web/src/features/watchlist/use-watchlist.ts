@@ -1,8 +1,8 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { useAppAuth } from "@/features/auth";
 import { fetchWatchlist } from "@/lib/watchlist-api";
 
 /** Prefix of every Watchlist cache entry; the full key adds the user id. */
@@ -18,7 +18,7 @@ export const watchlistKey = (userId: string | null | undefined) =>
  * shows the previous user's stars.
  */
 export function useWatchlist() {
-  const { isSignedIn, userId } = useAuth();
+  const { isSignedIn, userId } = useAppAuth();
   const queryClient = useQueryClient();
 
   useEffect(() => {
