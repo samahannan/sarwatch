@@ -36,7 +36,7 @@ export function StockPane({
     >
       <div className="flex flex-col gap-8 @min-[560px]:flex-row @min-[560px]:gap-6">
         <div className="min-w-0 flex-1">
-          {!live && <PaneSkeleton />}
+          {!live && <PaneSkeleton sidebar={showMarketExtras} />}
           {live && stock && (
             <>
               <StockHeader symbol={stock.symbol} name={stock.name} embed titleId={TITLE_ID} />
@@ -46,14 +46,11 @@ export function StockPane({
           )}
         </div>
         {live && showMarketExtras && (
-          // Beside the detail from 560px of pane width; below that, under it as two columns.
-          <aside
-            aria-label="Market"
-            className="grid grid-cols-2 items-start gap-6 @min-[560px]:flex @min-[560px]:w-44 @min-[560px]:shrink-0 @min-[560px]:flex-col @min-[560px]:gap-8"
-          >
+          // Beside the detail from 560px of pane width; below that, under it, as columns that stack when narrow.
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] items-start gap-6 @min-[560px]:flex @min-[560px]:w-44 @min-[560px]:shrink-0 @min-[560px]:flex-col @min-[560px]:gap-8">
             <MoversRow symbols={symbols} onSelect={onSelect} orientation="vertical" compact />
             <IndicesRow stacked />
-          </aside>
+          </div>
         )}
       </div>
     </section>
@@ -61,12 +58,19 @@ export function StockPane({
 }
 
 /** Fixed-size placeholders for the server HTML, so the pane is laid out before it has content. */
-function PaneSkeleton() {
+function PaneSkeleton({ sidebar }: { sidebar: boolean }) {
   return (
     <div aria-hidden="true" data-testid="pane-skeleton">
-      <div className="h-8 w-56 rounded-lg bg-fill" />
-      <div className="mt-4 h-12 w-44 rounded-lg bg-fill" />
-      <div className="mt-6 h-64 w-full rounded-xl bg-fill" />
+      <div className="flex gap-6">
+        <div className="min-w-0 flex-1">
+          <div className="h-8 w-56 rounded-lg bg-fill" />
+          <div className="mt-4 h-12 w-44 rounded-lg bg-fill" />
+          <div className="mt-6 h-64 w-full rounded-xl bg-fill" />
+        </div>
+        {sidebar && (
+          <div className="hidden h-64 w-44 shrink-0 rounded-lg bg-fill @min-[560px]:block" />
+        )}
+      </div>
     </div>
   );
 }

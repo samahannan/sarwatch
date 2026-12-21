@@ -103,6 +103,30 @@ test("the page scrolls while the left section stays pinned and its rows scroll i
   expect(Number(posinset)).toBeGreaterThan(1);
 });
 
+for (const height of [800, 560]) {
+  test(`the left section stays pinned at the end of the page (1280x${height})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height });
+    await page.goto("/markets");
+    await expect(rowButton(page, 0)).toHaveAttribute("aria-pressed", "true");
+    await expect(moverRows(page)).toHaveCount(5, { timeout: 15_000 });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => window.scrollY >= document.documentElement.scrollHeight - window.innerHeight - 1,
+        ),
+      )
+      .toBe(true);
+    // Even at the very end the section is just below the 64px app bar, its title in full view.
+    expect((await leftSection(page).boundingBox())?.y).toBe(64);
+    const heading = page.getByRole("heading", { level: 1, name: "Markets" });
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    expect((await heading.boundingBox())?.y).toBeGreaterThanOrEqual(64);
+  });
+}
+
 test("the pane has no scrollbar of its own and shows the movers list beside the detail", async ({
   page,
 }) => {
@@ -164,13 +188,14 @@ test("at 800px the pane keeps at least 300px and the list switches to stacked fi
     .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
   expect(columns).toBe(2);
 
-  // The sidebar drops under the detail as two columns (movers, indices); nothing overflows sideways.
+  // The sidebar drops under the detail; with no room for two columns, indices stack under the movers.
   await expect(moverRows(page)).toHaveCount(5, { timeout: 15_000 });
   const detailY = (await heading.boundingBox())?.y ?? 0;
   const moversBox = await moverRows(page).first().boundingBox();
   expect(moversBox?.y ?? 0).toBeGreaterThan(detailY + 200);
   const indicesBox = await page.getByRole("region", { name: "Indices" }).boundingBox();
-  expect(indicesBox?.x ?? 0).toBeGreaterThan((moversBox?.x ?? 0) + (moversBox?.width ?? 0) - 1);
+  const lastMover = await moverRows(page).last().boundingBox();
+  expect(indicesBox?.y ?? 0).toBeGreaterThan((lastMover?.y ?? 0) + (lastMover?.height ?? 0) - 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );

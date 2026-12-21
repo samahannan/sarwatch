@@ -9,7 +9,7 @@ export default async function MarketsPage() {
   const stocks = await fetchStocks();
   return (
     // The page scrolls. From 720px the left section is pinned below the app bar (MarketView).
-    <div className="mx-auto flex w-full max-w-160 flex-col px-5 desk:max-w-none desk:flex-1 desk:px-8 desk:pb-2">
+    <div className="mx-auto flex w-full max-w-160 flex-col px-5 desk:max-w-none desk:flex-1 desk:-mt-4 desk:px-8 desk:pb-2">
       <MarketView
         stocks={stocks}
         header={

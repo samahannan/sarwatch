@@ -50,7 +50,7 @@ function useFocusRetention() {
 
 /**
  * The same shell for both flavours, laid out by CSS: from `desk` the column header sits above a
- * scroll container, below it the list scrolls itself and the page does not. The server and the
+ * scroll container inside the pinned left section: the rows scroll there while the page scrolls on its own. The server and the
  * hydrating render use the window virtualiser (first rows in the HTML); after hydration on a
  * desktop the list switches to the scroll-container virtualiser. JS chooses only that flavour.
  */

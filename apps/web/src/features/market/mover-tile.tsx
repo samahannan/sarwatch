@@ -51,7 +51,7 @@ export function MoverTile({
   const pill = (
     <span
       className={cn(
-        "type-caption rounded-sm bg-bg/90 px-1 font-semibold tabular-nums",
+        "type-caption rounded-sm bg-bg/90 px-1 font-semibold whitespace-nowrap tabular-nums",
         up ? "text-up" : "text-down",
       )}
     >
@@ -65,9 +65,7 @@ export function MoverTile({
     layout === "row" ? (
       <>
         <span className="flex min-w-0 flex-col">
-          <span className={cn("font-display text-[13px] leading-4 font-bold", tone.text)}>
-            {symbol}
-          </span>{" "}
+          <span className={cn("type-caption font-display font-bold", tone.text)}>{symbol}</span>{" "}
           <span className={cn("type-micro tabular-nums", tone.text)}>{price}</span>
         </span>{" "}
         {pill}

@@ -166,7 +166,7 @@ export function MarketView({ stocks, header }: { stocks: Stock[]; header?: React
       {/* The left pane is a CSS container: its rows adapt to the pane's width, not the viewport's.
           Pinned below the app bar at the viewport's remaining height while the page scrolls; its
           row list is the scroller. */}
-      <div className="@container desk:sticky desk:top-(--app-bar-h) desk:flex desk:h-[calc(100dvh-var(--app-bar-h))] desk:min-h-0 desk:min-w-0 desk:flex-[0_1_520px] desk:flex-col desk:pt-4">
+      <div className="@container desk:sticky desk:top-(--app-bar-h) desk:flex desk:h-[calc(100dvh-var(--app-bar-h)-var(--footer-h))] desk:min-h-0 desk:min-w-0 desk:flex-[0_1_520px] desk:flex-col desk:pt-4">
         {header}
         <div className="mt-4">
           <SearchField value={text} onChange={setText} onClear={clear} />
