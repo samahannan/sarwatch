@@ -127,16 +127,17 @@ describe("market list", () => {
     expect(figures).not.toHaveTextContent("$");
     feed.snapshot("AAPL", 187.5, 185.35);
     expect(figures).toHaveTextContent("$187.50");
-    expect(screen.getByText("▲ 2.15 (1.16%)")).toHaveClass("text-up");
+    expect(screen.getByText("▲ 2.15")).toHaveClass("text-up");
+    expect(screen.getByText("+1.16%")).toHaveClass("text-up");
     expect(screen.getByText("$187.50")).not.toHaveClass("text-up");
   });
 
   it("shows a down glyph in the down colour and tracks ticks", () => {
     const feed = setup();
     feed.snapshot("MSFT", 100, 100);
-    expect(screen.getByText("▲ 0.00 (0.00%)")).toHaveClass("text-up");
+    expect(screen.getByText("▲ 0.00")).toHaveClass("text-up");
     feed.tick("MSFT", 98);
-    expect(screen.getByText("▼ 2.00 (2.00%)")).toHaveClass("text-down");
+    expect(screen.getByText("▼ 2.00")).toHaveClass("text-down");
   });
 
   it("flips the caption and shows the banner when the feed drops", () => {

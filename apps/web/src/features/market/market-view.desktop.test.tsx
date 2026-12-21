@@ -3,7 +3,7 @@ import type { Stock } from "@sarwatch/protocol";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { FeedProvider } from "@/features/feed";
 import { createQueryClient } from "@/lib/query-provider";
 import { stubChartSize } from "@/test/chart-env";
@@ -146,6 +146,24 @@ describe("phone layout (below 720px)", () => {
     expect(screen.queryByRole("heading", { level: 2, name: "Apple Inc." })).toBeNull();
     expect(screen.getByRole("region", { name: "Indices" })).toBeInTheDocument();
   });
+
+  it("renders the pane shell for CSS to show, with a skeleton and no live content", () => {
+    stubDesktop(false);
+    setup();
+    const pane = screen.getByRole("region", { name: "Selected stock" });
+    expect(pane).toHaveClass("hidden", "desk:block", "flex-[1_0_300px]");
+    expect(within(pane).getByTestId("pane-skeleton")).toBeInTheDocument();
+    expect(within(pane).queryByRole("heading")).toBeNull();
+    expect(within(pane).queryByRole("list", { name: "Top movers today" })).toBeNull();
+  });
+
+  it("hides the phone indices and movers from the desktop breakpoint by CSS", () => {
+    stubDesktop(false);
+    setup();
+    const phoneExtras = screen.getByRole("region", { name: "Indices" }).parentElement;
+    expect(phoneExtras).toHaveClass("desk:hidden");
+    expect(phoneExtras).toContainElement(screen.getByRole("list", { name: "Top movers today" }));
+  });
 });
 
 describe("split view (from 720px)", () => {
@@ -254,9 +272,13 @@ describe("split view (from 720px)", () => {
 
   it("collapses the figures and hides the column header in a narrow list pane", () => {
     setup();
-    expect(screen.getByTestId("figures-AAPL")).toHaveClass("@max-[460px]:flex-col");
+    // Stacked by default; three columns only from `desk` with a pane wider than 460px.
+    expect(screen.getByTestId("figures-AAPL")).toHaveClass(
+      "flex-col",
+      "desk:@min-[461px]:flex-row",
+    );
     const header = screen.getByText("Change %").closest("div[aria-hidden]");
-    expect(header).toHaveClass("@max-[460px]:hidden");
+    expect(header).toHaveClass("hidden", "desk:@min-[461px]:flex");
   });
 
   it("wraps the list in a tabpanel labelled by the active tab", () => {
@@ -299,9 +321,9 @@ describe("split view (from 720px)", () => {
   it("styles the selected row with fill and a bg monogram", () => {
     setup();
     const [first, second] = within(rowList()).getAllByRole("listitem");
-    expect(first).toHaveClass("bg-fill", "rounded-xl");
-    expect(first?.querySelector("span[aria-hidden]")).toHaveClass("bg-bg");
-    expect(second).not.toHaveClass("bg-fill");
+    expect(first).toHaveClass("desk:bg-fill", "desk:rounded-xl");
+    expect(first?.querySelector("span[aria-hidden]")).toHaveClass("desk:bg-bg");
+    expect(second).not.toHaveClass("desk:bg-fill");
   });
 
   it("embeds the detail: Full page link and star, no trade actions or Fundamentals", () => {

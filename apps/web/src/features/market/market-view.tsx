@@ -27,7 +27,9 @@ export const SEARCH_DEBOUNCE_MS = 150;
 /**
  * The /markets body. Phone: search, indices, movers, controls and the list in one column. From
  * 720px: a split view fixed to the viewport, the list on the left and the selected Stock on the
- * right (handoff 5.2). `header` is the server-rendered title row and banner, shown above the search.
+ * right (handoff 5.2). Both shells are in the server HTML and CSS picks one at `desk`; JS
+ * (`useIsDesktop`) only decides the list's virtualiser and whether the pane's live content mounts.
+ * `header` is the server-rendered title row and banner, shown above the search.
  */
 export function MarketView({ stocks, header }: { stocks: Stock[]; header?: ReactNode }) {
   const desk = useIsDesktop();
@@ -167,11 +169,13 @@ export function MarketView({ stocks, header }: { stocks: Stock[]; header?: React
         <div className="mt-4">
           <SearchField value={text} onChange={setText} onClear={clear} />
         </div>
+        {/* The pane carries these from `desk`; here CSS hides them and JS does not mount the live
+            movers a second time. */}
         {!searching && !desk && tab === "all" && (
-          <>
+          <div className="desk:hidden">
             <IndicesRow />
             <MoversRow symbols={symbols} />
-          </>
+          </div>
         )}
         <div className="mt-4 flex items-center justify-between">
           <MarketTabs
@@ -229,14 +233,13 @@ export function MarketView({ stocks, header }: { stocks: Stock[]; header?: React
           )}
         </div>
       </div>
-      {desk && (
-        <StockPane
-          stock={selected}
-          symbols={symbols}
-          onSelect={select}
-          showMarketExtras={tab === "all"}
-        />
-      )}
+      <StockPane
+        stock={selected}
+        symbols={symbols}
+        onSelect={select}
+        showMarketExtras={tab === "all"}
+        live={desk}
+      />
     </div>
   );
 }

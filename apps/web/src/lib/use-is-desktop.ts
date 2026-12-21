@@ -11,7 +11,12 @@ function subscribe(onChange: () => void) {
   return () => mq.removeEventListener("change", onChange);
 }
 
-/** True from 720px. The server and the hydrating render say false (the phone layout, ADR-0005). */
+/**
+ * True from 720px. The server and the hydrating render say false (ADR-0005). The layout itself is
+ * CSS (`desk:`), present in the server HTML; use this only for what CSS cannot do: choosing the
+ * list virtualiser, mounting the pane's live content, and desktop-only behaviour such as the
+ * implicit selection.
+ */
 export function useIsDesktop(): boolean {
   return useSyncExternalStore(
     subscribe,

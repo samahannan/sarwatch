@@ -17,6 +17,7 @@ export function StockPane({
   symbols,
   onSelect,
   showMarketExtras = true,
+  live,
 }: {
   stock: Stock | undefined;
   /** Every Symbol in the Market: the Movers are ranked across all of them. */
@@ -24,21 +25,24 @@ export function StockPane({
   onSelect: (symbol: string) => void;
   /** False on the Watchlist tab: no Indices or Movers below the detail. */
   showMarketExtras?: boolean;
+  /** True on a desktop: mounts the live content. Phones never subscribe or fetch for the pane. */
+  live: boolean;
 }) {
   return (
     <section
-      aria-labelledby={stock ? TITLE_ID : undefined}
-      aria-label={stock ? undefined : "Selected stock"}
-      className="@container min-h-0 min-w-0 max-w-210 flex-[1_0_300px] overflow-y-auto pb-6"
+      aria-labelledby={live && stock ? TITLE_ID : undefined}
+      aria-label={live && stock ? undefined : "Selected stock"}
+      className="@container hidden min-h-0 min-w-0 max-w-210 flex-[1_0_300px] overflow-y-auto pb-6 desk:block"
     >
-      {stock && (
+      {!live && <PaneSkeleton />}
+      {live && stock && (
         <>
           <StockHeader symbol={stock.symbol} name={stock.name} embed titleId={TITLE_ID} />
           {/* Keyed so Period and chart type reset when the selection changes. */}
           <StockDetail key={stock.symbol} symbol={stock.symbol} name={stock.name} embed />
         </>
       )}
-      {showMarketExtras && (
+      {live && showMarketExtras && (
         <div className="mt-8 flex flex-wrap gap-x-6 gap-y-6">
           <div className="w-66 shrink-0">
             <IndicesRow stacked />
@@ -49,5 +53,16 @@ export function StockPane({
         </div>
       )}
     </section>
+  );
+}
+
+/** Fixed-size placeholders for the server HTML, so the pane is laid out before it has content. */
+function PaneSkeleton() {
+  return (
+    <div aria-hidden="true" data-testid="pane-skeleton">
+      <div className="h-8 w-56 rounded-lg bg-fill" />
+      <div className="mt-4 h-12 w-44 rounded-lg bg-fill" />
+      <div className="mt-6 h-64 w-full rounded-xl bg-fill" />
+    </div>
   );
 }
