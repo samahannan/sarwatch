@@ -14,7 +14,7 @@ export const copy = {
     /** Shown as "{headlinePrefix} {count} {headlineSuffix}". */
     headlinePrefix: "Live prices and charts for",
     headlineSuffix: "US stocks",
-    lead: "Sarwatch lists a market of US stocks and shows their prices as they change. Open a stock to see its chart, and star the ones you want to keep track of. The prices are simulated.",
+    lead: "Sarwatch lists US stocks and shows their prices as they change. Open a stock to see its chart, and star the ones you want to keep track of. The prices are simulated.",
     cta: "Open the app",
   },
   features: {
@@ -23,32 +23,32 @@ export const copy = {
       {
         id: "price-list",
         title: "Price list",
-        body: "Every stock with its current price and today's change, updating as new prices arrive. Search by name or symbol, and sort by symbol, top gainers or top losers.",
+        body: "Every stock with its current price and today's change, updated as new prices arrive. Search by symbol or name, and sort by symbol, top gainers or top losers.",
       },
       {
         id: "watchlist",
         title: "Watchlist",
-        body: "Star a stock to add it to your watchlist. It is saved to your account, so you see the same watchlist on every device you sign in on.",
+        body: "Star a stock to add it to your watchlist. Starring needs a sign-in, and the watchlist is saved to your account, so it is the same on every device.",
       },
       {
         id: "charts",
         title: "Charts",
-        body: "Open a stock to see its price over one day, one week, one month, one year or five years, as a line or as candlesticks.",
+        body: "Each stock has a chart of its price over one day, one week, one month, one year or five years, drawn as a line or as candlesticks.",
       },
     ],
   },
   comingLater: {
     heading: "What isn't here yet",
-    body: "Sarwatch only shows prices for now. These features are planned, and none of them are built yet.",
+    body: "For now Sarwatch shows prices, charts and a watchlist, and nothing else. These are planned but not built.",
     items: ["Buying and selling", "Price alerts", "Portfolio", "Indices and key stats"],
   },
   closing: {
     heading: "Sarwatch is free and runs in your browser",
-    body: "Browsing needs no account. You only sign in to save a watchlist.",
+    body: "Browsing needs no account. You sign in only to star stocks and keep a watchlist.",
     cta: "Open the app",
   },
   footer: {
     copyright: "© 2026 Sarwatch",
-    disclaimer: "Market data is for information only, not investment advice.",
+    disclaimer: "Prices are simulated. Nothing here is real market data or investment advice.",
   },
 } as const;

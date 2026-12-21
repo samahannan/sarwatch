@@ -5,7 +5,7 @@ import { fetchStocks } from "@/lib/api";
 export const metadata: Metadata = {
   title: "Sarwatch",
   description:
-    "Live prices and charts for US stocks, with a watchlist that follows you across devices. Prices are simulated.",
+    "Live prices and charts for US stocks, with a watchlist saved to your account. Prices are simulated.",
 };
 
 // The Market is cached for an hour by fetch; the page itself must not prerender at build,

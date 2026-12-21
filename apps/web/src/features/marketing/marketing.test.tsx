@@ -124,7 +124,7 @@ describe("Closing and footer", () => {
   it("has the copyright and the not-investment-advice line", () => {
     render(<MarketingFooter />);
     expect(screen.getByText("© 2026 Sarwatch")).toBeVisible();
-    expect(screen.getByText(/not investment advice/)).toBeVisible();
+    expect(screen.getByText(/investment advice/)).toBeVisible();
   });
 });
 

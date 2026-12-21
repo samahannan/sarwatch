@@ -10,7 +10,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <footer className="type-caption px-5 py-6 text-mute desk:px-8">
-        Market data is for information only, not investment advice.
+        Prices are simulated. Nothing here is real market data or investment advice.
       </footer>
     </>
   );

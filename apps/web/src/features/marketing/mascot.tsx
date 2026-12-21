@@ -17,8 +17,8 @@ export function Mascot({ className }: { className?: string }) {
         className,
       )}
     >
-      <span className={cn(chip, "mascot-chip mascot-chip-top")}>AAPL 289.10 ▲ 0.4%</span>
-      <span className={cn(chip, "mascot-chip mascot-chip-bottom")}>TSLA 412.35 ▼ 0.7%</span>
+      <span className={cn(chip, "mascot-chip mascot-chip-top")}>AAPL 289.10 ▲ +0.40%</span>
+      <span className={cn(chip, "mascot-chip mascot-chip-bottom")}>TSLA 412.35 ▼ -0.70%</span>
       <div className="mascot-stage">
         <div className="mascot-float">
           <div className="mascot-lean">
