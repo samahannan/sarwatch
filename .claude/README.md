@@ -34,4 +34,4 @@ The scripts only call `package.json` scripts named `check`, `lint:file` and `tes
 
 ## Provenance
 
-The agents, hooks and `work-tickets` skill were developed as a reusable Claude Code plugin (`agentic-workflow`, from the `samahannan-plugins` marketplace) and are vendored here verbatim so the repo is self-contained: clone it and Claude Code picks everything up. The `enabledPlugins` entry in `settings.json` turns the marketplace copy off for this project so the hooks do not run twice on a machine that still has the plugin installed.
+The agents, hooks and `work-tickets` skill were developed as a reusable Claude Code plugin (`agentic-workflow`, from the `samahannan-plugins` marketplace) and are vendored here verbatim so the repo is self-contained: clone it and Claude Code picks everything up. On the maintainer's machine, which still has the plugin installed, a git-ignored `.claude/settings.local.json` turns the marketplace copy off for this project so the hooks do not run twice; a fresh clone needs nothing.

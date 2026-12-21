@@ -1,5 +1,11 @@
 # sarwatch
 
+A mini trading app with simulated live stock prices, built as a take-home for Sarwa.
+
+- **Live demo:** <https://sarwatch.vercel.app> (the app itself is at [/markets](https://sarwatch.vercel.app/markets); sign up with an email code or Google to try the Watchlist).
+- **Run it locally:** `pnpm install && pnpm dev`, no keys needed ([Quick start](#2-quick-start)).
+- **How it was built:** with Claude Code, from a planning session to tickets worked by agents and reviewed before I merged ([section 10](#10-how-it-was-built-with-ai)). Every prompt is in [`PROMPT.md`](PROMPT.md).
+
 ## 1. What it is
 
 Sarwatch is a mini trading app with a marketing page at `/` and the app itself at `/markets`: browse a Market of 100 stocks, watch their prices move live, inspect a stock's history on a chart and star favourites into a Watchlist. Prices are simulated, but a standalone feed server delivers them over a WebSocket modelled on a real market-data provider, so swapping in real data later is a boundary change rather than a rewrite. It is a pnpm + Turborepo monorepo with a Next.js web app and a plain Node feed server; the domain words (Stock, Symbol, Tick, Candle, Period, Trading Day and so on) are defined in [`CONTEXT.md`](CONTEXT.md).
@@ -12,30 +18,30 @@ Features:
 - **Watchlist**: star a Stock after signing in with Clerk; it is saved in Neon and shown on the Watchlist tab.
 - Light and dark themes, keyboard and screen-reader support, and reduced-motion support throughout.
 
+Buying and selling are out of scope: the brief asks for prices, charts and a Watchlist, so the stock page shows Buy, Sell and Set alert disabled, with a note that the app is watch-only for now (see [Not in phase 1](#9-not-in-phase-1)).
+
 The screenshot below shows the app at `/markets`.
 
 ![The Markets page at 1280px: the stock list on the left, the selected stock's price and chart on the right](docs/screenshots/markets.png)
 
 ## 2. Quick start
 
-Requirements: Node 22 and pnpm 10. The repo pins `packageManager: pnpm@10.x`, and pnpm 9 refuses to run against it, so make sure `pnpm --version` prints 10.x first. If it does not, run `corepack enable pnpm` once (it needs write access to Node's `bin` directory; where that is read-only, use `corepack enable pnpm --install-directory ~/.local/bin` with that directory on `PATH`, or `npm i -g pnpm@10`):
+Requirements: Node 22 or later (`.nvmrc` pins 22; it also runs on Node 24) and pnpm 10. If `pnpm --version` does not print 10.x, run `corepack enable pnpm` once, or `npm i -g pnpm@10`.
 
 ```sh
-corepack enable pnpm        # one time, only if pnpm 10 is not already on PATH
 pnpm install
 pnpm dev                    # feed on :4000, web on :3000
 ```
 
-Open <http://localhost:3000/markets>. That is the whole quick start: the app runs with zero secrets. You can browse the Market, watch live prices and open any stock's chart. Starring a stock and the Watchlist need the keys below; without them, **Sign in** (and the star buttons) open a dialog that says so.
+Open <http://localhost:3000/markets>. The app runs with zero secrets: you can browse the Market, watch live prices and open any stock's chart. Starring a stock and the Watchlist need the keys below; without them, **Sign in** and the star buttons open a dialog that says so.
 
 ### Enable sign-in and watchlists
 
-Starring needs Clerk (identity) and Neon (storage). Copy the example file and fill in the three values:
+Starring needs Clerk (identity) and Neon (storage). Copy the example file and fill in the three values; if you were sent them, they point at the already-migrated demo database.
 
 ```sh
 cp .env.example .env        # a single .env at the repo root, read by both apps
-pnpm db:migrate             # once: creates the watchlist_items table in Neon
-pnpm dev
+pnpm dev                    # restart after editing .env
 ```
 
 | Variable | What it enables |
@@ -44,9 +50,7 @@ pnpm dev
 | `CLERK_SECRET_KEY` | verifying the session (Clerk's proxy and `auth()`) |
 | `DATABASE_URL` | the Neon table that stores the Watchlist |
 
-Sign-in turns on only when all three are set. With any one missing the app mounts no `ClerkProvider`, Sign in shows the explanation dialog, and `/api/watchlist` answers `503 {"code":"auth_not_configured"}`. `NEXT_PUBLIC_*` values and the on/off decision are baked in at build time, so rebuild after changing `.env` (the Turborepo build hashes the root `.env`).
-
-Ask a teammate for the keys. everything else in `.env.example` works as is (see the 2026-12-21 amendments to ADR-0003). Restart `pnpm dev` after editing `.env`. `.claude/hooks` call `pnpm` from `PATH`, so the corepack shim must be on `PATH` for non-interactive shells too.
+Sign-in turns on only when all three are set. With any one missing, the app mounts no `ClerkProvider` and `/api/watchlist` answers `503 {"code":"auth_not_configured"}`. With your own fresh Neon database, run `pnpm db:migrate` once to create the `watchlist_items` table. For a production build (`pnpm build`), rebuild after changing `.env`: `NEXT_PUBLIC_*` values and the sign-in switch are fixed at build time.
 
 ## 3. Architecture
 
@@ -79,7 +83,7 @@ The Price Feed contract (Zod schemas for messages, Candles and Periods) lives in
 - **Two kinds of state** ([ADR-0004](docs/adr/0004-live-ticks-in-zustand-not-query-cache.md)). TanStack Query owns request/response data (the Market, Candles, the Watchlist). Ticks flow through `packages/feed-client` into a Zustand store keyed by Symbol, so a Tick re-renders only the rows that show it. Ticks never go into the query cache.
 - **The `PriceFeed` boundary** ([ADR-0001](docs/adr/0001-mocked-price-feed-over-websocket.md)). Components subscribe through the feed client and unsubscribe on unmount (a Symbol is released 5 seconds after its last component leaves, and its last quote is kept, dimmed). The market list subscribes only the Symbols on screen, but on `/markets` the whole Market is subscribed, because the Top movers and the Top gainers / Top losers sorts rank every Symbol on the client; server-side movers are the scaling step (ADR-0001, amended). The client speaks a Finnhub-shaped protocol, so a real provider is a URL and parser change.
 - **Feature folders and import rules.** `apps/web/src/features/<feature>/` (`feed`, `market`, `marketing`, `stock`, `watchlist`) holds everything for one slice. A feature exposes its public surface through `index.ts`; other code imports from the folder, never from its files. Server-only code sits in `features/<feature>/server/` and is imported only by Route Handlers. `app/` composes features, `components/` holds shared UI, `lib/` shared helpers. Packages in `packages/` stay free of React and DOM (ADR-0002).
-- **Martistel look** ([handoff](docs/design/martistel/MARTISTEL-HANDOFF.md), which supersedes decision 2 of the [original handoff](docs/design/SARWATCH-HANDOFF.md)). Warm neutrals, an orange accent and a yellow primary button, defined as CSS variables for light and dark in `apps/web/src/app/globals.css` and mapped into Tailwind (`bg-fill`, `text-accent`, `bg-sky`, `bg-sun`, `text-on-panel`, `border-separator`). Type is Sora for lowercase display headings and prices, Figtree for everything else, both loaded through `next/font/google`. Radii are 6px (4px for chips, pills stay round).
+- **Martistel look.** "Martistel" is the name of the visual style I switched to after the first build felt generic, taken from a set of redesign boards ([handoff](docs/design/martistel/MARTISTEL-HANDOFF.md), which supersedes decision 2 of the [original handoff](docs/design/SARWATCH-HANDOFF.md)). Warm neutrals, an orange accent and a yellow primary button, defined as CSS variables for light and dark in `apps/web/src/app/globals.css` and mapped into Tailwind (`bg-fill`, `text-accent`, `bg-sky`, `bg-sun`, `text-on-panel`, `border-separator`). Type is Sora for lowercase display headings and prices, Figtree for everything else, both loaded through `next/font/google`. Radii are 6px (4px for chips, pills stay round).
 - **Theme.** The theme defaults to light and remembers the toggle; the OS preference is not consulted.
 - **URL state.** The selected Stock (`?symbol=`), the tab (`?tab=watchlist`) and the sort (`?sort=`) live in the URL, so a view can be linked, reloaded and navigated with the back button. Defaults are omitted from the URL.
 - **Loading, empty and error states are a requirement.** Every list, chart and detail view ships a skeleton, an empty state and an error state; connection status (connecting, live, reconnecting, offline) is always visible and stale prices are dimmed, never silently shown as current. The feed client reconnects at once when the browser comes back online or the tab is shown again; after 8 failed attempts it goes offline and retries only once a minute, or at once when one of those happens or the user presses Retry now in the banner. A connection that is still opening when the tab is shown again is left to finish.
@@ -131,71 +135,11 @@ CONTEXT.md             glossary of domain terms
 | Playwright `public-no-auth` | The app started with the Clerk and database variables empty: the list renders, Sign in and a star click open the "Sign-in isn't set up" dialog, `/api/watchlist` answers 503 `auth_not_configured` | `e2e/public-no-auth/` | `pnpm e2e --project=public-no-auth` |
 | Playwright `authed` | Star, Watchlist tab, unstar, persistence, signed in as a Clerk test user against the real database | `e2e/authed/` ([setup](e2e/authed/README.md)) | `pnpm e2e --project=authed` |
 
-`pnpm check` runs the format check, lint (Biome), typecheck (including `e2e/`) and every Vitest test through Turborepo. It does not run Playwright. CI (`.github/workflows/ci.yml`) runs `check` and `build` in one job, the `public`, `public-mobile` and `public-no-auth` projects in an `e2e` job, and `authed` in a separate `e2e-authed` job that is skipped with a notice when the Clerk and database secrets are missing (pull requests from forks). One-time browser install: `pnpm e2e:install`. Playwright boots its own feed (port 4100, seed `e2e-fixed`, development mode so localhost origins are allowed) and two web servers: port 3100 reads the Clerk and database values from the root `.env` or the environment (in CI only the publishable key is passed, so it runs keyless and the specs that need Clerk's modal skip), and port 3110 (`public-no-auth`) is started with those variables empty and builds into its own `.next-no-auth` directory. It is started only when that project is selected or no project is. Set `E2E_FEED_PORT` and `E2E_WEB_PORT` to move them all (see `e2e/ports.ts`), e.g. to run beside another suite; the no-auth server follows at the web port + 10.
+`pnpm check` runs the format check, lint (Biome), typecheck (including `e2e/`) and every Vitest test through Turborepo. It does not run Playwright. CI (`.github/workflows/ci.yml`) runs `check` and `build` in one job, the `public`, `public-mobile` and `public-no-auth` projects in an `e2e` job, and `authed` in a separate `e2e-authed` job that is skipped with a notice when the Clerk and database secrets are missing (pull requests from forks). One-time browser install: `pnpm e2e:install`. How Playwright starts its own feed and web servers, and which ports it uses, is in [`e2e/README.md`](e2e/README.md).
 
 ## 7. Deployment
 
-Two deployables, one feed and one database for everything: the web app on Vercel and the feed server on Railway. Production and every Vercel preview deployment share the same Railway feed and the same Neon database (ADR-0003).
-
-| | URL |
-|---|---|
-| Web (Vercel, root directory `apps/web`) | <https://sarwatch.vercel.app>; previews at `https://sarwatch-git-<branch>-samahannans-projects.vercel.app` |
-| Feed (Railway) | <https://sarwatchfeed-production.up.railway.app> (`GET /health` returns `{"ok":true}`) |
-
-### The origins rule (read this first)
-
-In development the feed accepts browsers from `localhost` and from origins listed in `ALLOWED_ORIGINS`; in production (`NODE_ENV=production`) only the listed origins, so a page served from a visitor's own machine cannot read the production feed. Anything else gets a 403 on the WebSocket upgrade and no CORS headers: the site then shows "Reconnecting...", skeleton prices and "Couldn't load the 1D chart". Set this on the Railway service:
-
-```
-ALLOWED_ORIGINS=https://sarwatch.vercel.app,https://sarwatch-*-samahannans-projects.vercel.app
-```
-
-`samahannans-projects` is the team slug Vercel appends to this project's preview URLs (`https://sarwatch-git-main-samahannans-projects.vercel.app`); a different team would use its own slug. The broader `https://sarwatch-*.vercel.app` is discouraged: anyone can create a Vercel project named `sarwatch-x` and its URL would match, which would let their pages read the feed from visitors' browsers. Pinning the team slug limits the wildcard to your own previews.
-
-Entries are comma-separated, scheme included, no path. A `*` matches one or more letters, digits or hyphens within a single host label (never a dot), so `https://sarwatch-*-samahannans-projects.vercel.app` covers preview URLs such as `https://sarwatch-git-feat-x-samahannans-projects.vercel.app` but not `https://sarwatch-a.b-samahannans-projects.vercel.app`, and the scheme must match. Matching is case-insensitive. A pattern whose last two labels contain `*` (such as `https://*.com`) is ignored. At startup the feed logs the list it loaded, and it logs each rejected origin once, so a wrong value is visible in the Railway logs.
-
-The check limits other sites' pages in browsers; it is not access control. Requests with no `Origin` header (curl, scripts) are still served, so the data can be scraped.
-
-### Feed on Railway
-
-The feed bundles to `dist/main.js` with tsup. `@sarwatch/protocol` ships TypeScript source, so tsup bundles it in and the runtime needs only `ws`; `tsx` is a dev dependency used by `pnpm dev` and Playwright, never in production.
-
-The service is configured in the Railway dashboard, not from a config file: Railway's config-as-code is deprecated and closed to services that never used it, and a `railway.json` under `apps/feed` would in any case be read relative to the repo root, where `pnpm run build` means `turbo run build`. The live service is set up as follows.
-
-1. New service from this GitHub repo. Leave Root Directory at the repo root, so the pnpm workspace (lockfile, `packages/protocol`) is part of the build.
-2. Settings, Build: build command `pnpm --filter @sarwatch/feed build`. Railpack runs `pnpm install --frozen-lockfile` first on its own.
-3. Settings, Deploy: start command `pnpm --filter @sarwatch/feed start`, health check path `/health`.
-4. Settings, Build, Watch Paths: `/apps/feed/**`, `/packages/protocol/**` and `/pnpm-lock.yaml`, so web-only changes do not redeploy the feed.
-5. Set the variables below, then Networking: generate a public domain.
-
-The feed limits abuse per client IP: HTTP requests are rate limited (20 requests/s, burst 40, then 429 with `Retry-After`; `GET /candles` has a stricter 4 requests/s, burst 10 on top), `GET /candles` is capped at 400 Candles per request and 5 years of lookback, and each IP may hold 10 WebSocket connections, each with at most 100 subscriptions and 50 messages/s (burst 300, real unsubscribes free; beyond that the socket is closed with code 1008). The full list is in `apps/feed/README.md`.
-
-A good deploy log shows the install, tsup's `ESM Build success`, then `node dist/main.js` starting, `feed listening on http://localhost:4000`, the `allowed origins:` line, and `healthcheck succeeded`.
-
-| Variable (Railway) | Value |
-|---|---|
-| `ALLOWED_ORIGINS` | `https://sarwatch.vercel.app,https://sarwatch-*-samahannans-projects.vercel.app` |
-| `PORT` | `4000`. Railway maps the public domain to it |
-| `NODE_ENV` | `production`. `pnpm --filter @sarwatch/feed start` already sets it, so the dashboard needs nothing extra; it turns off the localhost origin allowance |
-| `TRUST_PROXY` | `1`. Railway's proxy sets the client IP in `X-Real-IP`, which the feed then uses; without this every visitor shares the proxy's IP and one rate-limit bucket and one connection quota |
-| `FEED_SIMULATION_SEED` | optional; defaults to `sarwatch`. Same seed, same prices |
-
-### Web on Vercel
-
-1. Import the repo as a Vercel project; Root Directory: `apps/web`; Framework Preset: Next.js (detected). No `vercel.json` is needed.
-2. Enable "Include files outside of the Root Directory in the Build Step" so the workspace packages and the root lockfile are available. Vercel reads `packageManager: pnpm@10.34.10` from the root `package.json` through corepack. If you override the install command, use `pnpm install --frozen-lockfile`.
-3. Production deploys from `main`, and every pull request gets a preview deployment.
-4. Paste the variables below into Project Settings, Environment Variables, for Production and Preview. The values are entered by hand; the Clerk and Neon Marketplace integrations are not used.
-5. Run `pnpm db:migrate` once against the Neon `DATABASE_URL` from a machine with the repo; the migration is not part of the build.
-
-| Variable (Vercel) | Value | Used by |
-|---|---|---|
-| `NEXT_PUBLIC_API_URL` | `https://sarwatchfeed-production.up.railway.app` | the browser; the WebSocket URL is derived by swapping `https` for `wss` |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | from the Clerk dashboard | browser and server; optional; sign-in needs all three |
-| `CLERK_SECRET_KEY` | from the Clerk dashboard | server; optional; sign-in needs all three |
-| `DATABASE_URL` | Neon connection string | server; optional; sign-in needs all three |
-
-`NEXT_PUBLIC_*` values are inlined at build time, so redeploy after changing them.
+Two deployables: the web app on Vercel (<https://sarwatch.vercel.app>, with a preview per pull request) and the feed server on Railway (<https://sarwatchfeed-production.up.railway.app>, `GET /health`). Production and previews share one feed and one Neon database. The feed only accepts browsers from the origins in its `ALLOWED_ORIGINS`, and it rate-limits HTTP requests, WebSocket connections and subscriptions per client IP. The full setup of both services, their environment variables and the origins rule are in [`docs/deployment.md`](docs/deployment.md).
 
 ## 8. Decisions
 
@@ -228,6 +172,26 @@ Open items:
 - Right-to-left layout and translation have not been considered.
 - Market-closed behaviour does not apply by design (ADR-0007).
 
-## 10. Working with Claude Code
+Known limitations, and what I would change first:
 
-The whole AI workflow is committed to the repo: clone it, open it in Claude Code, and the agents, hooks and skills in `.claude/` load automatically. [`CLAUDE.md`](CLAUDE.md) is the entry point (stages, scripts the hooks rely on, guardrails) and [`.claude/README.md`](.claude/README.md) explains each piece. In one line: `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/work-tickets`, then a pull request that a human merges. You need Claude Code, `git`, `jq` and `gh`; `pnpm install` points `core.hooksPath` at `.githooks`, which blocks direct pushes to `main`.
+- On `/markets`, the Top movers and the gainers/losers sorts rank every Stock in the browser, so the whole Market is subscribed. That is fine for 100 Stocks; at thousands, the feed should push the movers and the sorted order.
+- Each Tick is its own store update. Ticks are already batched per animation frame, but a frame's Ticks could be applied in one update.
+- The feed's origin check guards visitors' browsers, not the data: requests without an `Origin` header are served, and its rate limits live in one process's memory.
+- Production and previews share one feed and one database, so a preview can change real Watchlists.
+- The theme ignores the OS dark-mode setting, on purpose: the design is light first.
+
+## 10. How it was built with AI
+
+The brief asks to commit the AI setup, so everything is in the repo: clone it, open it in Claude Code, and the agents, hooks and skills in `.claude/` load on their own. [`CLAUDE.md`](CLAUDE.md) is the entry point and [`.claude/README.md`](.claude/README.md) explains each piece. [`PROMPT.md`](PROMPT.md) has every prompt I gave, in order, with what came out of it.
+
+The workflow, in the order it ran:
+
+1. **Plan.** A grilling session (`/grill-with-docs`) asked me 18 design questions before any code. The answers became the ADRs in `docs/adr/` and the glossary in `CONTEXT.md`.
+2. **Spec and tickets.** `/to-spec` wrote one spec ([#2](https://github.com/samahannan/sarwatch/issues/2)). `/to-tickets` split it into 17 small tickets with their dependencies.
+3. **Implement.** `/work-tickets` worked the tickets in four waves, one pull request per wave. An `implementer` agent (Sonnet) built each ticket test-first.
+4. **Review and verify.** A `reviewer` agent (Opus) checked each wave against the spec and a `verifier` agent (Haiku) ran lint, types, tests and the build. Findings were fixed before I reviewed and merged. On GitHub, an Opus review also runs on every pull request from this repo that changes code.
+5. **Iterate.** A redesign, two rounds of manual QA, and a final review pass came through the same loop, with `/prototype` for the layout and colour choices.
+
+Guardrails: hooks lint and test every edited file and run the full `check` before an agent can stop. Another hook blocks pushes to `main`, and a human merges every pull request.
+
+You need Claude Code, `git`, `jq` and `gh` to use it. `pnpm install` points `core.hooksPath` at `.githooks`, which also blocks direct pushes to `main` for people.

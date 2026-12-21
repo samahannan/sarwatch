@@ -1,5 +1,6 @@
 name: Claude Code
 
+# `@claude` in an issue or PR comment runs Claude Code on this repo (Sonnet builds; see CLAUDE.md).
 on:
   issue_comment:
     types: [created]
@@ -12,58 +13,48 @@ on:
 
 jobs:
   claude:
+    # The repo is public, so only the owner, members and collaborators can start a run on the
+    # repo's Claude token. The action also checks the actor has write access; this guard keeps
+    # anyone else from even starting a runner.
     if: |
-      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
-      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+      (
+        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
+        (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+      ) && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
+        github.event.comment.author_association || github.event.review.author_association || github.event.issue.author_association)
     runs-on: ubuntu-latest
+    # Read-only for the workflow token: Claude comments, commits and opens branches through the
+    # Claude GitHub App's own token (obtained with id-token), not through these permissions.
     permissions:
       contents: read
       pull-requests: read
       issues: read
       id-token: write
-      actions: read # Required for Claude to read CI results on PRs
+      actions: read # lets Claude read CI results on PRs
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 1
 
-      # Install deps so Claude can run `pnpm check` and the repo's quality-gate
-      # hooks (.claude/hooks) work when it edits files. Skipped until the app
-      # is scaffolded and a package.json exists.
-      - id: pkg
-        run: |
-          if [ -f package.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"; fi
-      - if: steps.pkg.outputs.present == 'true'
-        uses: pnpm/action-setup@v4
-      - if: steps.pkg.outputs.present == 'true'
-        uses: actions/setup-node@v4
+      # Dependencies, so Claude can run `pnpm check` and the quality-gate hooks in .claude/hooks
+      # work when it edits files.
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: pnpm
-      - if: steps.pkg.outputs.present == 'true'
-        run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile
 
       - name: Run Claude Code
         id: claude
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # Agents and quality-gate hooks come from the checked-out .claude/ directory,
-          # the same ones local sessions use.
-
-          # This is an optional setting that allows Claude to read CI results on PRs
+          # Agents and quality-gate hooks come from the checked-out .claude/ directory, the same
+          # ones local sessions use. With no prompt set, Claude follows the comment that tagged it.
           additional_permissions: |
             actions: read
-
-          # Optional: Give a custom prompt to Claude. If this is not specified, Claude will perform the instructions specified in the comment that tagged it.
-          # prompt: 'Update the pull request description to include a summary of changes.'
-
-          # Optional: Add claude_args to customize behavior and configuration
-          # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
-          # or https://code.claude.com/docs/en/cli-reference for available options
-          # Sonnet builds; it may run the project's checks and gh.
           claude_args: '--model sonnet --allowedTools "Bash(pnpm *),Bash(gh pr *),Bash(gh issue *)"'
-
