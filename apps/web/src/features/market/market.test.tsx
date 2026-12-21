@@ -145,17 +145,17 @@ describe("market list", () => {
     feed.setStatus("live");
     feed.snapshot("AAPL", 187.5, 185.35);
     expect(screen.getByText("2 stocks · Live")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    expect(screen.getByRole("status", { name: "Connection status" })).toBeEmptyDOMElement();
 
     feed.setStatus("reconnecting");
     expect(screen.getByText("2 stocks · Offline")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent(/^Reconnecting… Prices as of /);
+    expect(screen.getByRole("status", { name: "Connection status" })).toHaveTextContent(/^Reconnecting… Prices as of /);
   });
 
   it("shows no banner before any tick was received", () => {
     const feed = setup();
     feed.setStatus("reconnecting");
-    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    expect(screen.getByRole("status", { name: "Connection status" })).toBeEmptyDOMElement();
   });
 
   it("dims price and change but not the star while not live", () => {

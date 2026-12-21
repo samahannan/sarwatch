@@ -76,7 +76,7 @@ test("shows the reconnecting banner when the feed drops, then clears it", async 
 
   await page.goto("/markets");
   await expect(page.getByText("100 stocks · Live")).toBeVisible({ timeout: 10_000 });
-  const status = page.getByRole("status");
+  const status = page.getByRole("status", { name: "Connection status" });
   await expect(status).toBeEmpty();
 
   outage = true;
