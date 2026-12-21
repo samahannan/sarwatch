@@ -32,7 +32,7 @@ export function StockPane({
     <section
       aria-labelledby={live && stock ? TITLE_ID : undefined}
       aria-label={live && stock ? undefined : "Selected stock"}
-      className="@container hidden min-h-0 min-w-0 max-w-210 flex-[1_0_300px] overflow-y-auto pb-6 desk:block"
+      className="@container relative hidden min-h-0 min-w-0 max-w-210 flex-[1_0_300px] overflow-y-auto pb-6 desk:block"
     >
       {!live && <PaneSkeleton />}
       {live && stock && (

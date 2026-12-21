@@ -64,11 +64,13 @@ test("a mover tile selects its Stock", async ({ page }) => {
 test("the page does not scroll as a whole, only the rows and the pane do", async ({ page }) => {
   await page.goto("/markets");
   await expect(rowButton(page, 0)).toHaveAttribute("aria-pressed", "true");
-  const doc = await page.evaluate(() => ({
-    scrollHeight: document.documentElement.scrollHeight,
-    innerHeight: window.innerHeight,
-  }));
-  expect(doc.scrollHeight).toBeLessThanOrEqual(doc.innerHeight);
+  // The pane's movers are the last thing to mount; their sr-only text once overflowed the page.
+  await expect(
+    page.getByRole("list", { name: "Top movers today" }).getByRole("button"),
+  ).toHaveCount(3, { timeout: 15_000 });
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight))
+    .toBeLessThanOrEqual(0);
 
   const list = page.getByRole("list", { name: "Stocks" });
   const scroller = list.locator("xpath=..");
@@ -117,11 +119,17 @@ test("the server HTML already carries the split-view shell and the first rows", 
   expect(html).toContain('aria-label="Selected stock"');
   expect(html).toContain('data-testid="pane-skeleton"');
   expect(html).toContain("Change %");
-  expect(html).toContain("desk:block");
   // At least the 15 rows of the initial viewport are rendered on the server.
-  const names = (html.match(/class="type-body block truncate font-medium"/g) ?? []).length;
-  expect(names).toBeGreaterThanOrEqual(15);
+  const rowCount = (html.match(/aria-posinset="\d+"/g) ?? []).length;
+  expect(rowCount).toBeGreaterThanOrEqual(15);
   expect(html).toContain("Apple Inc.");
+  // Prices only ever come from the Price Feed in the browser, never from the server (ADR-0005).
+  // A formatted price ("$1,234.56") is the signal: bare "$1" strings are React's own references.
+  const price = /\$\d[\d,]*\.\d{2}/;
+  expect(html).not.toMatch(price);
+  const detail = await (await page.request.get("/markets/AAPL")).text();
+  expect(detail).toContain("Apple Inc.");
+  expect(detail).not.toMatch(price);
 });
 
 test("no layout shift between the server HTML and the hydrated page", async ({

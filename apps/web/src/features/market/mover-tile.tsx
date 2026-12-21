@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { Sparkline } from "./sparkline";
 
 const TILE =
-  "flex w-32 shrink-0 snap-start flex-col items-start gap-1 rounded-xl bg-fill p-3 text-left";
+  "relative flex w-32 shrink-0 snap-start flex-col items-start gap-1 rounded-xl bg-fill p-3 text-left";
 const DIM = "opacity-50";
 
 /**
