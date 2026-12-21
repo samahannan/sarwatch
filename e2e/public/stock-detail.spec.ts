@@ -106,3 +106,29 @@ test("clicking the chart does not draw a focus outline", async ({ page }) => {
   expect(inChart).toBe(true);
   expect(outline).toBe("none");
 });
+
+test("the Period and chart type live in the URL", async ({ page }) => {
+  await page.goto("/markets/AAPL?period=1W&type=candles");
+  const tablist = page.getByRole("tablist", { name: "Period" });
+  await expect(tablist.getByRole("tab", { name: "1W" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("radio", { name: "Candles" })).toBeChecked();
+  await expect(page.getByRole("img", { name: /past week.*candlestick chart$/ })).toBeVisible({
+    timeout: 10_000,
+  });
+  await expect(page.getByTestId("candle").first()).toBeVisible();
+
+  // Switching rewrites the URL in place (no new history entry), dropping defaults.
+  const historyLength = await page.evaluate(() => window.history.length);
+  await tablist.getByRole("tab", { name: "1M" }).click();
+  await expect(page).toHaveURL(/\/markets\/AAPL\?period=1M&type=candles$/);
+  await page.getByRole("radio", { name: "Line" }).click();
+  await expect(page).toHaveURL(/\/markets\/AAPL\?period=1M$/);
+  await tablist.getByRole("tab", { name: "1D" }).click();
+  await expect(page).toHaveURL(/\/markets\/AAPL$/);
+  expect(await page.evaluate(() => window.history.length)).toBe(historyLength);
+
+  // An invalid value falls back to the default.
+  await page.goto("/markets/AAPL?period=9Z&type=bars");
+  await expect(tablist.getByRole("tab", { name: "1D" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("radio", { name: "Line" })).toBeChecked();
+});

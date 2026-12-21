@@ -1,7 +1,7 @@
 import type { FeedClient } from "@sarwatch/feed-client";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FeedProvider, useFeedContext } from "./feed-provider";
+import { FeedProvider } from "./feed-provider";
 import { STALE_AFTER_MS, useIsStale } from "./hooks";
 import { STALE_CHECK_MS } from "./store";
 
@@ -16,7 +16,7 @@ const client: FeedClient = {
 };
 
 let renders = 0;
-function Row({ id, updatedAt }: { id: number; updatedAt: number }) {
+function Row({ id, updatedAt }: { id: number; updatedAt: number | undefined }) {
   renders += 1;
   return <span data-testid={`row-${id}`}>{useIsStale(updatedAt) ? "stale" : "fresh"}</span>;
 }
@@ -65,18 +65,14 @@ describe("useIsStale", () => {
   });
 
   it("is never stale without an update time", () => {
-    function Probe() {
-      useFeedContext();
-      return <span data-testid="p">{useIsStale(undefined) ? "stale" : "fresh"}</span>;
-    }
     render(
       <FeedProvider createClient={() => client}>
-        <Probe />
+        <Row id={9} updatedAt={undefined} />
       </FeedProvider>,
     );
     act(() => {
       vi.advanceTimersByTime(10 * STALE_AFTER_MS);
     });
-    expect(screen.getByTestId("p")).toHaveTextContent("fresh");
+    expect(screen.getByTestId("row-9")).toHaveTextContent("fresh");
   });
 });

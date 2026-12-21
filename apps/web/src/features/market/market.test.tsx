@@ -78,15 +78,16 @@ function createFakeFeed() {
   };
 }
 
+function StoreProbe({ onStore }: { onStore: (store: FeedStore) => void }) {
+  onStore(useFeedContext().store);
+  return null;
+}
+
 function setup() {
   const feed = Object.assign(createFakeFeed(), { store: undefined as FeedStore | undefined });
-  const Probe = () => {
-    feed.store = useFeedContext().store;
-    return null;
-  };
   render(
     <FeedProvider createClient={() => feed.client}>
-      <Probe />
+      <StoreProbe onStore={(store) => (feed.store = store)} />
       <MarketCaption count={stocks.length} />
       <ReconnectingBanner />
       <MarketList stocks={stocks} />

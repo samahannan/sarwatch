@@ -51,8 +51,7 @@ test("search filters, shows an empty state and clears", async ({ page }, testInf
   await expect(apple).toBeVisible();
 });
 
-test("sort menu ranks the list by gain", async ({ page }, testInfo) => {
-  const desk = isDesk(testInfo);
+test("sort menu ranks the list by gain", async ({ page }) => {
   await page.goto("/markets");
   const rows = page.getByRole("list", { name: "Stocks" }).getByRole("listitem");
   await expect(page.getByText("100 stocks · Live")).toBeVisible({ timeout: 10_000 });
@@ -65,8 +64,7 @@ test("sort menu ranks the list by gain", async ({ page }, testInfo) => {
   await expect(page).toHaveURL(/[?&]sort=gainers/);
   await expect(page.getByRole("button", { name: "Sort: Top gainers" })).toBeVisible();
 
-  // Signed change percent of a row. Phone: the glyph carries the direction and the figures are
-  // unsigned ("▲ 2.15 (1.16%)"); desktop has a separate signed percent column.
+  // Signed change percent of a row: "+1.16%" in the desktop column, "(+1.16%)" when stacked.
   const changePercents = async (count: number) => {
     const values: number[] = [];
     for (let i = 0; i < count; i++) {
@@ -74,9 +72,9 @@ test("sort menu ranks the list by gain", async ({ page }, testInfo) => {
         .nth(i)
         .getByTestId(/^figures-/)
         .innerText();
-      const match = desk ? text.match(/([+-])([\d.,]+)%/) : text.match(/([▲▼])[^(]*\(([\d.,]+)%\)/);
+      const match = text.match(/([+-])([\d.,]+)%/);
       if (!match) return [];
-      const negative = match[1] === "▼" || match[1] === "-";
+      const negative = match[1] === "-";
       values.push((negative ? -1 : 1) * Number(match[2]?.replace(/,/g, "")));
     }
     return values;
@@ -171,4 +169,35 @@ test("opening a stock from far down the list lands at the top of the detail page
   await row.click();
   await expect(page).toHaveURL(/\/markets\/[A-Z.]+$/, { timeout: 20_000 });
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test("Retry now reconnects once the outage is over, and the banner clears", async ({ page }) => {
+  let outage = false;
+  const open: { close: () => Promise<void> }[] = [];
+  await page.routeWebSocket(FEED_SOCKET_PATTERN, (ws) => {
+    if (outage) {
+      void ws.close();
+      return;
+    }
+    const server = ws.connectToServer();
+    ws.onMessage((m) => server.send(m));
+    server.onMessage((m) => ws.send(m));
+    open.push(ws);
+  });
+
+  await page.goto("/markets");
+  await expect(page.getByTestId("figures-AAPL")).toContainText("$", { timeout: 10_000 });
+  const status = page.getByRole("status", { name: "Connection status" });
+  await expect(status).toBeEmpty();
+
+  outage = true;
+  await Promise.all(open.map((ws) => ws.close()));
+  await expect(status).toContainText("Reconnecting…", { timeout: 10_000 });
+
+  // The feed is back, but the client may be waiting out a backoff: Retry now skips it.
+  outage = false;
+  await page.getByRole("button", { name: "Retry now" }).click();
+  await expect(status).toBeEmpty({ timeout: 10_000 });
+  await expect(page.getByRole("button", { name: "Retry now" })).toHaveCount(0);
+  await expect(page.getByText("100 stocks · Live")).toBeVisible();
 });
