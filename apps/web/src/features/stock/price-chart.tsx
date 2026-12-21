@@ -179,7 +179,12 @@ export function PriceChart({
           aria-hidden="true"
           config={config}
           // pan-y: a vertical swipe still scrolls the page, a horizontal press-and-drag reads the tooltip.
-          className={cn("aspect-auto w-full touch-pan-y", height === undefined && "h-60 desk:h-90")}
+          // Recharts focuses an internal `tabindex="-1"` layer on click and the browser outlines it.
+          // That layer is not keyboard-reachable and the chart is aria-hidden, so the outline goes.
+          className={cn(
+            "aspect-auto w-full touch-pan-y [&_[tabindex='-1']]:outline-none [&_svg]:outline-none",
+            height === undefined && "h-60 desk:h-90",
+          )}
           style={height === undefined ? undefined : { height }}
         >
           {candleMode ? (

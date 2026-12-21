@@ -86,3 +86,23 @@ test("press-and-drag on the chart shows the tooltip on touch", async ({
   await expect(page.getByText(/^O \d.* · H \d.* · L \d.* · C \d/)).toBeVisible();
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 });
+
+test("clicking the chart does not draw a focus outline", async ({ page }) => {
+  await page.goto("/markets/AAPL");
+  const chart = page.getByRole("img", { name: /share price/ });
+  await expect(chart).toBeVisible({ timeout: 20_000 });
+  const box = await chart.boundingBox();
+  if (!box) throw new Error("chart has no box");
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  // Focus must have landed inside the chart, otherwise `activeElement` is <body> and the
+  // outline check would pass whether or not the fix is there.
+  const { inChart, outline } = await page.evaluate(() => {
+    const el = document.activeElement as Element;
+    return {
+      inChart: el !== document.body && !!el.closest('[role="img"]'),
+      outline: getComputedStyle(el).outlineStyle,
+    };
+  });
+  expect(inChart).toBe(true);
+  expect(outline).toBe("none");
+});
