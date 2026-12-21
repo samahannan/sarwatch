@@ -8,6 +8,8 @@ import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { useThrottledSortedSymbols } from "@/features/feed";
+// PROTOTYPE — throwaway right-pane variants (dev only).
+import { PanePrototype } from "@/features/prototype/pane-prototype";
 import { useWatchlist } from "@/features/watchlist";
 import { useIsDesktop } from "@/lib/use-is-desktop";
 import { IndicesRow } from "./indices-row";
@@ -233,13 +235,23 @@ export function MarketView({ stocks, header }: { stocks: Stock[]; header?: React
           )}
         </div>
       </div>
-      <StockPane
-        stock={selected}
-        symbols={symbols}
-        onSelect={select}
-        showMarketExtras={tab === "all"}
-        live={desk}
-      />
+      {process.env.NODE_ENV !== "production" ? (
+        <PanePrototype
+          stock={selected}
+          symbols={symbols}
+          onSelect={select}
+          showMarketExtras={tab === "all"}
+          live={desk}
+        />
+      ) : (
+        <StockPane
+          stock={selected}
+          symbols={symbols}
+          onSelect={select}
+          showMarketExtras={tab === "all"}
+          live={desk}
+        />
+      )}
     </div>
   );
 }
