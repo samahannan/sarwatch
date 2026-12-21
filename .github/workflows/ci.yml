@@ -48,13 +48,16 @@ jobs:
       - run: pnpm exec playwright install-deps chromium
         if: steps.browsers.outputs.cache-hit == 'true'
 
-      # Only the publishable key is passed, so the app is not fully configured here (sign-in needs
-      # all three values) and runs keyless like a fresh clone; specs that need Clerk's real modal
-      # skip themselves. The authed job covers real sign-in. The public-no-auth project starts its
-      # own server with the Clerk and database variables empty, whatever the environment holds.
+      # All three auth values are passed so the public server is the configured app and the
+      # signed-out paths into Clerk's real modal (sign-in.spec, the keyboard Escape test) run. On
+      # pull requests from forks the secrets are empty: the server runs keyless and those specs skip
+      # themselves. The public-no-auth project starts its own server with the Clerk and database
+      # variables empty, whatever the environment holds, so keyless is always covered.
       - run: pnpm e2e --project=public --project=public-mobile --project=public-no-auth
         env:
           NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+          CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       - uses: actions/upload-artifact@v4
         if: failure()
