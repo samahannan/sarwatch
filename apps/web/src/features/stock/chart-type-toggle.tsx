@@ -58,14 +58,18 @@ export function ChartTypeToggle({ value, onChange }: ChartTypeToggleProps) {
             aria-checked={active}
             aria-label={label}
             onClick={() => onChange(type)}
-            className={cn(
-              "type-caption flex min-h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-3 desk:px-3.5",
-              active ? "bg-bg text-ink" : "text-mute",
-            )}
+            className={cn("type-caption flex min-h-11 min-w-11 items-center justify-center")}
           >
-            <Icon aria-hidden="true" className="size-4 desk:hidden" />
-            <span aria-hidden="true" className="hidden desk:inline">
-              {label}
+            <span
+              className={cn(
+                "flex min-h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-3 desk:px-3.5",
+                active ? "bg-bg text-ink" : "text-mute",
+              )}
+            >
+              <Icon aria-hidden="true" className="size-4 desk:hidden" />
+              <span aria-hidden="true" className="hidden desk:inline">
+                {label}
+              </span>
             </span>
           </button>
         );
