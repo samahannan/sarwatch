@@ -30,6 +30,8 @@ export interface FeedServerOptions {
   pingIntervalMs?: number;
   /** Source of randomness for tick scheduling. Default Math.random. */
   random?: () => number;
+  /** Where rejected origins are reported. Default console. */
+  logger?: { warn(message: string): void };
 }
 
 export interface FeedServer {
@@ -42,6 +44,7 @@ const BURST_CHANCE = 0.08;
 const BURST_GAP_MS = 60;
 const MAX_PAYLOAD_BYTES = 64 * 1024;
 const MAX_CANDLES = 5000;
+const MAX_LOGGED_ORIGINS = 100;
 /** Cache-Control max-age in seconds per resolution (minutes). */
 const CANDLE_MAX_AGE: Record<number, number> = { 5: 15, 60: 60, 240: 120, 1440: 300, 10080: 300 };
 
@@ -52,6 +55,8 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
   const meanTickMs = options.meanTickIntervalMs ?? 1000;
   const pingMs = options.pingIntervalMs ?? 10_000;
   const random = options.random ?? Math.random;
+  const logger = options.logger ?? console;
+  const rejectedOrigins = new Set<string>();
 
   const stocksBody: StocksResponse = StocksResponseSchema.parse({
     stocks: MARKET.map(({ symbol, name }) => ({ symbol, name })),
@@ -214,6 +219,15 @@ export async function createFeedServer(options: FeedServerOptions = {}): Promise
   http.on("upgrade", (req, socket, head) => {
     const origin = req.headers.origin;
     if (origin && !isOriginAllowed(origin, allowedOrigins)) {
+      // Once per origin (bounded) so a misconfigured ALLOWED_ORIGINS is visible without log floods.
+      if (!rejectedOrigins.has(origin) && rejectedOrigins.size < MAX_LOGGED_ORIGINS) {
+        rejectedOrigins.add(origin);
+        logger.warn(
+          `rejected WebSocket upgrade from origin ${origin}; add it to ALLOWED_ORIGINS (allowed: ${
+            allowedOrigins.join(", ") || "none besides localhost"
+          })`,
+        );
+      }
       socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
       socket.destroy();
       return;

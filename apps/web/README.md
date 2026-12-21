@@ -1,12 +1,43 @@
 # @sarwatch/web
 
-The Next.js (App Router) web app, styled with Tailwind v4 and shadcn/ui. It renders the stock list, stock detail and watchlist, reading live Ticks from the feed server. It is deployed to Vercel; run it with `pnpm dev` from the repo root.
+The Next.js (App Router) web app, styled with Tailwind v4 and shadcn/ui. It renders the Markets page (a list on phones, a split view with the selected Stock on desktop), the stock detail page and the Watchlist, reading live Ticks from the feed server. It is deployed to Vercel (root directory `apps/web`); run it with `pnpm dev` from the repo root.
+
+## Structure
+
+```
+src/app/          routes: /markets, /markets/[symbol], /api/watchlist (Route Handlers), proxy.ts guards /api/*
+src/features/
+  feed/           FeedProvider, Zustand tick store, price and connection-status hooks
+  market/         the Market list, search, sort, tabs, Movers, split view
+  stock/          detail view, price chart (line and candles), Period tabs, Candle fetching
+  watchlist/      star button, Watchlist query and optimistic toggle, server/ (Drizzle store)
+src/components/   shared UI: layout, empty state, shadcn primitives in ui/
+src/db/           Drizzle schema and Neon client
+src/lib/          feed API client, formatting, query provider
+drizzle/          generated SQL migrations
+```
+
+Rules (ADR-0004, ADR-0005): server components render only the shell and static Stock names; anything with a price, change, chart or connection status is a client component with a fixed-width skeleton. Request/response data lives in TanStack Query, Ticks in the Zustand store. A feature exposes its public surface through `index.ts`. The selected Stock, tab and sort are URL state (`?symbol=`, `?tab=watchlist`, `?sort=`).
+
+## Environment
+
+Read from the root `.env` (see `.env.example`; `next.config.ts` loads it). On Vercel they are set in Project Settings.
+
+| Variable | Where | Meaning |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | browser | Feed base URL; the WebSocket URL swaps `http` for `ws` |
+| `API_URL` | server | Feed base URL for server components (`GET /stocks`) |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | both | Clerk publishable key; the app does not boot without it |
+| `CLERK_SECRET_KEY` | server | Clerk secret key |
+| `DATABASE_URL` | server | Neon connection string for the Watchlist |
+
+## Scripts
+
+`pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typecheck` (`next typegen && tsc --noEmit`) and `pnpm test` (Vitest with jsdom and Testing Library), each also available from the repo root through Turborepo. `pnpm db:generate` and `pnpm db:migrate` run from the repo root.
 
 ## Sign-in and the Watchlist
 
 Sign-in is Clerk, the Watchlist is a Neon Postgres table (`watchlist_items`) read and written through `/api/watchlist` Route Handlers (ADR-0003). Browsing stays public; only `/api/*` goes through Clerk's `proxy.ts`.
-
-Environment variables (root `.env`, see `.env.example`): `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (browser), `CLERK_SECRET_KEY` and `DATABASE_URL` (server). The app does not boot without the Clerk keys.
 
 Database scripts, run from the repo root:
 

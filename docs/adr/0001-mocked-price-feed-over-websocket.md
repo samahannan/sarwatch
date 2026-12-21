@@ -14,6 +14,6 @@ sarwatch is a demo that must clone and run with zero setup, and must show prices
 
 ## Consequences
 
-- Vercel cannot host long-lived sockets, so the feed server is a second deployable (Railway). Locally both start from one command and the web app defaults to `ws://localhost`, so the feed itself needs no configuration (Clerk and Neon still need `.env.local`; see ADR-0003).
+- Vercel cannot host long-lived sockets, so the feed server is a second deployable (Railway). Locally both start from one command and the web app defaults to `ws://localhost`, so the feed itself needs no configuration (Clerk and Neon still need `.env`; see ADR-0003).
 - UI components subscribe only to the symbols currently on screen and unsubscribe on unmount, as real feeds are consumed.
 - The same server exposes an HTTP candles endpoint (also Finnhub-shaped) generated from the same simulation, so chart history and the live price never disagree.

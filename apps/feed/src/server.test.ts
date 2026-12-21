@@ -340,4 +340,21 @@ describe("WebSocket", () => {
     const ok = await Client.connect(port, { origin: "http://localhost:3000" });
     expect(ok.ws.readyState).toBe(WebSocket.OPEN);
   });
+
+  it("accepts upgrades from wildcard-listed origins and warns once per rejected origin", async () => {
+    const warnings: string[] = [];
+    const { port } = await start({
+      allowedOrigins: ["https://sarwatch-*.vercel.app"],
+      logger: { warn: (message) => warnings.push(message) },
+    });
+    const ok = await Client.connect(port, { origin: "https://sarwatch-git-x-team.vercel.app" });
+    expect(ok.ws.readyState).toBe(WebSocket.OPEN);
+    for (let i = 0; i < 2; i++) {
+      await expect(Client.connect(port, { origin: "https://evil.example.com" })).rejects.toThrow();
+    }
+    await expect(Client.connect(port, { origin: "https://other.example.com" })).rejects.toThrow();
+    expect(warnings).toHaveLength(2);
+    expect(warnings[0]).toContain("https://evil.example.com");
+    expect(warnings[0]).toContain("ALLOWED_ORIGINS");
+  });
 });

@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { isOriginAllowed, loadConfig, parseOrigins } from "./config.js";
+
+describe("parseOrigins", () => {
+  it("splits, trims and drops trailing slashes and empty entries", () => {
+    expect(parseOrigins(" https://a.app/ , ,https://b.app")).toEqual([
+      "https://a.app",
+      "https://b.app",
+    ]);
+  });
+
+  it("keeps wildcard patterns", () => {
+    expect(parseOrigins("https://sarwatch-*.vercel.app")).toEqual([
+      "https://sarwatch-*.vercel.app",
+    ]);
+  });
+
+  it("ignores malformed patterns", () => {
+    expect(
+      parseOrigins(
+        "*,https://*,https://*.com,sarwatch-*.vercel.app,https://a.app/path,https://ok.app",
+      ),
+    ).toEqual(["https://ok.app"]);
+  });
+
+  it("is loaded into the config", () => {
+    expect(loadConfig({ ALLOWED_ORIGINS: "https://*.vercel.app" }).allowedOrigins).toEqual([
+      "https://*.vercel.app",
+    ]);
+  });
+});
+
+describe("isOriginAllowed", () => {
+  const allowed = ["https://sarwatch.vercel.app", "https://sarwatch-*.vercel.app"];
+
+  it("always allows localhost", () => {
+    expect(isOriginAllowed("http://localhost:3000", [])).toBe(true);
+    expect(isOriginAllowed("http://127.0.0.1:3100", [])).toBe(true);
+  });
+
+  it("matches exact origins", () => {
+    expect(isOriginAllowed("https://sarwatch.vercel.app", allowed)).toBe(true);
+    expect(isOriginAllowed("https://other.vercel.app", allowed)).toBe(false);
+  });
+
+  it("matches a wildcard against a run of letters, digits and hyphens", () => {
+    expect(isOriginAllowed("https://sarwatch-git-feat-x-team.vercel.app", allowed)).toBe(true);
+    expect(isOriginAllowed("https://sarwatch-abc123.vercel.app", allowed)).toBe(true);
+    expect(isOriginAllowed("https://anything.vercel.app", ["https://*.vercel.app"])).toBe(true);
+  });
+
+  it("does not match a different suffix, extra dots or another scheme", () => {
+    expect(isOriginAllowed("https://sarwatch-abc.vercel.app.evil.com", allowed)).toBe(false);
+    expect(isOriginAllowed("https://sarwatch-abc.evil.com", allowed)).toBe(false);
+    expect(isOriginAllowed("https://sarwatch-a.b.vercel.app", allowed)).toBe(false);
+    expect(isOriginAllowed("https://x.evil.vercel.app", ["https://*.vercel.app"])).toBe(false);
+    expect(isOriginAllowed("http://sarwatch-abc.vercel.app", allowed)).toBe(false);
+    expect(isOriginAllowed("https://sarwatch-.vercel.app", allowed)).toBe(false);
+    expect(isOriginAllowed("https://evil.com/?https://sarwatch-a.vercel.app", allowed)).toBe(false);
+  });
+
+  it("escapes everything but the asterisk", () => {
+    expect(isOriginAllowed("https://sarwatchXvercel.app", ["https://sarwatch.vercel.app"])).toBe(
+      false,
+    );
+    expect(
+      isOriginAllowed("https://sarwatch-aXvercel.app", ["https://sarwatch-*.vercel.app"]),
+    ).toBe(false);
+  });
+
+  it("ignores malformed patterns", () => {
+    expect(isOriginAllowed("https://anything.com", ["*", "https://*", "https://*.com"])).toBe(
+      false,
+    );
+  });
+});
