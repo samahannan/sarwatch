@@ -81,7 +81,4 @@ Server to client:
 
 ## Deployment (Railway)
 
-Two setups work; the root README's Deployment section has the full steps for both. In both, `@sarwatch/protocol` is bundled by tsup, so the runtime needs only `ws`. The maintainer should confirm the first Railway build log after merge. Railway injects `PORT`; set `ALLOWED_ORIGINS` and optionally `FEED_SIMULATION_SEED`.
-
-- **A: Root Directory `apps/feed` (the live service).** Config file `/apps/feed/railway.json` (Railway does not follow the root directory for config files, so set the path in Settings): build `pnpm run build`, start `pnpm run start`, health check `GET /health`.
-- **B: repo root.** Build `pnpm install --frozen-lockfile && pnpm --filter @sarwatch/feed build`, start `pnpm --filter @sarwatch/feed start`, health check `/health`, watch paths `["apps/feed/**", "packages/protocol/**", "pnpm-lock.yaml"]`. The committed `apps/feed/railway.json` assumes setup A, so enter these in the dashboard or use a config file that carries them.
+The service is configured in the Railway dashboard (config-as-code is closed to services that never used it): Root Directory at the repo root, build `pnpm --filter @sarwatch/feed build`, start `pnpm --filter @sarwatch/feed start`, health check `GET /health`, watch paths `/apps/feed/**`, `/packages/protocol/**`, `/pnpm-lock.yaml`. `@sarwatch/protocol` is bundled by tsup, so the runtime needs only `ws`. Variables: `PORT`, `ALLOWED_ORIGINS` and optionally `FEED_SIMULATION_SEED`. The root README's Deployment section has the full steps.

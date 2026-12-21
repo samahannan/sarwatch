@@ -137,26 +137,22 @@ Entries are comma-separated, scheme included, no path. A `*` matches one or more
 
 ### Feed on Railway
 
-The feed bundles to `dist/main.js` with tsup. `@sarwatch/protocol` ships TypeScript source, so tsup bundles it in and the runtime needs only `ws`; `tsx` is a dev dependency used by `pnpm dev` and Playwright, never in production. Both setups below build and start the same bundle. The live service uses Setup A. After this merges, confirm the first Railway build log: it should show the feed build running and `node dist/main.js` starting, then `GET /health` returning `{"ok":true}`.
+The feed bundles to `dist/main.js` with tsup. `@sarwatch/protocol` ships TypeScript source, so tsup bundles it in and the runtime needs only `ws`; `tsx` is a dev dependency used by `pnpm dev` and Playwright, never in production.
 
-**Setup A: Root Directory `apps/feed` (the live service).**
+The service is configured in the Railway dashboard, not from a config file: Railway's config-as-code is deprecated and closed to services that never used it, and a `railway.json` under `apps/feed` would in any case be read relative to the repo root, where `pnpm run build` means `turbo run build`. The live service is set up as follows.
 
-1. New service from this GitHub repo; Settings, Root Directory: `apps/feed`.
-2. [`apps/feed/railway.json`](apps/feed/railway.json) sets the build command (`pnpm run build`), start command (`pnpm run start`) and health check path `/health`. Railway does not follow the root directory for config files, so set Settings, Config as Code, file path to `/apps/feed/railway.json`. Alternatively enter the same commands and health check path in the dashboard.
+1. New service from this GitHub repo. Leave Root Directory at the repo root, so the pnpm workspace (lockfile, `packages/protocol`) is part of the build.
+2. Settings, Build: build command `pnpm --filter @sarwatch/feed build`. Railpack runs `pnpm install --frozen-lockfile` first on its own.
+3. Settings, Deploy: start command `pnpm --filter @sarwatch/feed start`, health check path `/health`.
+4. Settings, Build, Watch Paths: `/apps/feed/**`, `/packages/protocol/**` and `/pnpm-lock.yaml`, so web-only changes do not redeploy the feed.
+5. Set the variables below, then Networking: generate a public domain.
 
-**Setup B: repo root (alternative, for a shared monorepo).**
-
-1. New service from this GitHub repo; leave Root Directory at the repo root.
-2. Build command `pnpm install --frozen-lockfile && pnpm --filter @sarwatch/feed build`, start command `pnpm --filter @sarwatch/feed start`, health check path `/health`.
-3. Watch paths: `["apps/feed/**", "packages/protocol/**", "pnpm-lock.yaml"]`, so web-only changes do not redeploy the feed.
-4. Config as Code: the committed `apps/feed/railway.json` has `pnpm run build` and `pnpm run start`. Run from the repo root those would build every workspace (`turbo run build`) and fail on the missing root `start` script, so that file does not fit this setup as is. Either enter the commands and watch paths in the dashboard, or point the config path at a file that carries the commands above (`build.buildCommand`, `build.watchPatterns`, `deploy.startCommand`, `deploy.healthcheckPath`).
-
-Either way: set the variables below, then Networking: generate a public domain.
+A good deploy log shows the install, tsup's `ESM Build success`, then `node dist/main.js` starting, `feed listening on http://localhost:4000`, the `allowed origins:` line, and `healthcheck succeeded`.
 
 | Variable (Railway) | Value |
 |---|---|
 | `ALLOWED_ORIGINS` | `https://sarwatch.vercel.app,https://sarwatch-*-samahannans-projects.vercel.app` |
-| `PORT` | injected by Railway; do not set it |
+| `PORT` | `4000`. Railway maps the public domain to it |
 | `FEED_SIMULATION_SEED` | optional; defaults to `sarwatch`. Same seed, same prices |
 
 ### Web on Vercel
