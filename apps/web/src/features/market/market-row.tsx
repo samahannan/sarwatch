@@ -9,8 +9,8 @@ import {
   getChangePercent,
   getDirection,
   useIsLive,
-  useIsStale,
   useLivePrice,
+  useQuoteIsStale,
 } from "@/features/feed";
 import { StarButton } from "@/features/watchlist";
 import { formatChangeAmount, formatPrice, formatSignedPercent } from "@/lib/format";
@@ -65,8 +65,7 @@ export function MarketRow({
   const { symbol, name } = stock;
   const quote = useLivePrice(symbol);
   const live = useIsLive();
-  // Stale: no update for 30 s, or released (scrolled away) and not subscribed since.
-  const stale = useIsStale(quote?.lastUpdateAt) || quote?.stale === true;
+  const stale = useQuoteIsStale(symbol);
 
   const change = quote ? getChange(quote.price, quote.prevClose) : 0;
   const changePercent = quote ? getChangePercent(quote.price, quote.prevClose) : 0;
@@ -105,7 +104,7 @@ export function MarketRow({
         <>
           <span className={cn("type-body text-right text-ink tabular-nums", DESK_COLUMNS.price)}>
             {formatPrice(quote.price)}
-          </span>
+          </span>{" "}
           <span className="flex items-center gap-1 desk:@min-[461px]:gap-3">
             <ChangeFigure
               direction={direction}

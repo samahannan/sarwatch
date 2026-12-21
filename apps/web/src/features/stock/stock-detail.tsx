@@ -4,7 +4,7 @@ import type { Period } from "@sarwatch/protocol";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { ChangeFigure } from "@/components/change-figure";
-import { useLivePrice } from "@/features/feed";
+import { useIsLive, useLivePrice, useQuoteIsStale } from "@/features/feed";
 import { formatChange, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ChartType } from "./candle-series";
@@ -24,6 +24,12 @@ interface StockDetailProps {
   /** Split-view pane: 44px price, 280px chart, no trade actions and no Fundamentals. */
   embed?: boolean;
   /**
+   * The view is not known yet (the static page's fallback, before the URL is read): the Period tabs
+   * and chart-type toggle are fixed-size placeholders and nothing is fetched, so a deep link does
+   * not flash the default 1D/Line selection.
+   */
+  pending?: boolean;
+  /**
    * Controls the Period and chart type from outside (the page keeps them in the URL). Without it
    * they are local state, as in the split-view pane.
    */
@@ -38,7 +44,13 @@ interface StockDetailProps {
 const pill = "type-small inline-flex min-h-11 items-center justify-center rounded-lg bg-fill px-5";
 
 /** Price, Change, chart, Period tabs and the Today block for one Stock (handoff 6.1). */
-export function StockDetail({ symbol, name, embed = false, view }: StockDetailProps) {
+export function StockDetail({
+  symbol,
+  name,
+  embed = false,
+  pending = false,
+  view,
+}: StockDetailProps) {
   const [localChartType, setLocalChartType] = useState<ChartType>(DEFAULT_CHART_TYPE);
   const [localPeriod, setLocalPeriod] = useState<Period>(DEFAULT_PERIOD);
   const chartType = view?.chartType ?? localChartType;
@@ -46,7 +58,11 @@ export function StockDetail({ symbol, name, embed = false, view }: StockDetailPr
   const setChartType = view?.onChartTypeChange ?? setLocalChartType;
   const setPeriod = view?.onPeriodChange ?? setLocalPeriod;
   const quote = useLivePrice(symbol);
-  const candles = useCandles(symbol, period);
+  // Dimmed like a market row: the feed is down, or this price is not being maintained.
+  const connected = useIsLive();
+  const stale = useQuoteIsStale(symbol);
+  const dim = !connected || stale;
+  const candles = useCandles(symbol, period, { enabled: !pending });
 
   // Keep the last Candles that arrived: on error TanStack drops the placeholder data, but the
   // previous chart must stay visible under the message (handoff 6.3).
@@ -69,7 +85,7 @@ export function StockDetail({ symbol, name, embed = false, view }: StockDetailPr
 
   return (
     <div>
-      <div className="mt-6">
+      <div className={cn("mt-6", dim && "opacity-50")}>
         {quote ? (
           <p
             data-testid="price"
@@ -156,8 +172,21 @@ export function StockDetail({ symbol, name, embed = false, view }: StockDetailPr
       </div>
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4">
-        <PeriodTabs value={period} onChange={setPeriod} />
-        <ChartTypeToggle value={chartType} onChange={setChartType} />
+        {pending ? (
+          <>
+            <div
+              aria-hidden="true"
+              data-testid="controls-skeleton"
+              className="h-11 w-55 rounded-lg bg-fill"
+            />
+            <div aria-hidden="true" className="h-11 w-28 rounded-lg bg-fill" />
+          </>
+        ) : (
+          <>
+            <PeriodTabs value={period} onChange={setPeriod} />
+            <ChartTypeToggle value={chartType} onChange={setChartType} />
+          </>
+        )}
       </div>
 
       {!embed && <TradeActions />}

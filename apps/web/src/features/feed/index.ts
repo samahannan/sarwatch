@@ -7,6 +7,7 @@ export {
   useIsLive,
   useIsStale,
   useLivePrice,
+  useQuoteIsStale,
   useReconnecting,
 } from "./hooks";
 export type { Quote } from "./store";

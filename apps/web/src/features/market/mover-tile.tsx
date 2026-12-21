@@ -8,6 +8,7 @@ import {
   getDirection,
   useIsLive,
   useLivePrice,
+  useQuoteIsStale,
 } from "@/features/feed";
 import { formatPercent, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -46,7 +47,9 @@ export function MoverTile({
   layout?: "tile" | "row";
 }) {
   const quote = useLivePrice(symbol);
-  const live = useIsLive();
+  const connected = useIsLive();
+  const stale = useQuoteIsStale(symbol);
+  const live = connected && !stale;
   if (!quote) return <MoverTileSkeleton layout={layout} />;
   const tone = toneAt(index);
 

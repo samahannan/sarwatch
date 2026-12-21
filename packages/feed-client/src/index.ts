@@ -31,9 +31,12 @@ export interface FeedClientOptions {
   /**
    * Failed reconnect attempts before giving up and going `offline`; after that nothing retries
    * until the browser goes `online`, the tab becomes visible again, or `retry()` is called.
-   * Default: 8.
+   * Default: 8. While offline it still tries once every `offlineRetryMs`, so a page left open
+   * recovers by itself.
    */
   maxAttempts?: number;
+  /** Pause between the slow background attempts while `offline`. Default 60 s. */
+  offlineRetryMs?: number;
   /** Source of randomness for jitter, in [0, 1). */
   random?: () => number;
   now?: () => number;
@@ -63,6 +66,7 @@ export function createFeedClient(options: FeedClientOptions): FeedClient {
     createSocket = (u: string) => new WebSocket(u) as unknown as WebSocketLike,
     pongTimeoutMs = 25_000,
     maxAttempts = DEFAULT_MAX_ATTEMPTS,
+    offlineRetryMs = 60_000,
     random = Math.random,
     now = Date.now,
   } = options;
@@ -79,6 +83,7 @@ export function createFeedClient(options: FeedClientOptions): FeedClient {
   let attempts = 0;
   let lastTickAt: number | null = null;
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  let slowTimer: ReturnType<typeof setTimeout> | null = null;
   let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
   let flushHandle: { cancel: () => void } | null = null;
 
@@ -200,6 +205,12 @@ export function createFeedClient(options: FeedClientOptions): FeedClient {
     if (attempts >= maxAttempts) {
       gaveUp = true;
       setStatus("offline");
+      // Not for ever: one slow attempt per interval. A failure lands back here and reschedules.
+      if (slowTimer) clearTimeout(slowTimer);
+      slowTimer = setTimeout(() => {
+        slowTimer = null;
+        if (!closed && gaveUp && !socket) open();
+      }, offlineRetryMs);
       return;
     }
     setStatus("reconnecting");
@@ -242,6 +253,8 @@ export function createFeedClient(options: FeedClientOptions): FeedClient {
     if (!socket && !reconnectTimer && !gaveUp && listeners.size === 0) return;
     if (reconnectTimer) clearTimeout(reconnectTimer);
     reconnectTimer = null;
+    if (slowTimer) clearTimeout(slowTimer);
+    slowTimer = null;
     teardownSocket();
     attempts = 0;
     gaveUp = false;
@@ -314,6 +327,8 @@ export function createFeedClient(options: FeedClientOptions): FeedClient {
       g.document?.removeEventListener?.("visibilitychange", onVisibility);
       if (reconnectTimer) clearTimeout(reconnectTimer);
       reconnectTimer = null;
+      if (slowTimer) clearTimeout(slowTimer);
+      slowTimer = null;
       flushHandle?.cancel();
       flushHandle = null;
       pendingTicks.clear();

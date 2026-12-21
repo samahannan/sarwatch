@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ReconnectingBanner } from "@/features/market";
 import { StockDetail, StockHeader, StockPageDetail } from "@/features/stock";
 import { StarButton } from "@/features/watchlist";
 // The Market is a static list (no feed request), so every Stock page is prerendered at build.
@@ -38,12 +39,13 @@ export default async function StockPage({ params }: PageProps<"/markets/[symbol]
         </Link>
         <StarButton symbol={symbol} className="-mr-3" />
       </div>
+      <ReconnectingBanner />
       <div className="mt-2">
         <StockHeader symbol={symbol} name={name} />
       </div>
-      {/* `useSearchParams` opts the body out of prerendering; the fallback is the default view, so
-          the static HTML is the same skeleton as before and the URL's view applies on hydration. */}
-      <Suspense fallback={<StockDetail symbol={symbol} name={name} />}>
+      {/* `useSearchParams` opts the body out of prerendering; the fallback is the page with its
+          Period and chart-type controls as placeholders, so a deep link never flashes 1D/Line. */}
+      <Suspense fallback={<StockDetail symbol={symbol} name={name} pending />}>
         <StockPageDetail symbol={symbol} name={name} />
       </Suspense>
     </div>

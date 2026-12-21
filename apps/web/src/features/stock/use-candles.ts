@@ -30,8 +30,9 @@ export type CandlesData = CandlesResponse & { period: Period };
  * Candles for a Symbol and Period. While a new Period loads, the previous Period's data stays
  * (`isPlaceholderData`); `data.period` says which Period the data is for.
  */
-export function useCandles(symbol: string, period: Period) {
+export function useCandles(symbol: string, period: Period, { enabled = true } = {}) {
   return useQuery<CandlesData>({
+    enabled,
     queryKey: ["candles", symbol, period],
     queryFn: async ({ signal }) => ({ ...(await fetchCandles(symbol, period, signal)), period }),
     staleTime: CANDLES_STALE_TIME[period],

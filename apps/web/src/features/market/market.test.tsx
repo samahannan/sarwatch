@@ -150,7 +150,7 @@ describe("market list", () => {
     expect(screen.getByText(")")).toHaveClass("desk:@min-[461px]:hidden");
     expect(screen.getByText("$187.50")).not.toHaveClass("text-up");
     // The accessible name speaks the direction instead of the glyph.
-    expect(screen.getAllByRole("link", { name: /\$187\.50up 2\.15\s?\(\+1\.16%\)$/ })).toHaveLength(
+    expect(screen.getAllByRole("link", { name: /\$187\.50 up 2\.15\s?\(\+1\.16%\)$/ })).toHaveLength(
       1,
     );
   });
@@ -210,6 +210,27 @@ describe("market list", () => {
 
     feed.setStatus("live");
     expect(screen.queryByRole("button", { name: "Retry now" })).not.toBeInTheDocument();
+  });
+
+  it("moves focus to the banner when Retry now had it and the feed comes back", () => {
+    const feed = setup();
+    feed.setStatus("reconnecting");
+    const button = screen.getByRole("button", { name: "Retry now" });
+    act(() => button.focus());
+    feed.setStatus("live");
+    expect(button).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Connection status" }).parentElement).toHaveFocus();
+  });
+
+  it("leaves focus alone when Retry now did not have it", () => {
+    const feed = setup();
+    feed.setStatus("reconnecting");
+    const other = document.createElement("input");
+    document.body.append(other);
+    other.focus();
+    feed.setStatus("live");
+    expect(other).toHaveFocus();
+    other.remove();
   });
 
   it("dims a quote whose subscription was released, instead of showing a skeleton", () => {

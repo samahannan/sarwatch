@@ -7,7 +7,11 @@ import { useShallow } from "zustand/react/shallow";
 import { useFeedContext } from "./feed-provider";
 import type { Quote } from "./store";
 
-/** Subscribes to a Symbol while mounted and returns its slice; undefined until the snapshot. */
+/**
+ * Subscribes to a Symbol while mounted and returns its slice; undefined until the first snapshot.
+ * A quote kept from an earlier subscription comes back at once, flagged `stale` until the new
+ * snapshot replaces it; use `useQuoteIsStale` to dim it.
+ */
 export function useLivePrice(symbol: string): Quote | undefined {
   const { store, session } = useFeedContext();
   useEffect(() => session.subscribe(symbol), [session, symbol]);
@@ -62,4 +66,17 @@ export function useIsStale(lastUpdateAt: number | undefined): boolean {
     store,
     (s) => lastUpdateAt !== undefined && s.now - lastUpdateAt > STALE_AFTER_MS,
   );
+}
+
+/**
+ * True when a Symbol's price should read as out of date: no update for 30 s, or kept from an
+ * earlier subscription (`quote.stale`) and not refreshed since. Does not subscribe the Symbol.
+ */
+export function useQuoteIsStale(symbol: string): boolean {
+  const { store } = useFeedContext();
+  useEffect(() => store.getState().retainClock(), [store]);
+  return useStore(store, (s) => {
+    const quote = s.quotes[symbol];
+    return !!quote && (quote.stale === true || s.now - quote.lastUpdateAt > STALE_AFTER_MS);
+  });
 }

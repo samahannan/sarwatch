@@ -76,7 +76,11 @@ export function useThrottledSortedSymbols(
     };
 
     rank();
-    const stop = store.subscribe(() => {
+    // Only quote changes re-rank; the store's staleness clock and status writes do not.
+    let seenQuotes = store.getState().quotes;
+    const stop = store.subscribe((state) => {
+      if (state.quotes === seenQuotes) return;
+      seenQuotes = state.quotes;
       if (timer) return;
       const wait = settled ? Math.max(0, lastRankAt + throttleMs - Date.now()) : FAST_RANK_DELAY_MS;
       if (wait === 0) {

@@ -18,6 +18,20 @@ test.describe("/markets roles and names (handoff 10)", () => {
     await expect(page.getByRole("list", { name: "Top movers today" })).toBeVisible();
   });
 
+  test("a phone row's computed name speaks the direction, not the glyph", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name === "public", "Rows are links on the phone project only.");
+    await page.goto("/markets");
+    await expect(page.getByTestId("figures-AAPL")).toContainText("$", { timeout: 10_000 });
+    // Playwright matches the browser-computed accessible name, so this is what a screen reader gets.
+    await expect(
+      page.getByRole("link", {
+        name: /^Apple Inc\. AAPL \$[\d,.]+ (up|down|unchanged) [\d.]+ \([+-]?[\d.]+%\)$/,
+      }),
+    ).toHaveCount(1);
+  });
+
   test("rows are links on a phone and aria-pressed buttons on desktop; stars toggle", async ({
     page,
   }, testInfo) => {

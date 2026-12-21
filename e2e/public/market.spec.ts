@@ -171,7 +171,9 @@ test("opening a stock from far down the list lands at the top of the detail page
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
 
-test("Retry now reconnects once the outage is over, and the banner clears", async ({ page }) => {
+test("Retry now reconnects once the feed gave up and the outage is over", async ({ page }) => {
+  // A fake clock makes the backoff deterministic: advancing it fires the client's retry timers.
+  await page.clock.install();
   let outage = false;
   const open: { close: () => Promise<void> }[] = [];
   await page.routeWebSocket(FEED_SOCKET_PATTERN, (ws) => {
@@ -194,7 +196,12 @@ test("Retry now reconnects once the outage is over, and the banner clears", asyn
   await Promise.all(open.map((ws) => ws.close()));
   await expect(status).toContainText("Reconnecting…", { timeout: 10_000 });
 
-  // The feed is back, but the client may be waiting out a backoff: Retry now skips it.
+  // Run the clock past each backoff until the client has used its attempts and gives up.
+  await expect(async () => {
+    await page.clock.runFor(16_000);
+    await expect(status).toContainText("Can't reach the feed.", { timeout: 500 });
+  }).toPass({ timeout: 30_000 });
+
   outage = false;
   await page.getByRole("button", { name: "Retry now" }).click();
   await expect(status).toBeEmpty({ timeout: 10_000 });

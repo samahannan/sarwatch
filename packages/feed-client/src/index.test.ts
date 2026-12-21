@@ -193,12 +193,43 @@ describe("feed client", () => {
     last().drop();
     expect(c.getStatus()).toBe("offline");
     const sockets = FakeSocket.all.length;
-    vi.advanceTimersByTime(10 * 60_000);
+    vi.advanceTimersByTime(59_000);
     expect(FakeSocket.all).toHaveLength(sockets);
-    expect(vi.getTimerCount()).toBe(0);
+    // Only the slow background retry is pending.
+    expect(vi.getTimerCount()).toBe(1);
     // A new subscription while offline does not reopen it either.
     c.subscribe("MSFT", () => {});
     expect(FakeSocket.all).toHaveLength(sockets);
+  });
+
+  it("keeps trying slowly while offline, once per minute, and recovers when one works", () => {
+    const c = make({ maxAttempts: 0 });
+    c.subscribe("AAPL", () => {});
+    last().drop();
+    expect(c.getStatus()).toBe("offline");
+    const sockets = FakeSocket.all.length;
+    vi.advanceTimersByTime(60_000);
+    expect(FakeSocket.all).toHaveLength(sockets + 1);
+    expect(c.getStatus()).toBe("offline");
+    last().drop(); // the slow attempt failed: another minute
+    vi.advanceTimersByTime(59_999);
+    expect(FakeSocket.all).toHaveLength(sockets + 1);
+    vi.advanceTimersByTime(1);
+    expect(FakeSocket.all).toHaveLength(sockets + 2);
+    last().open();
+    expect(c.getStatus()).toBe("live");
+    expect(last().sent).toEqual([{ type: "subscribe", symbol: "AAPL" }]);
+    expect(vi.getTimerCount()).toBe(1); // only the watchdog
+  });
+
+  it("close() cancels the slow background retry", () => {
+    const c = make({ maxAttempts: 0 });
+    c.subscribe("AAPL", () => {});
+    last().drop();
+    c.close();
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(120_000);
+    expect(FakeSocket.all).toHaveLength(1);
   });
 
   it("retry() reconnects at once from offline, skipping the backoff, and resubscribes", () => {
