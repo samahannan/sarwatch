@@ -6,8 +6,8 @@ Sarwatch is a mini trading app with a marketing page at `/` and the app itself a
 
 Features:
 
-- **Marketing page** at `/`: what the app does and what is not built yet, a mascot whose two chips show live AAPL and TSLA prices, and a ticker strip of the whole Market (the number of Stocks and the strip are left out if the feed cannot be reached).
-- **Stock list** at `/markets`: all 100 Stocks with live price and Change, search, sort, Top movers, and a Watchlist tab. From 720px it is a split view: the page scrolls, the list stays pinned under the app bar on the left (its rows scroll inside it), and the selected Stock sits on the right with the Top movers and Indices as a sidebar.
+- **Marketing page** at `/`: what the app does and what is not built yet, a mascot whose two chips show live AAPL and TSLA prices, and a ticker strip of the whole Market (the number of Stocks and the strip come from the static Market list, so they never depend on the feed).
+- **Stock list** at `/markets`: all 100 Stocks with live price and Change, search, sort, Top movers, and a Watchlist tab. From 720px it is a split view: the page scrolls, the list stays pinned under the app bar on the left (its rows scroll inside it), and the selected Stock sits on the right with the Top movers as a sidebar.
 - **Stock detail** at `/markets/[symbol]`: live price, line or candlestick chart over five Periods, today's figures.
 - **Watchlist**: star a Stock after signing in with Clerk; it is saved in Neon and shown on the Watchlist tab.
 - Light and dark themes, keyboard and screen-reader support, and reduced-motion support throughout.
@@ -23,14 +23,28 @@ Requirements: Node 22 and pnpm 10. The repo pins `packageManager: pnpm@10.x`, an
 ```sh
 corepack enable pnpm        # one time, only if pnpm 10 is not already on PATH
 pnpm install
-cp .env.example .env        # then fill in the Clerk and Neon values (below)
-pnpm db:migrate             # once: creates the watchlist_items table in Neon
 pnpm dev                    # feed on :4000, web on :3000
 ```
 
-Open <http://localhost:3000/markets>.
+Open <http://localhost:3000/markets>. That is the whole quick start: the app runs with zero secrets. You can browse the Market, watch live prices and open any stock's chart. Starring a stock and the Watchlist need the keys below; without them, **Sign in** (and the star buttons) open a dialog that says so.
 
-The file is a single `.env` at the repo root, read by both apps (see the 2026-12-21 amendment to ADR-0003). Ask a teammate for the Clerk keys (`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`) and the Neon `DATABASE_URL`; everything else in `.env.example` works as is. The web app does not boot without the Clerk keys (ADR-0003). `.claude/hooks` call `pnpm` from `PATH`, so the corepack shim must be on `PATH` for non-interactive shells too.
+### Enable sign-in and watchlists
+
+Starring needs Clerk (identity) and Neon (storage). Copy the example file and fill in the three values:
+
+```sh
+cp .env.example .env        # a single .env at the repo root, read by both apps
+pnpm db:migrate             # once: creates the watchlist_items table in Neon
+pnpm dev
+```
+
+| Variable | What it enables |
+|---|---|
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | the Sign in button and Clerk's sign-in modal. Without it the app mounts no `ClerkProvider` |
+| `CLERK_SECRET_KEY` | the `/api/watchlist` routes (Clerk's proxy and `auth()`). Without it (or without the publishable key) they answer `503 {"code":"auth_not_configured"}` |
+| `DATABASE_URL` | the Neon table that stores the Watchlist |
+
+Ask a teammate for the keys. All three are needed together; everything else in `.env.example` works as is (see the 2026-12-21 amendments to ADR-0003). Restart `pnpm dev` after editing `.env`. `.claude/hooks` call `pnpm` from `PATH`, so the corepack shim must be on `PATH` for non-interactive shells too.
 
 ## 3. Architecture
 
@@ -44,16 +58,15 @@ flowchart LR
   B -- "HTTPS: pages, Watchlist API" --> N
   B == "WebSocket: Ticks" ==> F
   B -- "HTTPS: Candles" --> F
-  N -- "HTTP: Market (GET /stocks)" --> F
   B -- "sign-in" --> C
   N -- "verify session" --> C
   N -- "SQL" --> D
 ```
 
 - **Browser.** Renders the app and holds two kinds of state (see section 4). It opens one WebSocket to the feed for live Ticks and calls the feed over HTTP for Candles.
-- **Next.js on Vercel.** Server-renders the shell (layout, navigation, the Market's names and Symbols from `GET /stocks`) and hosts the Watchlist as plain HTTP Route Handlers under `/api/watchlist` (ADR-0006). Only `/api/*` goes through Clerk's proxy; browsing is public. Two routes use `GET /stocks` on the server, with different caching. `/` (the marketing page) is prerendered and refreshed hourly (`revalidate = 3600`); it renders no prices, only the number of Stocks, and if the fetch fails (for example at build time with no feed running) it renders without the count and the strip. `/markets` is `force-dynamic`, and in this Next version (16.5) that overrides the per-fetch `next: { revalidate: 3600 }` in `fetchStocks`: the docs define `force-dynamic` as `fetchCache = 'force-no-store'`, which refetches every `fetch` on every request even if it asks for caching. So `/markets` calls the feed's `GET /stocks` on every page request, and the hourly cache only applies to `/`.
+- **Next.js on Vercel.** Renders the shell (layout, navigation, the Market's names and Symbols) and hosts the Watchlist as plain HTTP Route Handlers under `/api/watchlist` (ADR-0006). The Market list is a static module in `packages/protocol` that both the web app and the feed import, so `/`, `/markets` and `/markets/[symbol]` are prerendered at build with no request to the feed: a feed outage leaves the names on screen and only the prices show their reconnecting state (ADR-0005). The feed still serves `GET /stocks` for other clients. Only `/api/*` goes through Clerk's proxy; browsing is public. With no Clerk keys the app boots without Clerk at all (ADR-0003, amended).
 - **Feed server on Railway.** A framework-free Node process serving `GET /stocks`, `GET /candles`, `GET /health` and the WebSocket on one port. Prices come from a pure seeded simulation, so two servers with the same seed agree to the cent and chart history never disagrees with the live price (ADR-0001, ADR-0007).
-- **Clerk.** Identity and sign-in. It has no part in browsing.
+- **Clerk.** Identity and sign-in. It has no part in browsing, and is optional to run the app.
 - **Neon.** One table, `watchlist_items (user_id, symbol, created_at)`, accessed with Drizzle. There is no users table; Clerk owns identity.
 
 The Price Feed contract (Zod schemas for messages, Candles and Periods) lives in `packages/protocol` and is validated on both ends.
@@ -83,13 +96,14 @@ apps/
     src/db/            Drizzle schema and Neon client
     drizzle/           generated SQL migrations
   feed/                Price Feed server (Node + ws), deployed to Railway
-    src/               server, config, simulation and the Market's stock data
+    src/               server, config, simulation and the per-Stock pricing data (names come from the shared Market list)
 packages/
-  protocol/            Zod schemas and types for the feed contract, Periods and Candles
+  protocol/            Zod schemas and types for the feed contract, Periods and Candles, and the static Market list (Symbol and name of the 100 Stocks)
   feed-client/         framework-free WebSocket client: reconnect, ref counting, coalescing
   config/              shared TypeScript and Biome presets
 e2e/
   public/              Playwright specs that need no sign-in
+  public-no-auth/      Playwright specs against a web server started with no Clerk or database keys
   authed/              Playwright specs that sign in as a Clerk test user
 docs/
   adr/                 architecture decision records
@@ -112,9 +126,10 @@ CONTEXT.md             glossary of domain terms
 | Route handler | `/api/watchlist` invoked as requests with Clerk and the database faked: 401, list, star, unstar, idempotency, invalid Symbol | `apps/web/src/app/api/watchlist/` | `pnpm --filter @sarwatch/web test` |
 | Protocol integration | Real `ws` client and `fetch` against an in-process feed server (snapshots, Ticks, Candles, origins), and the feed client against a fake socket | `apps/feed/src/server.test.ts`, `packages/feed-client` | `pnpm --filter @sarwatch/feed test` |
 | Playwright `public`, `public-mobile` | Desktop and 390px browser flows against the real feed with a fixed seed, plus axe, keyboard, roles and reduced-motion audits | `e2e/public/` | `pnpm e2e --project=public --project=public-mobile` |
+| Playwright `public-no-auth` | The app started with the Clerk and database variables empty: the list renders, Sign in and a star click open the "Sign-in isn't set up" dialog, `/api/watchlist` answers 503 `auth_not_configured` | `e2e/public-no-auth/` | `pnpm e2e --project=public-no-auth` |
 | Playwright `authed` | Star, Watchlist tab, unstar, persistence, signed in as a Clerk test user against the real database | `e2e/authed/` ([setup](e2e/authed/README.md)) | `pnpm e2e --project=authed` |
 
-`pnpm check` runs the format check, lint (Biome), typecheck (including `e2e/`) and every Vitest test through Turborepo. It does not run Playwright. CI (`.github/workflows/ci.yml`) runs `check` and `build` in one job, the `public` and `public-mobile` projects in an `e2e` job, and `authed` in a separate `e2e-authed` job that is skipped with a notice when the Clerk and database secrets are missing (pull requests from forks). One-time browser install: `pnpm e2e:install`. Playwright boots its own feed (port 4100, seed `e2e-fixed`) and web server (port 3100); the web server reads the Clerk keys from the root `.env` or the environment, and the public projects need no database.
+`pnpm check` runs the format check, lint (Biome), typecheck (including `e2e/`) and every Vitest test through Turborepo. It does not run Playwright. CI (`.github/workflows/ci.yml`) runs `check` and `build` in one job, the `public`, `public-mobile` and `public-no-auth` projects in an `e2e` job, and `authed` in a separate `e2e-authed` job that is skipped with a notice when the Clerk and database secrets are missing (pull requests from forks). One-time browser install: `pnpm e2e:install`. Playwright boots its own feed (port 4100, seed `e2e-fixed`) and two web servers: port 3100 reads the Clerk keys from the root `.env` or the environment (the public projects need no database), and port 3110 (`public-no-auth`) is started with the Clerk and database variables empty and builds into its own `.next-no-auth` directory.
 
 ## 7. Deployment
 
@@ -167,11 +182,10 @@ A good deploy log shows the install, tsup's `ESM Build success`, then `node dist
 
 | Variable (Vercel) | Value | Used by |
 |---|---|---|
-| `API_URL` | `https://sarwatchfeed-production.up.railway.app` | server components (`GET /stocks`) |
 | `NEXT_PUBLIC_API_URL` | `https://sarwatchfeed-production.up.railway.app` | the browser; the WebSocket URL is derived by swapping `https` for `wss` |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | from the Clerk dashboard | browser and server |
-| `CLERK_SECRET_KEY` | from the Clerk dashboard | server |
-| `DATABASE_URL` | Neon connection string | server |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | from the Clerk dashboard | browser and server; optional (without it, no sign-in) |
+| `CLERK_SECRET_KEY` | from the Clerk dashboard | server; optional (without it, `/api/watchlist` answers 503) |
+| `DATABASE_URL` | Neon connection string | server; optional (without it, no Watchlist) |
 
 `NEXT_PUBLIC_*` values are inlined at build time, so redeploy after changing them.
 
@@ -181,7 +195,7 @@ A good deploy log shows the install, tsup's `ESM Build success`, then `node dist
 |---|---|---|
 | [0001](docs/adr/0001-mocked-price-feed-over-websocket.md) | Mocked market data, served over a real WebSocket | Simulated prices behind a Finnhub-shaped protocol, so real data is a boundary swap. |
 | [0002](docs/adr/0002-pnpm-monorepo.md) | pnpm workspaces monorepo | Web, feed and shared packages in one repo so the protocol is written once. |
-| [0003](docs/adr/0003-clerk-neon-required-public-browsing.md) | Clerk + Neon for the Watchlist, required env, public browsing | One real setup, no fallback mode; only starring needs sign-in. |
+| [0003](docs/adr/0003-clerk-neon-required-public-browsing.md) | Clerk + Neon for the Watchlist, required env, public browsing | One real setup, no fallback mode; only starring needs sign-in. The keys are optional to run the app (amended). |
 | [0004](docs/adr/0004-live-ticks-in-zustand-not-query-cache.md) | Live Ticks live in a Zustand store fed by a pure TypeScript feed client | Query cache for requests, Zustand for the Tick stream. |
 | [0005](docs/adr/0005-ssr-shell-client-only-prices.md) | Server-rendered shell, client-only prices | Names render on the server; every number is client-rendered behind a skeleton. |
 | [0006](docs/adr/0006-route-handlers-and-drizzle-for-watchlist.md) | Watchlist API as Route Handlers, persisted with Drizzle | Plain HTTP so a React Native client can reuse it; one Drizzle table on Neon. |
@@ -195,7 +209,7 @@ Out of scope on purpose:
 - Pagination or server-side filtering of the Market.
 - Portfolios, holdings, buying, selling, price alerts, notifications, multiple Watchlists, user settings, index levels and fundamentals (volume, market cap, P/E, 52-week range). These are shown as "Soon" or not at all.
 - Internationalised copy, right-to-left layout, offline mode or PWA, analytics.
-- A device-local or env-absent fallback for the Watchlist; Clerk and Neon are required.
+- A device-local or env-absent fallback for the Watchlist: without Clerk and Neon the app browses fine but the Watchlist is unavailable.
 - Separate Neon branches or feed instances per environment.
 
 Phase 2 intent: a React Native client. It is why `packages/` stays free of React and DOM, the Watchlist is an HTTP API rather than Server Actions, and chart data merges through a pure hook.

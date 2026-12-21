@@ -21,3 +21,13 @@ Two details above changed in practice; the decision itself (Clerk and Neon requi
 
 - On Vercel the Clerk and Neon values are pasted into the project settings by hand. The Marketplace integrations are not used.
 - Locally there is a single `.env` at the repo root, read by both apps, rather than a `.env.local` per app.
+
+## Amendment 2026-12-21 (optional keys)
+
+The decision above stands: Clerk and Neon are the one real setup for the Watchlist, with no device-local fallback. What changes is that the app no longer refuses to start without them. A teammate can clone the repo, run `pnpm dev` with no `.env` and browse everything; only sign-in and the Watchlist are unavailable.
+
+- With `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` absent (or empty) the root layout mounts no `ClerkProvider`. The app bar still shows **Sign in**; it, a star click and the Watchlist tab's Sign in each open a dialog, "Sign-in isn't set up", that names `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` and `DATABASE_URL` and links to the README. Components read auth through one hook (`useAppAuth`), so none of them call Clerk's hooks directly.
+- With either Clerk key absent, `proxy.ts` does not call `clerkMiddleware`, and the Watchlist Route Handlers answer `503 {"code":"auth_not_configured"}` before they reach `auth()`.
+- With the keys present nothing changes.
+- This is not the rejected dual mode: there is still one Watchlist code path (server state in Neon). Without the keys it is simply unavailable, so there is no local storage and no merge-on-sign-in question.
+- The `public-no-auth` Playwright project starts its own web server with the Clerk and database variables empty and asserts all of the above.

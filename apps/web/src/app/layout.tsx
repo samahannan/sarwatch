@@ -4,7 +4,9 @@ import "./globals.css";
 import { Figtree, Sora } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
+import { AuthProvider } from "@/features/auth";
 import { FeedProvider } from "@/features/feed";
+import { isClerkUiConfigured } from "@/lib/auth-config";
 import { QueryProvider } from "@/lib/query-provider";
 
 const sora = Sora({
@@ -54,23 +56,26 @@ const clerkAppearance = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  return (
-    <ClerkProvider appearance={clerkAppearance}>
-      <html
-        lang="en"
-        suppressHydrationWarning
-        data-scroll-behavior="smooth"
-        className={`${sora.variable} ${figtree.variable}`}
-      >
-        <body className="flex min-h-dvh flex-col">
-          <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
-            <QueryProvider>
-              <FeedProvider>{children}</FeedProvider>
-            </QueryProvider>
-            <Toaster />
-          </ThemeProvider>
-        </body>
-      </html>
-    </ClerkProvider>
+  // Without Clerk keys the app boots with no ClerkProvider (ADR-0003, amendment).
+  const configured = isClerkUiConfigured();
+  const page = (
+    <html
+      lang="en"
+      suppressHydrationWarning
+      data-scroll-behavior="smooth"
+      className={`${sora.variable} ${figtree.variable}`}
+    >
+      <body className="flex min-h-dvh flex-col">
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+          <QueryProvider>
+            <FeedProvider>
+              <AuthProvider configured={configured}>{children}</AuthProvider>
+            </FeedProvider>
+          </QueryProvider>
+          <Toaster />
+        </ThemeProvider>
+      </body>
+    </html>
   );
+  return configured ? <ClerkProvider appearance={clerkAppearance}>{page}</ClerkProvider> : page;
 }

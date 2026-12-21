@@ -7,12 +7,16 @@ import { defineConfig, devices } from "@playwright/test";
 const FEED_PORT = 4100;
 const WEB_PORT = 3100;
 const API_URL = `http://localhost:${FEED_PORT}`;
+// The `public-no-auth` project runs against its own web server, started without Clerk or database
+// keys. Its port is derived from the web port so changing one keeps the two apart.
+const NO_AUTH_WEB_PORT = WEB_PORT + 10;
 
 // CI serves the production build (`next build` then `next start`), the same server users get;
 // locally `next dev` is faster because it needs no build step.
-const WEB_COMMAND = process.env.CI
-  ? `pnpm --filter @sarwatch/web exec next build && pnpm --filter @sarwatch/web exec next start --port ${WEB_PORT}`
-  : `pnpm --filter @sarwatch/web exec next dev --port ${WEB_PORT}`;
+const webCommand = (port: number) =>
+  process.env.CI
+    ? `pnpm --filter @sarwatch/web exec next build && pnpm --filter @sarwatch/web exec next start --port ${port}`
+    : `pnpm --filter @sarwatch/web exec next dev --port ${port}`;
 
 let rootEnv: Record<string, string | undefined> = {};
 try {
@@ -24,11 +28,11 @@ try {
 const envValue = (key: string) => process.env[key] || rootEnv[key];
 
 /**
- * The web app cannot boot without Clerk: `<ClerkProvider>` needs the publishable key and the
- * proxy needs the secret key. The public projects sign nobody in, so those two are all they need
- * (no test user; `E2E_CLERK_USER_*` belong to the authed project). Locally they come from the
- * root `.env`; CI passes them as environment variables. `DATABASE_URL` is forwarded for the
- * authed project, which stars Stocks for real.
+ * The Clerk and database values for the keyed web server. The app boots without them (see the
+ * `public-no-auth` project), but the public projects test the signed-out Clerk UI, which needs
+ * the publishable key; no test user is involved (`E2E_CLERK_USER_*` belong to the authed project).
+ * Locally they come from the root `.env`; CI passes them as environment variables. `DATABASE_URL`
+ * is forwarded for the authed project, which stars Stocks for real.
  */
 function webSecrets(): Record<string, string> {
   const out: Record<string, string> = {};
@@ -84,6 +88,12 @@ export default defineConfig({
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } },
     },
     {
+      // The app with no Clerk or database keys: it must boot, browse, and explain itself.
+      name: "public-no-auth",
+      testDir: "./e2e/public-no-auth",
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${NO_AUTH_WEB_PORT}` },
+    },
+    {
       name: "authed",
       testDir: "./e2e/authed",
       use: { ...devices["Desktop Chrome"] },
@@ -102,11 +112,26 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: WEB_COMMAND,
+      command: webCommand(WEB_PORT),
       url: `http://localhost:${WEB_PORT}/markets`,
-      env: { ...webSecrets(), API_URL, NEXT_PUBLIC_API_URL: API_URL },
+      env: { ...webSecrets(), NEXT_PUBLIC_API_URL: API_URL },
       reuseExistingServer: !process.env.CI,
       // A cold production build can take a while on a CI runner.
+      timeout: process.env.CI ? 300_000 : 120_000,
+    },
+    {
+      command: webCommand(NO_AUTH_WEB_PORT),
+      url: `http://localhost:${NO_AUTH_WEB_PORT}/markets`,
+      env: {
+        // Explicitly empty, so neither the process environment nor the root `.env` supplies them.
+        NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "",
+        CLERK_SECRET_KEY: "",
+        DATABASE_URL: "",
+        NEXT_PUBLIC_API_URL: API_URL,
+        // Its own build output, so it does not clash with the server above.
+        NEXT_DIST_DIR: ".next-no-auth",
+      },
+      reuseExistingServer: !process.env.CI,
       timeout: process.env.CI ? 300_000 : 120_000,
     },
   ],

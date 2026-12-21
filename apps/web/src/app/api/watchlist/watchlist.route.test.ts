@@ -1,12 +1,8 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const auth = vi.fn();
 vi.mock("@clerk/nextjs/server", () => ({ auth: () => auth() }));
-
-vi.mock("@/lib/api", () => ({
-  fetchStocks: async () => ["AAPL", "MSFT"].map((symbol) => ({ symbol, name: symbol })),
-}));
 
 // In-memory fake of the data-access module: a Map of user id to a set of Symbols.
 const db = new Map<string, Set<string>>();
@@ -26,9 +22,36 @@ import { GET } from "./route";
 const ctx = (symbol: string) => ({ params: Promise.resolve({ symbol }) });
 const req = (method: string) => new Request("http://test/api/watchlist/AAPL", { method });
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+  auth.mockReset();
+});
+
 beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "pk_test_x");
+  vi.stubEnv("CLERK_SECRET_KEY", "sk_test_x");
   db.clear();
   auth.mockResolvedValue({ userId: "user_1" });
+});
+
+describe("without Clerk keys", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "");
+    vi.stubEnv("CLERK_SECRET_KEY", "");
+  });
+
+  it("answers 503 auth_not_configured to GET, PUT and DELETE without calling auth()", async () => {
+    for (const res of [
+      await GET(),
+      await PUT(req("PUT"), ctx("AAPL")),
+      await DELETE(req("DELETE"), ctx("AAPL")),
+    ]) {
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ code: "auth_not_configured" });
+    }
+    expect(auth).not.toHaveBeenCalled();
+    expect(db.size).toBe(0);
+  });
 });
 
 describe("signed out", () => {
@@ -66,6 +89,11 @@ describe("PUT /api/watchlist/:symbol", () => {
     await PUT(req("PUT"), ctx("AAPL"));
     expect((await PUT(req("PUT"), ctx("AAPL"))).status).toBe(204);
     expect(await (await GET()).json()).toEqual({ symbols: ["AAPL"] });
+  });
+
+  it("validates against the shared Market list, not the feed", async () => {
+    // NVDA is in the Market though no test data names it.
+    expect((await PUT(req("PUT"), ctx("NVDA"))).status).toBe(204);
   });
 
   it("answers 404 unknown_symbol for a well-formed Symbol outside the Market", async () => {

@@ -11,6 +11,7 @@ src/features/
   market/         the Market list, search, sort, tabs, Movers, split view
   marketing/      the landing page: hero with the mascot, live ticker strip, features, coming later
   stock/          detail view, price chart (line and candles), Period tabs, Candle fetching
+  auth/           AuthProvider and useAppAuth: Clerk when configured, the "sign-in isn't set up" dialog when not
   watchlist/      star button, Watchlist query and optimistic toggle, server/ (Drizzle store)
 src/components/   shared UI: layout, empty state, shadcn primitives in ui/
 src/db/           Drizzle schema and Neon client
@@ -18,7 +19,7 @@ src/lib/          feed API client, formatting, query provider
 drizzle/          generated SQL migrations
 ```
 
-Rules (ADR-0004, ADR-0005): server components render only the shell and static Stock names; anything with a price, change, chart or connection status is a client component with a fixed-width skeleton. Request/response data lives in TanStack Query, Ticks in the Zustand store. A feature exposes its public surface through `index.ts`. The selected Stock, tab and sort are URL state (`?symbol=`, `?tab=watchlist`, `?sort=`).
+Rules (ADR-0004, ADR-0005): server components render only the shell and static Stock names (the shared Market list in `@sarwatch/protocol`, no fetch); anything with a price, change, chart or connection status is a client component with a fixed-width skeleton. Request/response data lives in TanStack Query, Ticks in the Zustand store. A feature exposes its public surface through `index.ts`. The selected Stock, tab and sort are URL state (`?symbol=`, `?tab=watchlist`, `?sort=`).
 
 ## Environment
 
@@ -27,10 +28,12 @@ Read from the root `.env` (see `.env.example`; `next.config.ts` loads it). On Ve
 | Variable | Where | Meaning |
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | browser | Feed base URL; the WebSocket URL swaps `http` for `ws` |
-| `API_URL` | server | Feed base URL for server components (`GET /stocks`) |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | both | Clerk publishable key; the app does not boot without it |
-| `CLERK_SECRET_KEY` | server | Clerk secret key |
-| `DATABASE_URL` | server | Neon connection string for the Watchlist |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | both | Clerk publishable key. Optional: without it the app mounts no `ClerkProvider` and Sign in explains how to enable it |
+| `CLERK_SECRET_KEY` | server | Clerk secret key. Optional: without it (or the publishable key) the proxy does nothing and `/api/watchlist` answers 503 `auth_not_configured` |
+| `DATABASE_URL` | server | Neon connection string for the Watchlist. Optional |
+| `NEXT_DIST_DIR` | build | Next output directory, default `.next`. The `public-no-auth` E2E server sets it so its build does not clash |
+
+Availability is decided in one place, `src/lib/auth-config.ts` (`isClerkUiConfigured` for the layout, `isClerkConfigured` for the proxy and the Watchlist routes), and components read auth through `useAppAuth` from `features/auth`, never Clerk's hooks. See the README's "Enable sign-in and watchlists".
 
 ## Scripts
 

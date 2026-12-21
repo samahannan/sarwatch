@@ -20,8 +20,8 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"],
-      "env": ["API_URL", "NEXT_PUBLIC_*"]
+      "env": ["NEXT_PUBLIC_*"]
     },
-    "dev": { "cache": false, "persistent": true, "env": ["API_URL", "NEXT_PUBLIC_*"] }
+    "dev": { "cache": false, "persistent": true, "env": ["NEXT_PUBLIC_*"] }
   }
 }

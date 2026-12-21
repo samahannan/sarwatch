@@ -144,7 +144,6 @@ describe("phone layout (below 720px)", () => {
     expect(links[0]).toHaveAttribute("href", "/markets/AAPL");
     expect(within(rowList()).queryAllByRole("button", { pressed: true })).toHaveLength(0);
     expect(screen.queryByRole("heading", { level: 2, name: "Apple Inc." })).toBeNull();
-    expect(screen.getByRole("region", { name: "Indices" })).toBeInTheDocument();
   });
 
   it("renders the pane shell for CSS to show, with a skeleton and no live content", () => {
@@ -157,10 +156,11 @@ describe("phone layout (below 720px)", () => {
     expect(within(pane).queryByRole("list", { name: "Top movers today" })).toBeNull();
   });
 
-  it("hides the phone indices and movers from the desktop breakpoint by CSS", () => {
+  it("hides the phone movers from the desktop breakpoint by CSS", () => {
     stubDesktop(false);
     setup();
-    const phoneExtras = screen.getByRole("region", { name: "Indices" }).parentElement;
+    const phoneExtras = screen.getByRole("list", { name: "Top movers today" }).parentElement
+      ?.parentElement;
     expect(phoneExtras).toHaveClass("desk:hidden");
     expect(phoneExtras).toContainElement(screen.getByRole("list", { name: "Top movers today" }));
   });
@@ -342,7 +342,7 @@ describe("split view (from 720px)", () => {
     expect(within(pane).queryByRole("link", { name: /Markets$/ })).toBeNull();
   });
 
-  it("moves Indices and the movers into the pane sidebar, five rows that select", async () => {
+  it("moves the movers into the pane sidebar, five rows that select", async () => {
     const user = userEvent.setup();
     const feed = setup();
     feed.snapshot("AAPL", 101, 100);
@@ -350,13 +350,11 @@ describe("split view (from 720px)", () => {
     feed.snapshot("NVDA", 95, 100);
     feed.snapshot("TSLA", 110, 100);
 
-    // Only the pane carries them: the left column's phone sections are gone.
-    expect(screen.getAllByRole("region", { name: "Indices" })).toHaveLength(1);
+    // Only the pane carries them: the left column's phone row is gone.
     const movers = await screen.findByRole("list", { name: "Top movers today" });
     expect(screen.getAllByRole("list", { name: "Top movers today" })).toHaveLength(1);
     const pane = screen.getByRole("region", { name: "Apple Inc." });
     expect(pane).toContainElement(movers);
-    expect(pane).toContainElement(screen.getByRole("region", { name: "Indices" }));
 
     const tiles = await within(movers).findAllByRole("button");
     expect(tiles).toHaveLength(4); // only four Symbols have quotes here

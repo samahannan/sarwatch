@@ -2,11 +2,13 @@
 
 A restyle of sarwatch. Functionality, information architecture, routes, states and copy are unchanged; this document covers only theme, look and feel, and type. It was derived from the design boards exported as "Trade redesign" (boards titled "… · Martistel look"), unpacked into `templates/` and captured in `screens/`. Where this document and a template disagree, the template wins for visuals and the original `../SARWATCH-HANDOFF.md` wins for behaviour and states.
 
+> **Note (ticket #46): Indices are dropped from the app.** The board shows an Indices block (S&P 500, Nasdaq 100, Dow Jones, each a dash and a Soon tag) in the phone column under the search and in the desktop pane sidebar under the movers. Both are removed: the app has no index data, so the block was only a placeholder. Wherever this document or a template mentions "indices", ignore it. Fundamentals and the disabled trade actions stay, and the marketing page's "Indices and key stats" Soon item stays.
+
 ## What is in this folder
 
 | Path | What it is |
 |---|---|
-| `templates/market-list.dc.html` | Stock list (phone layout) with search, indices, movers, tabs and rows. Inline styles; colour tokens appear as `{{c.bg}}`, `{{c.ink}}` and so on. |
+| `templates/market-list.dc.html` | Stock list (phone layout) with search, indices (dropped, see note below), movers, tabs and rows. Inline styles; colour tokens appear as `{{c.bg}}`, `{{c.ink}}` and so on. |
 | `templates/detail-and-split-pane.dc.html` | Stock detail; also the desktop split view's right pane (`embed`). |
 | `templates/marketing-page.dc.html` | Marketing page sections. |
 | `templates/mascot.dc.html` | Mascot markup, keyframes and props. |
@@ -47,7 +49,7 @@ Dark values that fail the contrast test may be nudged; keep the hue family.
 ## Type
 
 - **Body: Figtree** (weights 300–900 available; use 500 as the default body weight, 600 for labels and names, 700 for emphasis). Fallback `Figtree, Inter, system-ui, -apple-system, 'Segoe UI', sans-serif`. Base 15px / 20px, `tabular-nums`, antialiased.
-- **Display: Sora** (weights 100–800). Fallback `Sora, Figtree, sans-serif`. Used for: the page title ("markets", 28 / 32, 700, -0.03em, lowercase, colour `accent`), section titles ("today", "fundamentals", "top movers today", "indices": 14 / 20, 700, lowercase, `ink`), the big price (Sora 700, -0.03em, same sizes as before: 40 phone, 56 desktop, 44 pane), tab and nav labels (12 / 20, 500, lowercase in the list template), the marketing H1 (Sora 800, orange `accent`), marketing H2s (Sora 700, lowercase, e.g. "what's in the app"), feature card titles (Sora 700, lowercase, `accent` on the cream card, `on-panel` on coloured cards), the logo wordmark stays the SVG.
+- **Display: Sora** (weights 100–800). Fallback `Sora, Figtree, sans-serif`. Used for: the page title ("markets", 28 / 32, 700, -0.03em, lowercase, colour `accent`), section titles ("today", "fundamentals", "top movers today": 14 / 20, 700, lowercase, `ink`), the big price (Sora 700, -0.03em, same sizes as before: 40 phone, 56 desktop, 44 pane), tab and nav labels (12 / 20, 500, lowercase in the list template), the marketing H1 (Sora 800, orange `accent`), marketing H2s (Sora 700, lowercase, e.g. "what's in the app"), feature card titles (Sora 700, lowercase, `accent` on the cream card, `on-panel` on coloured cards), the logo wordmark stays the SVG.
 - Load both through `next/font/google` (self-hosted at build), with `display: swap`. Remove Geist.
 - Lowercase is a display convention for Sora headings only; body copy, buttons, names and Symbols keep normal case.
 
@@ -96,7 +98,7 @@ Supersedes the "fixed to the viewport, the pane scrolls on its own" rule of hand
 
 - The **page scrolls**. The right pane is in normal flow with no overflow. The app bar is sticky.
 - The **left section** (title, search, tabs, sort, column header, rows) is `position: sticky` below the app bar at `calc(100dvh - var(--app-bar-h) - var(--footer-h))` (`--footer-h` is the 64px footer plus 8px page padding, so the section ends short of the page end and stays pinned through the last scroll); its row list is the scroller (and the desktop virtualiser's scroll element). `--app-bar-h` is 56px on a phone and 64px from 720px.
-- The pane is the detail on the left and a 176px sidebar on the right: **Top movers today** as five full-width rows (Symbol over price, Change % pill; coral, sky, fill in turn), then **Indices** stacked. No horizontal scrolling. The sidebar sits beside the detail from about 1192px windows (560px of pane width); below that it drops under the detail, as columns that stack to one when narrow.
+- The pane is the detail on the left and a 176px sidebar on the right: **Top movers today** as five full-width rows (Symbol over price, Change % pill; coral, sky, fill in turn), and nothing under it (Indices were dropped, see below). No horizontal scrolling. The sidebar sits beside the detail from about 1192px windows (560px of pane width); below that it drops under the detail, as columns that stack to one when narrow.
 - The Watchlist tab hides the sidebar; the detail takes the whole pane.
 - Phone unchanged: horizontal mover tiles.
 

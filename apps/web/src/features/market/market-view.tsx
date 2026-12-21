@@ -1,16 +1,15 @@
 "use client";
 
-import { useAuth, useClerk } from "@clerk/nextjs";
 import type { Stock } from "@sarwatch/protocol";
 import { SearchX, Star, TriangleAlert } from "lucide-react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { type ReadonlyURLSearchParams, usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
+import { useAppAuth } from "@/features/auth";
 import { useThrottledSortedSymbols } from "@/features/feed";
 import { useWatchlist } from "@/features/watchlist";
 import { useIsDesktop } from "@/lib/use-is-desktop";
-import { IndicesRow } from "./indices-row";
 import { MarketList } from "./market-list";
 import type { MarketTab } from "./market-tabs";
 import { MarketTabs, TABPANEL_ID, tabId } from "./market-tabs";
@@ -25,24 +24,48 @@ import { WatchlistSkeleton } from "./watchlist-skeleton";
 export const SEARCH_DEBOUNCE_MS = 150;
 
 /**
- * The /markets body. Phone: search, indices, movers, controls and the list in one column. From
+ * The /markets body. Phone: search, movers, controls and the list in one column. From
  * 720px: a split view, the list pinned on the left and the selected Stock on the right while the
  * page scrolls (handoff 5.2). Both shells are in the server HTML and CSS picks one at `desk`; JS
  * (`useIsDesktop`) only decides the list's virtualiser and whether the pane's live content mounts.
  * `header` is the server-rendered title row and banner, shown above the search.
  */
-export function MarketView({ stocks, header }: { stocks: Stock[]; header?: ReactNode }) {
+export function MarketView(props: MarketViewProps) {
+  // Reading the URL's query makes a static page bail out to the client at the nearest Suspense
+  // boundary. The fallback is the same view for an empty query (the default: All tab, A to Z), so
+  // the static HTML is the full Market list and the first client render replaces it in place.
+  return (
+    <Suspense fallback={<MarketViewBody {...props} searchParams={NO_PARAMS} />}>
+      <MarketViewWithUrl {...props} />
+    </Suspense>
+  );
+}
+
+const NO_PARAMS = new URLSearchParams();
+
+interface MarketViewProps {
+  stocks: Stock[];
+  header?: ReactNode;
+}
+
+function MarketViewWithUrl(props: MarketViewProps) {
+  return <MarketViewBody {...props} searchParams={useSearchParams()} />;
+}
+
+function MarketViewBody({
+  stocks,
+  header,
+  searchParams,
+}: MarketViewProps & { searchParams: ReadonlyURLSearchParams | URLSearchParams }) {
   const desk = useIsDesktop();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
   // The URL is the source of truth, so back/forward and later navigations apply.
   const sort = parseSort(searchParams.get("sort"));
   const tab: MarketTab = searchParams.get("tab") === "watchlist" ? "watchlist" : "all";
-  const { isSignedIn } = useAuth();
-  const { openSignIn } = useClerk();
+  const { isSignedIn, openSignIn } = useAppAuth();
   const watchlist = useWatchlist();
 
   // The input is instant; the list follows after a short pause in typing.
@@ -175,7 +198,6 @@ export function MarketView({ stocks, header }: { stocks: Stock[]; header?: React
             movers a second time. */}
         {!searching && !desk && tab === "all" && (
           <div className="desk:hidden">
-            <IndicesRow />
             <MoversRow symbols={symbols} />
           </div>
         )}
@@ -198,7 +220,7 @@ export function MarketView({ stocks, header }: { stocks: Stock[]; header?: React
               icon={Star}
               title="Sign in to see your watchlist"
               body="Your starred stocks are saved to your account."
-              action={{ label: "Sign in", onClick: () => openSignIn() }}
+              action={{ label: "Sign in", onClick: openSignIn }}
               variant="primary"
               titleAs="h2"
             />

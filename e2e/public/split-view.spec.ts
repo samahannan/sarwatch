@@ -158,7 +158,6 @@ test("the Watchlist tab hides the sidebar", async ({ page }) => {
     "true",
   );
   await expect(page.getByRole("list", { name: "Top movers today" })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Indices" })).toHaveCount(0);
 });
 
 test("at 800px the pane keeps at least 300px and the list switches to stacked figures", async ({
@@ -188,14 +187,11 @@ test("at 800px the pane keeps at least 300px and the list switches to stacked fi
     .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
   expect(columns).toBe(2);
 
-  // The sidebar drops under the detail; with no room for two columns, indices stack under the movers.
+  // The sidebar drops under the detail.
   await expect(moverRows(page)).toHaveCount(5, { timeout: 15_000 });
   const detailY = (await heading.boundingBox())?.y ?? 0;
   const moversBox = await moverRows(page).first().boundingBox();
   expect(moversBox?.y ?? 0).toBeGreaterThan(detailY + 200);
-  const indicesBox = await page.getByRole("region", { name: "Indices" }).boundingBox();
-  const lastMover = await moverRows(page).last().boundingBox();
-  expect(indicesBox?.y ?? 0).toBeGreaterThan((lastMover?.y ?? 0) + (lastMover?.height ?? 0) - 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
@@ -245,9 +241,12 @@ test("no layout shift between the server HTML and the hydrated page", async ({
       };
     });
 
-  // Without JavaScript the page is exactly the server HTML, laid out by CSS alone.
-  const bare = await browser.newContext({ javaScriptEnabled: false, viewport, baseURL });
+  // With the app's scripts blocked the page is exactly the server HTML, laid out by CSS alone. Only
+  // the inline scripts run: they are what swaps the streamed page in for loading.tsx's skeleton,
+  // so a context with JavaScript off would measure the skeleton instead.
+  const bare = await browser.newContext({ viewport, baseURL });
   const barePage = await bare.newPage();
+  await barePage.route(/\/_next\/static\/.*\.js/, (route) => route.abort());
   await barePage.goto("/markets");
   const before = await measure(barePage);
   await bare.close();
@@ -272,7 +271,7 @@ test("no layout shift between the server HTML and the hydrated page", async ({
   }
 });
 
-test("the phone-only movers list and indices are not visible at 1280px", async ({ page }) => {
+test("the phone-only movers list is not visible at 1280px", async ({ page }) => {
   await page.goto("/markets");
   await expect(rowButton(page, 0)).toHaveAttribute("aria-pressed", "true");
   // Wait for the pane's movers; the phone row is hidden by CSS and not mounted on a desktop.
@@ -281,7 +280,6 @@ test("the phone-only movers list and indices are not visible at 1280px", async (
     .getByRole("list", { name: "Top movers today" })
     .evaluateAll((els) => els.filter((el) => (el as HTMLElement).offsetParent !== null).length);
   expect(visibleLists).toBe(1);
-  await expect(page.getByRole("region", { name: "Indices" })).toHaveCount(1);
 });
 
 test("app pages pad scroll targets below the sticky app bar; the marketing page does not", async ({

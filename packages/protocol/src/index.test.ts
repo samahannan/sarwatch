@@ -110,3 +110,14 @@ describe("CandlesQuerySchema", () => {
     );
   });
 });
+
+describe("Market list", () => {
+  it("has 100 unique, well-formed Symbols", async () => {
+    const { MARKET_STOCKS, findMarketStock, SymbolSchema } = await import("./index");
+    expect(MARKET_STOCKS).toHaveLength(100);
+    expect(new Set(MARKET_STOCKS.map((s) => s.symbol)).size).toBe(100);
+    for (const s of MARKET_STOCKS) expect(SymbolSchema.safeParse(s.symbol).success).toBe(true);
+    expect(findMarketStock("AAPL")?.name).toBe("Apple Inc.");
+    expect(findMarketStock("ZZZZ")).toBeUndefined();
+  });
+});

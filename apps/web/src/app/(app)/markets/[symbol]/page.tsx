@@ -1,25 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { findMarketStock, MARKET_STOCKS } from "@sarwatch/protocol";
 import { StockDetail, StockHeader } from "@/features/stock";
 import { StarButton } from "@/features/watchlist";
-import { fetchStocks } from "@/lib/api";
+// The Market is a static list (no feed request), so every Stock page is prerendered at build.
+// Any other Symbol renders on demand and ends in `notFound()`.
+export function generateStaticParams() {
+  return MARKET_STOCKS.map(({ symbol }) => ({ symbol }));
+}
 
-export const dynamic = "force-dynamic";
-
-async function findStock(symbol: string) {
-  return (await fetchStocks()).find((s) => s.symbol === symbol.toUpperCase());
+function findStock(symbol: string) {
+  return findMarketStock(symbol.toUpperCase());
 }
 
 export async function generateMetadata({
   params,
 }: PageProps<"/markets/[symbol]">): Promise<Metadata> {
-  const stock = await findStock((await params).symbol);
+  const stock = findStock((await params).symbol);
   return { title: stock ? `${stock.symbol} · Sarwatch` : "Not found · Sarwatch" };
 }
 
 export default async function StockPage({ params }: PageProps<"/markets/[symbol]">) {
-  const stock = await findStock((await params).symbol);
+  const stock = findStock((await params).symbol);
   if (!stock) notFound();
   const { symbol, name } = stock;
 

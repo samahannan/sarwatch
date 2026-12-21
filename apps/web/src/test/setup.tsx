@@ -51,8 +51,14 @@ vi.mock("@/features/watchlist", () => ({
   }),
 }));
 
-// The market view reads the auth state; tests that care mock this module themselves.
-vi.mock("@clerk/nextjs", () => ({
-  useAuth: () => ({ isSignedIn: false }),
-  useClerk: () => ({ openSignIn: vi.fn() }),
+// Components read the auth state through `useAppAuth`; tests that care mock this module
+// themselves, and `features/auth` has its own tests against the real provider.
+vi.mock("@/features/auth", () => ({
+  useAppAuth: () => ({
+    isLoaded: true,
+    isSignedIn: false,
+    userId: null,
+    configured: true,
+    openSignIn: vi.fn(),
+  }),
 }));

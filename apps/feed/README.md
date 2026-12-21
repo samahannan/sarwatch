@@ -30,7 +30,7 @@ At startup the feed logs `allowed origins: ...`. A WebSocket upgrade from a disa
 ## HTTP
 
 - `GET /health` returns `{"ok":true}`.
-- `GET /stocks` returns `{"stocks":[{"symbol":"AAPL","name":"Apple Inc."}, ...]}`, the whole Market (the data lives in `src/market-data.ts`).
+- `GET /stocks` returns `{"stocks":[{"symbol":"AAPL","name":"Apple Inc."}, ...]}`, the whole Market. Symbols and names come from the shared list in `@sarwatch/protocol` (`MARKET_STOCKS`), which the web app renders without calling this endpoint; base prices and volatilities are this server's own data in `src/market-data.ts`, and a test checks the two cover the same Symbols.
 
 - `GET /candles?symbol=AAPL&resolution=5&from=<ms>&to=<ms>` returns Candles aggregated from the price model.
   - `symbol`: a Market Symbol (404 `{"code":"unknown_symbol"}` otherwise).

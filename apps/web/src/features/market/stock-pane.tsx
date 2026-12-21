@@ -2,14 +2,13 @@
 
 import type { Stock } from "@sarwatch/protocol";
 import { StockDetail, StockHeader } from "@/features/stock";
-import { IndicesRow } from "./indices-row";
 import { MoversRow } from "./movers-row";
 
 const TITLE_ID = "pane-stock-title";
 
 /**
- * Split-view right pane (handoff 5.2): the selected Stock in embed mode with a sidebar of Movers and Indices.
- * Indices and Movers belong to the whole Market, so they are hidden on the Watchlist tab
+ * Split-view right pane (handoff 5.2): the selected Stock in embed mode with a sidebar of Movers.
+ * Movers belong to the whole Market, so they are hidden on the Watchlist tab
  * (handoff 5.1), where a Mover outside the Watchlist could not be selected anyway.
  */
 export function StockPane({
@@ -23,7 +22,7 @@ export function StockPane({
   /** Every Symbol in the Market: the Movers are ranked across all of them. */
   symbols: readonly string[];
   onSelect: (symbol: string) => void;
-  /** False on the Watchlist tab: no sidebar of Indices and Movers. */
+  /** False on the Watchlist tab: no sidebar of Movers. */
   showMarketExtras?: boolean;
   /** True on a desktop: mounts the live content. Phones never subscribe or fetch for the pane. */
   live: boolean;
@@ -49,7 +48,6 @@ export function StockPane({
           // Beside the detail from 560px of pane width; below that, under it, as columns that stack when narrow.
           <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] items-start gap-6 @min-[560px]:flex @min-[560px]:w-44 @min-[560px]:shrink-0 @min-[560px]:flex-col @min-[560px]:gap-8">
             <MoversRow symbols={symbols} onSelect={onSelect} orientation="vertical" compact />
-            <IndicesRow stacked />
           </div>
         )}
       </div>
@@ -58,7 +56,7 @@ export function StockPane({
 }
 
 /** Fixed-size placeholders for the server HTML, so the pane is laid out before it has content. */
-function PaneSkeleton({ sidebar }: { sidebar: boolean }) {
+export function PaneSkeleton({ sidebar }: { sidebar: boolean }) {
   return (
     <div aria-hidden="true" data-testid="pane-skeleton">
       <div className="flex gap-6">

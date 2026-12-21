@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Closing, ComingLater, FeaturesSection, Hero, TickerStrip } from "@/features/marketing";
-import { fetchStocks } from "@/lib/api";
+import { MARKET_STOCKS } from "@sarwatch/protocol";
 
 export const metadata: Metadata = {
   title: "Sarwatch",
@@ -9,18 +9,13 @@ export const metadata: Metadata = {
 };
 
 // The page renders no prices on the server (the strip and the mascot fill in from the browser's
-// feed), only the number of Stocks, so it is prerendered and refreshed hourly like the Market's
-// own fetch.
-export const revalidate = 3600;
-
-export default async function MarketingPage() {
-  // No feed server at build time, or an outage later, must not take the landing page down: it
-  // renders without the count and without the strip, and the next hourly refresh fills them in.
-  const stocks = await fetchStocks().catch(() => null);
+// feed), only the Market's names and count from the shared list, so it is static and needs no
+// feed server to build or to serve.
+export default function MarketingPage() {
   return (
     <>
-      <Hero count={stocks?.length} />
-      {stocks && <TickerStrip stocks={stocks} />}
+      <Hero count={MARKET_STOCKS.length} />
+      <TickerStrip stocks={[...MARKET_STOCKS]} />
       <FeaturesSection />
       <ComingLater />
       <Closing />
