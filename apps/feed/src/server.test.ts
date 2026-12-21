@@ -12,7 +12,7 @@ import WebSocket from "ws";
 import { resolvePort } from "./config.js";
 import { MARKET } from "./market-data.js";
 import { createFeedServer, type FeedServer, type FeedServerOptions } from "./server.js";
-import { dayStats, prevClose, priceAt } from "./simulation.js";
+import { CandleCache, dayStats, prevClose, priceAt } from "./simulation.js";
 
 const FIXED = Date.UTC(2026, 5, 15, 12, 0, 0);
 const open: Array<{ close(): unknown }> = [];
@@ -193,6 +193,31 @@ describe("GET /candles", () => {
     expect((await json(res)).code).toBe("too_many_candles");
   });
 
+  it("accepts exactly 400 Candles and rejects 401", async () => {
+    const { port } = await start({ clock });
+    const bucket = 5 * 60_000;
+    const to = Math.floor(FIXED / bucket) * bucket;
+    const ok = await get(port, `symbol=AAPL&resolution=5&from=${to - 400 * bucket}&to=${to}`);
+    expect(ok.status).toBe(200);
+    expect((await json(ok)).candles).toHaveLength(400);
+    const over = await get(port, `symbol=AAPL&resolution=5&from=${to - 401 * bucket}&to=${to}`);
+    expect(over.status).toBe(400);
+    expect(await json(over)).toMatchObject({ code: "too_many_candles" });
+  });
+
+  it("serves closed Candles from the cache on a repeated request", async () => {
+    const candleCache = new CandleCache();
+    const { port } = await start({ seed: "x", clock, candleCache });
+    const first = await forPeriod(port, "1D");
+    const misses = candleCache.misses;
+    expect(misses).toBeGreaterThan(0);
+    const second = await forPeriod(port, "1D");
+    expect(second.body).toEqual(first.body);
+    // The open bucket is not cached (FIXED sits on a bucket boundary, so none here), nothing recomputed.
+    expect(candleCache.misses).toBe(misses);
+    expect(candleCache.hits).toBeGreaterThanOrEqual(first.body.candles.length - 1);
+  });
+
   it("sets Cache-Control scaled to the resolution and keeps CORS", async () => {
     const { port } = await start({ clock });
     const age = async (r: string) =>
@@ -209,6 +234,158 @@ describe("GET /candles", () => {
       },
     );
     expect(res.headers.get("access-control-allow-origin")).toBe("http://localhost:3000");
+  });
+});
+
+describe("rate limiting", () => {
+  const health = (port: number, headers: Record<string, string> = {}) =>
+    fetch(`http://localhost:${port}/health`, { headers });
+  const frozen = { perSecond: 1, burst: 3, now: () => 0 };
+
+  it("answers 429 with Retry-After once an IP exhausts its burst", async () => {
+    const { port } = await start({ rateLimit: frozen });
+    for (let i = 0; i < 3; i++) expect((await health(port)).status).toBe(200);
+    const res = await health(port);
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("1");
+    expect(await res.json()).toMatchObject({ code: "rate_limited" });
+  });
+
+  it("keeps CORS headers on a 429 so browsers can read it", async () => {
+    const { port } = await start({ rateLimit: frozen });
+    for (let i = 0; i < 3; i++) await health(port);
+    const res = await health(port, { origin: "http://localhost:3000" });
+    expect(res.status).toBe(429);
+    expect(res.headers.get("access-control-allow-origin")).toBe("http://localhost:3000");
+  });
+
+  it("ignores X-Forwarded-For unless the proxy is trusted", async () => {
+    const { port } = await start({ rateLimit: frozen });
+    for (let i = 0; i < 3; i++) await health(port, { "x-forwarded-for": `9.9.9.${i}` });
+    expect((await health(port, { "x-forwarded-for": "9.9.9.9" })).status).toBe(429);
+  });
+
+  it("separates clients by X-Forwarded-For when TRUST_PROXY is on, using the last entry", async () => {
+    const { port } = await start({ rateLimit: frozen, trustProxy: true });
+    // The first entry is client-supplied and spoofable; the proxy's own entry is last.
+    for (let i = 0; i < 3; i++) {
+      expect((await health(port, { "x-forwarded-for": `spoof-${i}, 1.1.1.1` })).status).toBe(200);
+    }
+    expect((await health(port, { "x-forwarded-for": "spoof-x, 1.1.1.1" })).status).toBe(429);
+    expect((await health(port, { "x-forwarded-for": "2.2.2.2" })).status).toBe(200);
+    expect((await health(port)).status).toBe(200); // no header: falls back to the socket address
+  });
+
+  it("refills with time", async () => {
+    let t = 0;
+    const { port } = await start({ rateLimit: { perSecond: 1, burst: 1, now: () => t } });
+    expect((await health(port)).status).toBe(200);
+    expect((await health(port)).status).toBe(429);
+    t = 1000;
+    expect((await health(port)).status).toBe(200);
+  });
+});
+
+describe("origin rules", () => {
+  const cors = (port: number, origin?: string) =>
+    fetch(`http://localhost:${port}/health`, { headers: origin ? { origin } : {} }).then((r) =>
+      r.headers.get("access-control-allow-origin"),
+    );
+
+  it("allows localhost in development", async () => {
+    const { port } = await start({ allowLocalhost: true });
+    expect(await cors(port, "http://localhost:3000")).toBe("http://localhost:3000");
+    const ws = await Client.connect(port, { origin: "http://localhost:3000" });
+    expect(ws.ws.readyState).toBe(WebSocket.OPEN);
+  });
+
+  it("rejects localhost in production but keeps listed origins", async () => {
+    const { port } = await start({
+      allowLocalhost: false,
+      allowedOrigins: ["https://app.example.com"],
+      logger: { warn: () => {} },
+    });
+    expect(await cors(port, "http://localhost:3000")).toBeNull();
+    await expect(Client.connect(port, { origin: "http://localhost:3000" })).rejects.toThrow();
+    expect(await cors(port, "https://app.example.com")).toBe("https://app.example.com");
+    const ok = await Client.connect(port, { origin: "https://app.example.com" });
+    expect(ok.ws.readyState).toBe(WebSocket.OPEN);
+  });
+
+  it("still serves requests and sockets that send no Origin header, in production too", async () => {
+    const { port } = await start({ allowLocalhost: false });
+    const res = await fetch(`http://localhost:${port}/stocks`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("access-control-allow-origin")).toBeNull();
+    const c = await Client.connect(port);
+    expect(c.ws.readyState).toBe(WebSocket.OPEN);
+  });
+});
+
+describe("socket limits", () => {
+  it("caps concurrent connections per IP and frees the slot on close", async () => {
+    const { port } = await start({ socketLimits: { connectionsPerIp: 2 } });
+    const a = await Client.connect(port);
+    await Client.connect(port);
+    await expect(Client.connect(port)).rejects.toThrow(/429/);
+    a.ws.close();
+    await new Promise((r) => a.ws.once("close", r));
+    await new Promise((r) => setTimeout(r, 20));
+    const again = await Client.connect(port);
+    expect(again.ws.readyState).toBe(WebSocket.OPEN);
+  });
+
+  it("counts connections per client IP when the proxy is trusted", async () => {
+    const { port } = await start({ trustProxy: true, socketLimits: { connectionsPerIp: 1 } });
+    await Client.connect(port, { "x-forwarded-for": "1.1.1.1" });
+    await Client.connect(port, { "x-forwarded-for": "2.2.2.2" });
+    await expect(Client.connect(port, { "x-forwarded-for": "1.1.1.1" })).rejects.toThrow(/429/);
+  });
+
+  it("allows the whole Market in one socket and refuses a subscription beyond the cap", async () => {
+    const { port } = await start({ meanTickIntervalMs: 60_000 });
+    const c = await Client.connect(port);
+    for (const { symbol } of MARKET) c.send({ type: "subscribe", symbol });
+    await c.waitFor((m) => m.filter((x) => x.type === "snapshot").length === MARKET.length);
+    expect(c.messages.some((m) => m.type === "error")).toBe(false);
+    expect(c.ws.readyState).toBe(WebSocket.OPEN);
+  });
+
+  it("limits subscriptions per socket, ignoring repeats and freeing slots on unsubscribe", async () => {
+    const { port } = await start({
+      meanTickIntervalMs: 60_000,
+      socketLimits: { subscriptionsPerSocket: 2 },
+    });
+    const c = await Client.connect(port);
+    c.send({ type: "subscribe", symbol: "AAPL" });
+    c.send({ type: "subscribe", symbol: "MSFT" });
+    c.send({ type: "subscribe", symbol: "AAPL" }); // already subscribed: not a new slot
+    c.send({ type: "subscribe", symbol: "KO" });
+    await c.waitFor((m) => m.some((x) => x.type === "error"));
+    expect(c.messages.find((m) => m.type === "error")).toMatchObject({
+      code: "too_many_subscriptions",
+      symbol: "KO",
+    });
+    expect(c.ws.readyState).toBe(WebSocket.OPEN);
+    c.send({ type: "unsubscribe", symbol: "AAPL" });
+    c.send({ type: "subscribe", symbol: "KO" });
+    await c.waitFor((m) => m.filter((x) => x.type === "snapshot").length === 4);
+  });
+
+  it("closes a socket with 1008 when it sends more than the allowed message rate", async () => {
+    const { port } = await start({ socketLimits: { messagesPerSecond: 1, messageBurst: 5 } });
+    const c = await Client.connect(port);
+    const closed = new Promise<number>((resolve) => c.ws.once("close", (code) => resolve(code)));
+    for (let i = 0; i < 20; i++) c.send({ type: "pong" });
+    expect(await closed).toBe(1008);
+  });
+
+  it("keeps a socket that stays within the rate", async () => {
+    const { port } = await start({ socketLimits: { messagesPerSecond: 50, messageBurst: 150 } });
+    const c = await Client.connect(port);
+    for (let i = 0; i < 100; i++) c.send({ type: "pong" });
+    await new Promise((r) => setTimeout(r, 100));
+    expect(c.ws.readyState).toBe(WebSocket.OPEN);
   });
 });
 

@@ -114,7 +114,7 @@ CONTEXT.md             glossary of domain terms
 | Playwright `public`, `public-mobile` | Desktop and 390px browser flows against the real feed with a fixed seed, plus axe, keyboard, roles and reduced-motion audits | `e2e/public/` | `pnpm e2e --project=public --project=public-mobile` |
 | Playwright `authed` | Star, Watchlist tab, unstar, persistence, signed in as a Clerk test user against the real database | `e2e/authed/` ([setup](e2e/authed/README.md)) | `pnpm e2e --project=authed` |
 
-`pnpm check` runs the format check, lint (Biome), typecheck (including `e2e/`) and every Vitest test through Turborepo. It does not run Playwright. CI (`.github/workflows/ci.yml`) runs `check` and `build` in one job, the `public` and `public-mobile` projects in an `e2e` job, and `authed` in a separate `e2e-authed` job that is skipped with a notice when the Clerk and database secrets are missing (pull requests from forks). One-time browser install: `pnpm e2e:install`. Playwright boots its own feed (port 4100, seed `e2e-fixed`) and web server (port 3100); the web server reads the Clerk keys from the root `.env` or the environment, and the public projects need no database.
+`pnpm check` runs the format check, lint (Biome), typecheck (including `e2e/`) and every Vitest test through Turborepo. It does not run Playwright. CI (`.github/workflows/ci.yml`) runs `check` and `build` in one job, the `public` and `public-mobile` projects in an `e2e` job, and `authed` in a separate `e2e-authed` job that is skipped with a notice when the Clerk and database secrets are missing (pull requests from forks). One-time browser install: `pnpm e2e:install`. Playwright boots its own feed (port 4100, seed `e2e-fixed`, development mode so localhost origins are allowed) and web server (port 3100); set `E2E_FEED_PORT` and `E2E_WEB_PORT` to move them (see `e2e/ports.ts`), e.g. to run beside another suite; the web server reads the Clerk keys from the root `.env` or the environment, and the public projects need no database.
 
 ## 7. Deployment
 
@@ -127,7 +127,7 @@ Two deployables, one feed and one database for everything: the web app on Vercel
 
 ### The origins rule (read this first)
 
-The feed only accepts browsers from `localhost` and from origins listed in `ALLOWED_ORIGINS`. Anything else gets a 403 on the WebSocket upgrade and no CORS headers: the site then shows "Reconnecting...", skeleton prices and "Couldn't load the 1D chart". Set this on the Railway service:
+In development the feed accepts browsers from `localhost` and from origins listed in `ALLOWED_ORIGINS`; in production (`NODE_ENV=production`) only the listed origins, so a page served from a visitor's own machine cannot read the production feed. Anything else gets a 403 on the WebSocket upgrade and no CORS headers: the site then shows "Reconnecting...", skeleton prices and "Couldn't load the 1D chart". Set this on the Railway service:
 
 ```
 ALLOWED_ORIGINS=https://sarwatch.vercel.app,https://sarwatch-*-samahannans-projects.vercel.app
@@ -136,6 +136,8 @@ ALLOWED_ORIGINS=https://sarwatch.vercel.app,https://sarwatch-*-samahannans-proje
 `samahannans-projects` is the team slug Vercel appends to this project's preview URLs (`https://sarwatch-git-main-samahannans-projects.vercel.app`); a different team would use its own slug. The broader `https://sarwatch-*.vercel.app` is discouraged: anyone can create a Vercel project named `sarwatch-x` and its URL would match, which would let their pages read the feed from visitors' browsers. Pinning the team slug limits the wildcard to your own previews.
 
 Entries are comma-separated, scheme included, no path. A `*` matches one or more letters, digits or hyphens within a single host label (never a dot), so `https://sarwatch-*-samahannans-projects.vercel.app` covers preview URLs such as `https://sarwatch-git-feat-x-samahannans-projects.vercel.app` but not `https://sarwatch-a.b-samahannans-projects.vercel.app`, and the scheme must match. Matching is case-insensitive. A pattern whose last two labels contain `*` (such as `https://*.com`) is ignored. At startup the feed logs the list it loaded, and it logs each rejected origin once, so a wrong value is visible in the Railway logs.
+
+The check limits other sites' pages in browsers; it is not access control. Requests with no `Origin` header (curl, scripts) are still served, so the data can be scraped.
 
 ### Feed on Railway
 
@@ -149,12 +151,16 @@ The service is configured in the Railway dashboard, not from a config file: Rail
 4. Settings, Build, Watch Paths: `/apps/feed/**`, `/packages/protocol/**` and `/pnpm-lock.yaml`, so web-only changes do not redeploy the feed.
 5. Set the variables below, then Networking: generate a public domain.
 
+The feed limits abuse per client IP: HTTP requests are rate limited (20 requests/s, burst 40, then 429 with `Retry-After`), `GET /candles` is capped at 400 Candles per request, and each IP may hold 10 WebSocket connections, each with at most 100 subscriptions and 50 messages/s (burst 150; beyond that the socket is closed with code 1008). The full list is in `apps/feed/README.md`.
+
 A good deploy log shows the install, tsup's `ESM Build success`, then `node dist/main.js` starting, `feed listening on http://localhost:4000`, the `allowed origins:` line, and `healthcheck succeeded`.
 
 | Variable (Railway) | Value |
 |---|---|
 | `ALLOWED_ORIGINS` | `https://sarwatch.vercel.app,https://sarwatch-*-samahannans-projects.vercel.app` |
 | `PORT` | `4000`. Railway maps the public domain to it |
+| `NODE_ENV` | `production`. `pnpm --filter @sarwatch/feed start` already sets it, so the dashboard needs nothing extra; it turns off the localhost origin allowance |
+| `TRUST_PROXY` | `1`. Railway's proxy appends the client IP to `X-Forwarded-For`; without this every visitor shares the proxy's IP and one rate-limit bucket and one connection quota |
 | `FEED_SIMULATION_SEED` | optional; defaults to `sarwatch`. Same seed, same prices |
 
 ### Web on Vercel

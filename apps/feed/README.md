@@ -6,9 +6,9 @@ The Price Feed server: a plain Node + TypeScript process (no framework; `ws` for
 
 | Script | What it does |
 |---|---|
-| `pnpm dev` | `tsx watch src/main.ts`, reading the root `.env` |
+| `pnpm dev` | `tsx watch src/main.ts`, reading the root `.env`; `NODE_ENV` is unset, i.e. development |
 | `pnpm build` | `tsup` bundles `src/main.ts` into `dist/main.js` (ESM, Node 22). `@sarwatch/protocol` ships TypeScript source, so it is bundled in; `ws` stays an installed runtime dependency |
-| `pnpm start` | `node dist/main.js` (build first) |
+| `pnpm start` | `NODE_ENV=production node dist/main.js` (build first); this is what Railway runs, so production mode comes from the script |
 | `pnpm typecheck`, `pnpm test` | `tsc --noEmit`, Vitest |
 
 `tsx` is a dev dependency only: it serves `pnpm dev` and the Playwright run, never production.
@@ -19,9 +19,13 @@ The Price Feed server: a plain Node + TypeScript process (no framework; `ws` for
 |---|---|---|
 | `PORT` | `4000` | Port for HTTP and WebSocket |
 | `FEED_SIMULATION_SEED` | `sarwatch` | Seed of the price simulation; same seed gives the same prices |
-| `ALLOWED_ORIGINS` | empty | Comma-separated browser origins allowed in addition to localhost, used for CORS and the WebSocket upgrade Origin check. See below |
+| `ALLOWED_ORIGINS` | empty | Comma-separated browser origins allowed (plus localhost in development), used for CORS and the WebSocket upgrade Origin check. See below |
+| `NODE_ENV` | unset | `production` rejects localhost origins; anything else (development, Playwright, tests) allows them. `pnpm start` sets `production` |
+| `TRUST_PROXY` | unset | `1` takes the client IP from the last `X-Forwarded-For` entry (the one our own proxy appended; earlier entries are client-supplied). Set it on Railway; leave it off when the feed is directly exposed, where the header is spoofable |
 
 ### Allowed origins
+
+Localhost origins (`localhost`, `127.0.0.1`, `[::1]`, any port) are allowed only when `NODE_ENV` is not `production`. Requests with **no** `Origin` header (curl, scripts, server-side fetches) are always served. The Origin check limits what other sites' pages can do in a visitor's browser (CORS and the WebSocket upgrade); it is not access control, and it does not stop scraping.
 
 Entries are `scheme://host[:port]`. Exact entries match exactly. An entry may contain `*`, which matches one or more of `[a-z0-9-]` inside one host label (never a dot), anchored, with the scheme required to match: `https://sarwatch-*-myteam.vercel.app` matches `https://sarwatch-git-feat-x-myteam.vercel.app`, not `https://sarwatch-a.b-myteam.vercel.app` or `http://...`. Everything else in an entry is matched literally, and matching is case-insensitive (entries are lowercased when loaded). Entries that are not origins, or whose last two host labels contain `*` (`https://*.com`), are dropped. Production value: `ALLOWED_ORIGINS=https://sarwatch.vercel.app,https://sarwatch-*-samahannans-projects.vercel.app` (`samahannans-projects` is the team slug Vercel appends to this project's preview URLs). Avoid the broader `https://sarwatch-*.vercel.app`: anyone can create a Vercel project named `sarwatch-x`, and its URL would match.
 
@@ -36,7 +40,7 @@ At startup the feed logs `allowed origins: ...`. A WebSocket upgrade from a disa
   - `symbol`: a Market Symbol (404 `{"code":"unknown_symbol"}` otherwise).
   - `resolution`: minutes, canonical values `5`, `60`, `240`, `1440`, `10080`. The Finnhub codes `D` (1440) and `W` (10080) are accepted too. The response always reports minutes.
   - `from`, `to`: unix **milliseconds** (like Tick `ts`; not Finnhub's seconds), `from <= to`. `to` is clamped to the server clock. Use `periodRange(period, now)` from `@sarwatch/protocol` to build the range for a Period (1D starts at the Trading Day start).
-  - Invalid or missing params give 400 `{"code":"invalid_query","error":...}`; a range of more than 5000 Candles gives 400 `{"code":"too_many_candles"}`.
+  - Invalid or missing params give 400 `{"code":"invalid_query","error":...}`; a range of more than 400 Candles (1D is 288 five-minute Candles, 1Y is 365 daily ones) gives 400 `{"code":"too_many_candles"}`.
   - Buckets sit on the resolution grid (multiples of the resolution since the epoch, so daily Candles start at 00:00 UTC; weekly Candles are shifted so weeks start on Monday 00:00 UTC). `ts` is the bucket start. A Candle's `open` is the price at its start, which equals the previous Candle's `close`; the first 1D Candle opens at the Previous Close; the current partial bucket closes at the live price. High and low come from interior samples (every minute for 5-minute Candles, otherwise 12 evenly spaced points; hourly Candles share the memoised 5-minute samples with `dayStats`). Because 1D Candle wicks sample at one minute while the Today block's High and Low sample every five minutes, a wick can slightly exceed the Today High/Low.
   - Cached with `Cache-Control: public, max-age=N`: 15 s (5 min), 60 s (1 h), 120 s (4 h), 300 s (1 d, 1 w). CORS matches `/stocks`.
 
@@ -46,6 +50,20 @@ At startup the feed logs `allowed origins: ...`. A WebSocket upgrade from a disa
 ```
 
 Measured warm on one Symbol: 5Y weekly ~22 ms (262 Candles), 1D 5-minute ~10 ms (288), 1Y daily ~30 ms.
+
+## Limits
+
+All limits are per client IP (see `TRUST_PROXY`) unless noted.
+
+| Limit | Value | Over the limit |
+|---|---|---|
+| HTTP requests | token bucket, 20/s sustained, burst 40 | 429 `{"code":"rate_limited"}` with `Retry-After` (seconds); CORS headers are kept |
+| `/candles` range | 400 Candles | 400 `too_many_candles` |
+| WebSocket connections | 10 concurrent per IP | upgrade refused with 429 |
+| Subscriptions per socket | 100 (the whole Market) | `error` message, code `too_many_subscriptions`; socket stays open |
+| Client messages per socket | 50/s sustained, burst 150 (a reconnect resubscribes to all 100 Symbols at once) | socket closed with code 1008 |
+
+`/candles` memoises closed buckets in an LRU of 20,000 Candles keyed by (seed, Symbol, resolution, bucket ts); only the open bucket is computed per request. Measured on a dev machine for 400 Candles of one Symbol: about 19 ms cold for 5-minute Candles (30-40 ms for the other resolutions), about 0.3 ms warm. Memory use is bounded by the LRU (the per-day sample cache is separate).
 
 ## WebSocket protocol
 
@@ -66,6 +84,7 @@ Server to client:
 { "type": "tick", "symbol": "AAPL", "price": 228.44, "ts": 1781524801234 }
 { "type": "error", "code": "unknown_symbol", "message": "Unknown symbol ZZZZ", "symbol": "ZZZZ" }
 { "type": "error", "code": "invalid_message", "message": "Message is not valid JSON" }
+{ "type": "error", "code": "too_many_subscriptions", "message": "At most 100 subscriptions per connection", "symbol": "AAPL" }
 { "type": "ping" }
 ```
 
@@ -81,4 +100,4 @@ Server to client:
 
 ## Deployment (Railway)
 
-The service is configured in the Railway dashboard (config-as-code is closed to services that never used it): Root Directory at the repo root, build `pnpm --filter @sarwatch/feed build`, start `pnpm --filter @sarwatch/feed start`, health check `GET /health`, watch paths `/apps/feed/**`, `/packages/protocol/**`, `/pnpm-lock.yaml`. `@sarwatch/protocol` is bundled by tsup, so the runtime needs only `ws`. Variables: `PORT`, `ALLOWED_ORIGINS` and optionally `FEED_SIMULATION_SEED`. The root README's Deployment section has the full steps.
+The service is configured in the Railway dashboard (config-as-code is closed to services that never used it): Root Directory at the repo root, build `pnpm --filter @sarwatch/feed build`, start `pnpm --filter @sarwatch/feed start`, health check `GET /health`, watch paths `/apps/feed/**`, `/packages/protocol/**`, `/pnpm-lock.yaml`. `@sarwatch/protocol` is bundled by tsup, so the runtime needs only `ws`. Variables: `PORT`, `ALLOWED_ORIGINS`, `TRUST_PROXY=1` and optionally `FEED_SIMULATION_SEED`; `NODE_ENV=production` comes from the start script. The root README's Deployment section has the full steps.

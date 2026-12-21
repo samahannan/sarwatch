@@ -5,6 +5,10 @@ export interface FeedConfig {
   port: number;
   seed: string;
   allowedOrigins: string[];
+  /** Localhost origins pass the Origin check only outside production (`NODE_ENV`). */
+  allowLocalhost: boolean;
+  /** Take the client IP from `X-Forwarded-For` (set `TRUST_PROXY=1` behind a proxy like Railway's). */
+  trustProxy: boolean;
 }
 
 export function resolvePort(raw: string | undefined): number {
@@ -29,6 +33,8 @@ export function loadConfig(env: Record<string, string | undefined>): FeedConfig 
     port: resolvePort(env.PORT),
     seed: env.FEED_SIMULATION_SEED?.trim() || DEFAULT_SEED,
     allowedOrigins: parseOrigins(env.ALLOWED_ORIGINS),
+    allowLocalhost: env.NODE_ENV !== "production",
+    trustProxy: env.TRUST_PROXY === "1",
   };
 }
 
@@ -71,11 +77,17 @@ function patternFor(entry: string): RegExp | null {
 }
 
 /**
- * Localhost origins are always allowed, plus any origin listed in `allowedOrigins`. A listed
+ * Localhost origins are allowed when `allowLocalhost` (default; the feed passes false in
+ * production), plus any origin listed in `allowedOrigins`. A listed
  * entry may contain `*`, which matches one or more of `[a-z0-9-]` (so `https://sarwatch-*.vercel.app`
  * matches a preview URL but not `https://sarwatch-a.b.vercel.app`). The scheme must match.
  */
-export function isOriginAllowed(origin: string, allowedOrigins: readonly string[]): boolean {
-  if (LOCALHOST.test(origin) || allowedOrigins.includes(origin.toLowerCase())) return true;
+export function isOriginAllowed(
+  origin: string,
+  allowedOrigins: readonly string[],
+  allowLocalhost = true,
+): boolean {
+  if ((allowLocalhost && LOCALHOST.test(origin)) || allowedOrigins.includes(origin.toLowerCase()))
+    return true;
   return allowedOrigins.some((entry) => entry.includes("*") && patternFor(entry)?.test(origin));
 }

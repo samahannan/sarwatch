@@ -38,7 +38,27 @@ describe("parseOrigins", () => {
   });
 });
 
+describe("environment", () => {
+  it("allows localhost unless NODE_ENV is production", () => {
+    expect(loadConfig({}).allowLocalhost).toBe(true);
+    expect(loadConfig({ NODE_ENV: "development" }).allowLocalhost).toBe(true);
+    expect(loadConfig({ NODE_ENV: "production" }).allowLocalhost).toBe(false);
+  });
+
+  it("trusts the proxy only when TRUST_PROXY=1", () => {
+    expect(loadConfig({}).trustProxy).toBe(false);
+    expect(loadConfig({ TRUST_PROXY: "true" }).trustProxy).toBe(false);
+    expect(loadConfig({ TRUST_PROXY: "1" }).trustProxy).toBe(true);
+  });
+});
+
 describe("isOriginAllowed", () => {
+  it("rejects localhost when it is switched off, but still honours the list", () => {
+    expect(isOriginAllowed("http://localhost:3000", [], false)).toBe(false);
+    expect(isOriginAllowed("http://127.0.0.1:3000", [], false)).toBe(false);
+    expect(isOriginAllowed("https://a.app", ["https://a.app"], false)).toBe(true);
+  });
+
   const allowed = ["https://sarwatch.vercel.app", "https://sarwatch-*.vercel.app"];
 
   it("always allows localhost", () => {

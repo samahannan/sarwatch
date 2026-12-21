@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, type TestInfo, test } from "@playwright/test";
+import { FEED_SOCKET_PATTERN } from "../ports";
 
 const isDesk = (testInfo: TestInfo) => testInfo.project.name === "public";
 
@@ -97,7 +98,7 @@ test.describe("/markets", () => {
     // Proxy the page's socket to the real feed, then close it and refuse new ones (see market.spec.ts).
     let outage = false;
     const open: { close: () => Promise<void> }[] = [];
-    await page.routeWebSocket(/localhost:4100/, (ws) => {
+    await page.routeWebSocket(FEED_SOCKET_PATTERN, (ws) => {
       if (outage) {
         void ws.close();
         return;

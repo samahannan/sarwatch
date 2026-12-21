@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { FEED_SOCKET_PATTERN } from "../ports";
 
 // From 720px /markets is the split view (rows are buttons that select); on a phone rows are links.
 const isDesk = (testInfo: { project: { name: string } }) => testInfo.project.name === "public";
@@ -99,7 +100,7 @@ test("shows the reconnecting banner when the feed drops, then clears it", async 
   // outage lets the client's own reconnect reach the real server.
   let outage = false;
   const open: { close: () => Promise<void> }[] = [];
-  await page.routeWebSocket(/localhost:4100/, (ws) => {
+  await page.routeWebSocket(FEED_SOCKET_PATTERN, (ws) => {
     if (outage) {
       void ws.close();
       return;
