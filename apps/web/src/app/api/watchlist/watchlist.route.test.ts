@@ -4,6 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const auth = vi.fn();
 vi.mock("@clerk/nextjs/server", () => ({ auth: () => auth() }));
 
+vi.mock("@/lib/api", () => ({
+  fetchStocks: async () => ["AAPL", "MSFT"].map((symbol) => ({ symbol, name: symbol })),
+}));
+
 // In-memory fake of the data-access module: a Map of user id to a set of Symbols.
 const db = new Map<string, Set<string>>();
 vi.mock("@/features/watchlist/server/watchlist-store", () => ({
@@ -64,6 +68,13 @@ describe("PUT /api/watchlist/:symbol", () => {
     expect(await (await GET()).json()).toEqual({ symbols: ["AAPL"] });
   });
 
+  it("answers 404 unknown_symbol for a well-formed Symbol outside the Market", async () => {
+    const res = await PUT(req("PUT"), ctx("ZZZZ"));
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ code: "unknown_symbol" });
+    expect(db.size).toBe(0);
+  });
+
   it.each(["aapl", "TOOLONG", "A1", ""])("answers 400 for the invalid Symbol %j", async (s) => {
     expect((await PUT(req("PUT"), ctx(s))).status).toBe(400);
     expect(db.size).toBe(0);
@@ -80,5 +91,11 @@ describe("DELETE /api/watchlist/:symbol", () => {
 
   it("answers 400 for an invalid Symbol", async () => {
     expect((await DELETE(req("DELETE"), ctx("nope"))).status).toBe(400);
+  });
+
+  it("answers 404 unknown_symbol for a Symbol outside the Market", async () => {
+    const res = await DELETE(req("DELETE"), ctx("ZZZZ"));
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ code: "unknown_symbol" });
   });
 });

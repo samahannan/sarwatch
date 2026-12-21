@@ -8,7 +8,7 @@ import { StarButton } from "./star-button";
 
 const clerk = { isSignedIn: true as boolean | undefined, openSignIn: vi.fn() };
 vi.mock("@clerk/nextjs", () => ({
-  useAuth: () => ({ isSignedIn: clerk.isSignedIn }),
+  useAuth: () => ({ isSignedIn: clerk.isSignedIn, userId: clerk.isSignedIn ? "user_1" : null }),
   useClerk: () => ({ openSignIn: clerk.openSignIn }),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));

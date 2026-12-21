@@ -1,3 +1,5 @@
+import "server-only";
+
 import { and, asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { watchlistItems } from "@/db/schema";
