@@ -126,20 +126,21 @@ describe("FeaturesSection", () => {
 });
 
 describe("ComingLater", () => {
-  it("lists four items, each with a Soon tag", () => {
+  it("lists five illustrated items, each with title, Soon tag and description", () => {
     render(<ComingLater />);
     expect(screen.getByRole("heading", { level: 2, name: "What isn't here yet" })).toBeVisible();
+    expect(screen.getByText(copy.comingLater.body)).toBeVisible();
     const items = screen.getAllByRole("listitem");
-    expect(items).toHaveLength(4);
-    for (const [index, name] of [
-      "Buying and selling",
-      "Price alerts",
-      "Portfolio",
-      "Indices and key stats",
-    ].entries()) {
-      expect(within(items[index] as HTMLElement).getByText(name)).toBeVisible();
-      expect(within(items[index] as HTMLElement).getByText("Soon")).toBeVisible();
+    expect(items).toHaveLength(5);
+    for (const [index, item] of copy.comingLater.items.entries()) {
+      const li = within(items[index] as HTMLElement);
+      expect(li.getByText(item.title)).toBeVisible();
+      expect(li.getByText("Soon")).toBeVisible();
+      expect(li.getByText(item.body)).toBeVisible();
     }
+    expect(
+      document.querySelectorAll("#coming-later svg[aria-hidden]").length,
+    ).toBeGreaterThanOrEqual(5);
     expect(document.getElementById("coming-later")).toBeInTheDocument();
   });
 });

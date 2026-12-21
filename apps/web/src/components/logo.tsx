@@ -15,7 +15,7 @@ export function Logo({ className }: { className?: string }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 124.8 28"
+      viewBox="0 0 126.8 28"
       role="img"
       aria-label="Sarwatch"
       className={className}

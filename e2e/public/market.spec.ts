@@ -154,3 +154,20 @@ test("the movers row scrolls horizontally on a phone", async ({ page }, testInfo
   }));
   expect(scrollWidth).toBeGreaterThan(clientWidth);
 });
+
+test("opening a stock from far down the list lands at the top of the detail page", async ({
+  page,
+}, testInfo) => {
+  test.skip(isDesk(testInfo), "the list scrolls the window on a phone only");
+  await page.goto("/markets");
+  // Rows are virtualised: scroll first, then click one that is actually rendered mid-list.
+  const rows = page.getByRole("list", { name: "Stocks" }).getByRole("link");
+  await expect(rows.first()).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 3000));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(3000);
+  const row = rows.nth(10);
+  await expect(row).toBeVisible();
+  await row.click();
+  await expect(page).toHaveURL(/\/markets\/[A-Z.]+$/, { timeout: 20_000 });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});

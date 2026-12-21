@@ -136,6 +136,10 @@
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
+  /* Smooth only on the marketing page (its layout sets `data-marketing-page`); app pages jump. */
+  html:has([data-marketing-page]) {
+    scroll-behavior: smooth;
+  }
   body {
     @apply bg-background text-foreground type-body;
   }
@@ -308,7 +312,7 @@
   }
 }
 .ticker-track {
-  animation: ticker-slide 70s linear infinite;
+  animation: ticker-slide 120s linear infinite;
 }
 
 /*

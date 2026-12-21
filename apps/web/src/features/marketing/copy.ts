@@ -39,8 +39,30 @@ export const copy = {
   },
   comingLater: {
     heading: "What isn't here yet",
-    body: "For now Sarwatch shows prices, charts and a watchlist, and nothing else. These are planned but not built.",
-    items: ["Buying and selling", "Price alerts", "Portfolio", "Indices and key stats"],
+    body: "You can't buy or sell on Sarwatch. For now it only shows prices, charts and a watchlist. These features are planned:",
+    items: [
+      {
+        id: "buying-selling",
+        title: "Buying and selling",
+        body: "Place an order from a stock's page.",
+      },
+      {
+        id: "price-alerts",
+        title: "Price alerts",
+        body: "Get a notification when a stock reaches a price you choose.",
+      },
+      { id: "portfolio", title: "Portfolio", body: "See what you own and how it's doing." },
+      {
+        id: "indices-stats",
+        title: "Indices and key stats",
+        body: "The S&P 500, Nasdaq 100 and Dow, plus volume, market cap and P/E.",
+      },
+      {
+        id: "mobile-app",
+        title: "Mobile app",
+        body: "Use the same prices, charts and watchlist in an app on your phone.",
+      },
+    ],
   },
   closing: {
     heading: "Sarwatch is free and runs in your browser",

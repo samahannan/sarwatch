@@ -12,12 +12,8 @@ const navPill = `${navItem} text-mute group-hover:bg-fill group-aria-[current=pa
 
 export function AppBar() {
   return (
-    <header className="flex h-14 items-center gap-2 px-5 desk:h-16 desk:px-8">
-      <Link
-        href="/markets"
-        aria-label="Sarwatch home"
-        className="inline-flex min-h-11 items-center"
-      >
+    <header className="flex h-14 items-center border-b border-separator gap-2 px-5 desk:h-16 desk:px-8">
+      <Link href="/" aria-label="Sarwatch home" className="inline-flex min-h-11 items-center">
         <Logo className="h-7 w-auto" />
       </Link>
       <nav aria-label="Primary" className="ml-4 hidden items-center gap-1 desk:flex">

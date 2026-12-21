@@ -72,9 +72,15 @@ Same sections, same copy as reviewed in wave 4, new look:
 - Hero: H1 in Sora 800 `accent`; lead in Figtree 500 `mute`; primary button; right panel `sky` with 6px radius holding the mascot.
 - Ticker strip: `fill` band, Symbol Figtree 700 `ink`, price `ink`, Change in `up`/`down`.
 - "what's in the app": a full-width `sun` band; three cards with white inner previews: Price list (cream card, title `accent`), Watchlist (`coral` card), Charts (`sky` card). The inner previews are static illustrations of a row list, starred chips and a candle chart.
-- "what isn't here yet": on `bg`; four items each with an outlined geometric numeral badge (octagon, circle, diamond, pentagon), a title with a Soon tag, and a one-line description (`mute`).
+- "what isn't here yet": on `bg`; five items each with an outlined geometric numeral badge (octagon, circle, diamond, pentagon, hexagon), a title with a Soon tag, and a one-line description (`mute`).
 - Closing: full-width `sky` band, H2 Sora 700 `on-panel`, primary button.
 - Footer: `mute` Figtree 13.
+
+QA round 1 (#36):
+
+- The ticker strip runs a 120 s loop.
+- "what isn't here yet" has five Soon items, including Mobile app. Maintainer-supplied illustrations (tokenised, sources in `assets/`) replace the numeral badges and icons, and each item has a one-line description. The Mobile app illustration is drawn in-house pending an export.
+- Smooth scrolling is scoped to the marketing page (`data-marketing-page` on its layout), so app pages and route changes never animate.
 
 ## Mascot
 
