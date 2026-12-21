@@ -42,19 +42,44 @@ test("search filters, shows an empty state and clears", async ({ page }) => {
   await expect(apple).toBeVisible();
 });
 
-test("sort menu reorders the list by gain", async ({ page }) => {
+test("sort menu ranks the list by gain", async ({ page }) => {
   await page.goto("/markets");
-  const links = page.getByRole("list", { name: "Stocks" }).getByRole("link");
+  const rows = page.getByRole("list", { name: "Stocks" }).getByRole("listitem");
+  await expect(page.getByText("100 stocks · Live")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId("figures-AAPL")).toContainText(/\d/, { timeout: 10_000 });
-  const before = await links.first().innerText();
+  const firstSymbol = () => rows.first().locator(".type-caption").first().innerText();
+  const before = await firstSymbol();
 
   await page.getByRole("button", { name: /^Sort:/ }).click();
   await page.getByRole("menuitemradio", { name: "Top gainers" }).click();
-
   await expect(page).toHaveURL(/\?sort=gainers/);
   await expect(page.getByRole("button", { name: "Sort: Top gainers" })).toBeVisible();
-  await expect(links.first()).toContainText("▲");
-  expect(await links.first().innerText()).not.toBe(before);
+
+  // Signed change percent of a row: the glyph carries the direction, the figures are unsigned.
+  const changePercents = async (count: number) => {
+    const values: number[] = [];
+    for (let i = 0; i < count; i++) {
+      const text = await rows
+        .nth(i)
+        .getByTestId(/^figures-/)
+        .innerText();
+      const match = text.match(/([▲▼])[^(]*\(([\d.,]+)%\)/);
+      if (!match) return [];
+      values.push((match[1] === "▼" ? -1 : 1) * Number(match[2]?.replace(/,/g, "")));
+    }
+    return values;
+  };
+  // Ranking follows the live prices on a 3 s throttle, so poll for a settled, ordered state.
+  await expect
+    .poll(
+      async () => {
+        const [a = 0, b = 0, c = 0] = await changePercents(3);
+        return (await firstSymbol()) !== before && a >= b && b >= c;
+      },
+      { timeout: 15_000, intervals: [500] },
+    )
+    .toBe(true);
+  expect((await changePercents(1))[0]).toBeGreaterThan(0);
 });
 
 test("shows the reconnecting banner when the feed drops, then clears it", async ({ page }) => {

@@ -5,6 +5,12 @@ const FEED_PORT = 4100;
 const WEB_PORT = 3100;
 const API_URL = `http://localhost:${FEED_PORT}`;
 
+// CI serves the production build (`next build` then `next start`), the same server users get;
+// locally `next dev` is faster because it needs no build step.
+const WEB_COMMAND = process.env.CI
+  ? `pnpm --filter @sarwatch/web exec next build && pnpm --filter @sarwatch/web exec next start --port ${WEB_PORT}`
+  : `pnpm --filter @sarwatch/web exec next dev --port ${WEB_PORT}`;
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -38,12 +44,12 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      // `next dev` for speed: no build step before the run.
-      command: `pnpm --filter @sarwatch/web exec next dev --port ${WEB_PORT}`,
+      command: WEB_COMMAND,
       url: `http://localhost:${WEB_PORT}/markets`,
       env: { API_URL, NEXT_PUBLIC_API_URL: API_URL },
       reuseExistingServer: !process.env.CI,
-      timeout: 120_000,
+      // A cold production build can take a while on a CI runner.
+      timeout: process.env.CI ? 300_000 : 120_000,
     },
   ],
 });
