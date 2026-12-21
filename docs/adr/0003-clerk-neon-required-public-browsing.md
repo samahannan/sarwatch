@@ -33,3 +33,5 @@ The decision above stands: Clerk and Neon are the one real setup for the Watchli
 - With the keys present nothing changes.
 - This is not the rejected dual mode: there is still one Watchlist code path (server state in Neon). Without the keys it is simply unavailable, so there is no local storage and no merge-on-sign-in question.
 - The `public-no-auth` Playwright project starts its own web server with the Clerk and database variables empty and asserts all of the above.
+
+The decision is read where each route is rendered: prerendered pages (`/` and the stock pages) take it at build time, while `/markets`, the Clerk proxy and the Watchlist API read it per request. The build and runtime environments must therefore hold the same three values. Vercel guarantees that; a local production build that gains keys must be rebuilt, not just restarted, which is what the dialog says.
