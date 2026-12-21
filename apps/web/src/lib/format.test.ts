@@ -27,17 +27,17 @@ describe("formatPercent", () => {
 });
 
 describe("formatChange", () => {
-  it("shows an up glyph with unsigned figures", () => {
-    expect(formatChange(2.15, 1.16)).toBe("▲ 2.15 (1.16%)");
+  it("formats an up change as unsigned figures, without a glyph", () => {
+    expect(formatChange(2.15, 1.16)).toBe("2.15 (1.16%)");
   });
-  it("shows a down glyph with unsigned figures", () => {
-    expect(formatChange(-2.15, -1.16)).toBe("▼ 2.15 (1.16%)");
+  it("formats a down change as the same unsigned figures", () => {
+    expect(formatChange(-2.15, -1.16)).toBe("2.15 (1.16%)");
   });
-  it("treats zero change as up", () => {
-    expect(formatChange(0, 0)).toBe("▲ 0.00 (0.00%)");
+  it("formats zero change as zero figures", () => {
+    expect(formatChange(0, 0)).toBe("0.00 (0.00%)");
   });
   it("handles a four-digit price change", () => {
-    expect(formatChange(12.5, 1.01)).toBe("▲ 12.50 (1.01%)");
+    expect(formatChange(12.5, 1.01)).toBe("12.50 (1.01%)");
   });
 });
 
@@ -61,17 +61,17 @@ describe("chart time formats", () => {
 });
 
 describe("formatChangeAmount", () => {
-  it("shows the glyph and the unsigned value", () => {
-    expect(formatChangeAmount(2.15)).toBe("▲ 2.15");
-    expect(formatChangeAmount(-1234.5)).toBe("▼ 1,234.50");
-    expect(formatChangeAmount(0)).toBe("▲ 0.00");
+  it("is the unsigned value alone", () => {
+    expect(formatChangeAmount(2.15)).toBe("2.15");
+    expect(formatChangeAmount(-1234.5)).toBe("1,234.50");
+    expect(formatChangeAmount(0)).toBe("0.00");
   });
 });
 
 describe("formatSignedPercent", () => {
-  it("signs the percent", () => {
+  it("signs the percent, and leaves zero unsigned", () => {
     expect(formatSignedPercent(1.159)).toBe("+1.16%");
     expect(formatSignedPercent(-0.74)).toBe("-0.74%");
-    expect(formatSignedPercent(0)).toBe("+0.00%");
+    expect(formatSignedPercent(0)).toBe("0.00%");
   });
 });

@@ -178,3 +178,21 @@ Logo: the S now sits in a coral rounded tile with a sand glyph and dark dot; wor
 
 Prototype on branch `proto/pane-layout` (4815b40): four right-pane layouts. Verdict: C (movers as a vertical sidebar beside the detail, indices under it) with the page scrolling and only the left list pinned (#40). Review caught the footer pushing the pinned list under the app bar at the end of the page; the pinned section is now sized to stay put at every scroll position.
 
+
+## 2026-12-21 — Final review
+
+> [Final review, sections D (feed and deployment), E (rendering and resilience) and F (frontend quality), with three items marked "Ask me"]
+> D1: amend adr-0003, keep the sign in button and when the user tries to sign in we show a message that asks them to add the keys
+> F9: Keep light by default
+> F10: Drop Indices, keep the rest
+
+Split into three tickets: #45 feed limits, #46 market list without the feed plus optional Clerk keys, #47 frontend quality.
+
+> TRUST_PROXY set on Railway, merged #48
+> I ended up merging, fix them in a separate PR
+
+#45 shipped as #48 (candle cap, rate limits, connection and subscription caps, frame size, proxy-aware client IP), its review fixes as #49. Checked against production after deploy: Vercel origin upgrades, other origins get 403, oversized candle ranges get 400.
+
+#46 shipped as #50: the 100 Symbols live in `packages/protocol`, so `/` and the stock pages are prerendered and no page asks the feed for anything on the server. Without all three of the Clerk and database values the app runs keyless and Sign in explains how to turn it on (ADR-0003 amended). Indices removed. Review fixes: one server-side switch over all three values, CI runs the real sign-in modal, the dialog says to rebuild production builds, and a test fails if a page starts fetching from the feed on the server.
+
+#47 on `feat/frontend-quality`: direction read as "up", "down" or "unchanged" by screen readers, zero change neutral everywhere (supersedes handoff §12), immediate reconnect on `online` and tab focus, offline after 8 attempts with a Retry now button and a slow retry every 60 s, subscriptions kept 5 s with dimmed stale quotes, Period and chart type in the stock page URL, one shared staleness clock. Review found a flaky Retry now test (rewritten on a fake clock) and a detail page that could stay offline for good (banner added there). The route loading skeletons were removed again, reversing E3: the pages no longer wait for data, and the skeleton was what visitors without JavaScript saw.

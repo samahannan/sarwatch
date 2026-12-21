@@ -98,9 +98,9 @@ describe("buildChartSeries", () => {
     expect(day.change?.change).toBeCloseTo(10);
   });
 
-  it("zero Change counts as up", () => {
+  it("zero Change is flat, neither up nor down", () => {
     expect(buildChartSeries([], "1D", { price: 100, ts: 1, prevClose: 100 }).change?.sign).toBe(
-      "up",
+      "flat",
     );
   });
 });
@@ -114,6 +114,10 @@ describe("chartLabel", () => {
     expect(chartLabel("Apple Inc.", "1W", { ...change, sign: "up", changePercent: 1 })).toBe(
       "Apple Inc. share price, past week: up 1.00%",
     );
+  });
+  it("says unchanged for a flat Change", () => {
+    const change = { change: 0, changePercent: 0, sign: "flat" as const };
+    expect(chartLabel("Apple Inc.", "1D", change)).toBe("Apple Inc. share price, today: unchanged");
   });
   it("appends the chart kind in candle mode", () => {
     const change = { change: -1.44, changePercent: -0.742, sign: "down" as const };

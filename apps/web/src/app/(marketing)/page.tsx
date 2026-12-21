@@ -1,6 +1,6 @@
+import { MARKET_STOCKS } from "@sarwatch/protocol";
 import type { Metadata } from "next";
 import { Closing, ComingLater, FeaturesSection, Hero, TickerStrip } from "@/features/marketing";
-import { MARKET_STOCKS } from "@sarwatch/protocol";
 
 export const metadata: Metadata = {
   title: "Sarwatch",

@@ -3,7 +3,8 @@ import type { Stock } from "@sarwatch/protocol";
 import { act, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FeedProvider } from "@/features/feed";
+import { FeedProvider, useFeedContext } from "@/features/feed";
+import type { FeedStore } from "@/features/feed/store";
 import { MarketCaption } from "./market-caption";
 import { MarketList } from "./market-list";
 import { ReconnectingBanner } from "./reconnecting-banner";
@@ -25,6 +26,7 @@ function createFakeFeed() {
   const listeners = new Map<string, Set<FeedListener>>();
   const statusListeners = new Set<(s: FeedStatus) => void>();
   let status: FeedStatus = "connecting";
+  const retry = vi.fn();
   const client: FeedClient = {
     subscribe(symbol, listener) {
       const set = listeners.get(symbol) ?? new Set();
@@ -39,10 +41,12 @@ function createFakeFeed() {
     },
     getLastTickAt: () => null,
     connect() {},
+    retry,
     close() {},
   };
   return {
     client,
+    retry,
     listenerCount: (symbol: string) => listeners.get(symbol)?.size ?? 0,
     setStatus(next: FeedStatus) {
       status = next;
@@ -74,10 +78,16 @@ function createFakeFeed() {
   };
 }
 
+function StoreProbe({ onStore }: { onStore: (store: FeedStore) => void }) {
+  onStore(useFeedContext().store);
+  return null;
+}
+
 function setup() {
-  const feed = createFakeFeed();
+  const feed = Object.assign(createFakeFeed(), { store: undefined as FeedStore | undefined });
   render(
     <FeedProvider createClient={() => feed.client}>
+      <StoreProbe onStore={(store) => (feed.store = store)} />
       <MarketCaption count={stocks.length} />
       <ReconnectingBanner />
       <MarketList stocks={stocks} />
@@ -127,23 +137,35 @@ describe("market list", () => {
     expect(figures).not.toHaveTextContent("$");
     feed.snapshot("AAPL", 187.5, 185.35);
     expect(figures).toHaveTextContent("$187.50");
-    expect(screen.getByText("▲ 2.15")).toHaveClass("text-up");
-    // One markup: the sign is shown only in the column layout, the brackets only when stacked.
+    const change = screen.getByText("2.15");
+    expect(change).toHaveClass("text-up");
+    // The glyph is hidden from screen readers, which hear "up" instead.
+    expect(within(change).getByText("▲")).toHaveAttribute("aria-hidden", "true");
+    expect(within(change).getByText("up")).toHaveClass("sr-only");
+    // One markup: the percent is always signed, the brackets only show when stacked.
     const percent = screen.getByTestId("figures-AAPL").querySelector(".type-caption:last-child");
     expect(percent).toHaveClass("text-up");
     expect(percent).toHaveTextContent("(+1.16%)");
-    expect(screen.getByText("+")).toHaveClass("hidden", "desk:@min-[461px]:inline");
     expect(screen.getByText("(")).toHaveClass("desk:@min-[461px]:hidden");
     expect(screen.getByText(")")).toHaveClass("desk:@min-[461px]:hidden");
     expect(screen.getByText("$187.50")).not.toHaveClass("text-up");
+    // The accessible name speaks the direction instead of the glyph.
+    expect(
+      screen.getAllByRole("link", { name: /\$187\.50 up 2\.15\s?\(\+1\.16%\)$/ }),
+    ).toHaveLength(1);
   });
 
   it("shows a down glyph in the down colour and tracks ticks", () => {
     const feed = setup();
     feed.snapshot("MSFT", 100, 100);
-    expect(screen.getByText("▲ 0.00")).toHaveClass("text-up");
+    // Zero change is neutral: mute, no up or down colour, spoken as "unchanged".
+    const flat = screen.getByText("0.00");
+    expect(flat).toHaveClass("text-mute");
+    expect(flat).not.toHaveClass("text-up", "text-down");
+    expect(within(flat).getByText("unchanged")).toHaveClass("sr-only");
     feed.tick("MSFT", 98);
-    expect(screen.getByText("▼ 2.00")).toHaveClass("text-down");
+    expect(screen.getByText("2.00")).toHaveClass("text-down");
+    expect(within(screen.getByText("2.00")).getByText("down")).toHaveClass("sr-only");
   });
 
   it("flips the caption and shows the banner when the feed drops", () => {
@@ -167,6 +189,61 @@ describe("market list", () => {
     expect(screen.getByRole("status", { name: "Connection status" })).toHaveTextContent(
       /^Reconnecting…$/,
     );
+  });
+
+  it("offers Retry now while reconnecting and offline, and calls the feed's retry", () => {
+    const feed = setup();
+    expect(screen.queryByRole("button", { name: "Retry now" })).not.toBeInTheDocument();
+    feed.setStatus("live");
+    expect(screen.queryByRole("button", { name: "Retry now" })).not.toBeInTheDocument();
+
+    feed.setStatus("reconnecting");
+    act(() => screen.getByRole("button", { name: "Retry now" }).click());
+    expect(feed.retry).toHaveBeenCalledTimes(1);
+
+    feed.setStatus("offline");
+    expect(screen.getByRole("status", { name: "Connection status" })).toHaveTextContent(
+      /^Can't reach the feed\./,
+    );
+    act(() => screen.getByRole("button", { name: "Retry now" }).click());
+    expect(feed.retry).toHaveBeenCalledTimes(2);
+
+    feed.setStatus("live");
+    expect(screen.queryByRole("button", { name: "Retry now" })).not.toBeInTheDocument();
+  });
+
+  it("moves focus to the banner when Retry now had it and the feed comes back", () => {
+    const feed = setup();
+    feed.setStatus("reconnecting");
+    const button = screen.getByRole("button", { name: "Retry now" });
+    act(() => button.focus());
+    feed.setStatus("live");
+    expect(button).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Connection status" }).parentElement).toHaveFocus();
+  });
+
+  it("leaves focus alone when Retry now did not have it", () => {
+    const feed = setup();
+    feed.setStatus("reconnecting");
+    const other = document.createElement("input");
+    document.body.append(other);
+    other.focus();
+    feed.setStatus("live");
+    expect(other).toHaveFocus();
+    other.remove();
+  });
+
+  it("dims a quote whose subscription was released, instead of showing a skeleton", () => {
+    const feed = setup();
+    feed.setStatus("live");
+    feed.snapshot("AAPL", 187.5, 185.35);
+    expect(screen.getByTestId("figures-AAPL")).not.toHaveClass("opacity-50");
+    act(() => {
+      // As the session does once nothing has listened for the release delay.
+      feed.store?.getState().markStale("AAPL");
+    });
+    expect(screen.getByTestId("figures-AAPL")).toHaveClass("opacity-50");
+    expect(screen.getByTestId("figures-AAPL")).toHaveTextContent("$187.50");
   });
 
   it("shows no banner while connecting for the first time", () => {

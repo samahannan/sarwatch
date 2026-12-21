@@ -4,7 +4,8 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FeedProvider } from "@/features/feed";
+import { FeedProvider, useFeedContext } from "@/features/feed";
+import type { FeedStore } from "@/features/feed/store";
 import { createQueryClient } from "@/lib/query-provider";
 import { stubChartSize } from "@/test/chart-env";
 import { StockDetail } from "./stock-detail";
@@ -22,6 +23,7 @@ function createFakeFeed() {
     onStatusChange: () => () => {},
     getLastTickAt: () => null,
     connect() {},
+    retry() {},
     close() {},
   };
   return {
@@ -66,17 +68,24 @@ const candlesFor = (url: URL, first = 200, last = 195) =>
     candles: makeCandles(first, last),
   });
 
+const storeRef: { current: FeedStore | undefined } = { current: undefined };
+function StoreProbe() {
+  storeRef.current = useFeedContext().store;
+  return null;
+}
+
 function setup(embed = false) {
   const feed = createFakeFeed();
   const queryClient = createQueryClient({ retry: false });
   render(
     <QueryClientProvider client={queryClient}>
       <FeedProvider createClient={() => feed.client}>
+        <StoreProbe />
         <StockDetail symbol="AAPL" name="Apple Inc." embed={embed} />
       </FeedProvider>
     </QueryClientProvider>,
   );
-  return Object.assign(feed, { queryClient });
+  return Object.assign(feed, { queryClient, store: storeRef.current as FeedStore });
 }
 
 beforeEach(() => {
@@ -93,12 +102,48 @@ afterEach(() => {
 const chart = () => screen.getByRole("img");
 
 describe("StockDetail", () => {
+  it("dims the price, change and Today stats when the quote is stale", async () => {
+    const feed = setup();
+    feed.snapshot("AAPL", 194.21, 195);
+    const price = screen.getByTestId("price");
+    expect(price.parentElement).not.toHaveClass("opacity-50");
+    act(() => feed.store.getState().markStale("AAPL"));
+    expect(price.parentElement).toHaveClass("opacity-50");
+    expect(screen.getByText("Open").closest("dl")).toHaveClass("opacity-50");
+  });
+
+  it("renders placeholders instead of the controls, and fetches nothing, while pending", () => {
+    const feed = createFakeFeed();
+    render(
+      <QueryClientProvider client={createQueryClient({ retry: false })}>
+        <FeedProvider createClient={() => feed.client}>
+          <StockDetail symbol="AAPL" name="Apple Inc." pending />
+        </FeedProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+    expect(screen.getByTestId("controls-skeleton")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("shows a zero change as neutral: mute, spoken as unchanged", async () => {
+    const feed = setup();
+    feed.snapshot("AAPL", 195, 195);
+    const line = screen.getByTestId("change-line");
+    expect(line).toHaveTextContent("unchanged 0.00 (0.00%) Today");
+    expect(within(line).getByText("0.00 (0.00%)")).toHaveClass("text-mute");
+    await waitFor(() =>
+      expect(chart()).toHaveAccessibleName("Apple Inc. share price, today: unchanged"),
+    );
+  });
+
   it("shows skeletons until the snapshot, then price and change for Today", async () => {
     const feed = setup();
     expect(screen.queryByTestId("price")).not.toBeInTheDocument();
     feed.snapshot("AAPL", 194.21, 195);
     expect(screen.getByTestId("price")).toHaveTextContent("$194.21");
-    expect(screen.getByTestId("change-line")).toHaveTextContent("▼ 0.79 (0.41%) Today");
+    expect(screen.getByTestId("change-line")).toHaveTextContent("down 0.79 (0.41%) Today");
     await waitFor(() =>
       expect(chart()).toHaveAccessibleName("Apple Inc. share price, today: down 0.41%"),
     );
@@ -171,7 +216,7 @@ describe("StockDetail", () => {
     release();
     await waitFor(() => expect(screen.getByRole("status")).toBeEmpty());
     expect(chart()).toHaveAccessibleName("Apple Inc. share price, past month: up 29.47%");
-    expect(screen.getByTestId("change-line")).toHaveTextContent("▲ 44.21 (29.47%) Past month");
+    expect(screen.getByTestId("change-line")).toHaveTextContent("up 44.21 (29.47%) Past month");
   });
 
   it("does not refetch when switching back to a fresh Period", async () => {

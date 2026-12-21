@@ -65,7 +65,7 @@ const ResolutionSchema = z.preprocess(
   z.coerce.number().refine((n): n is Resolution => (RESOLUTIONS as readonly number[]).includes(n), {
     message: `resolution must be one of ${RESOLUTIONS.join(", ")} (minutes) or D, W`,
   }),
-) as unknown as z.ZodType<Resolution, unknown>;
+);
 
 /** Query of `GET /candles`. `from` and `to` are unix milliseconds (not Finnhub's seconds). */
 export const CandlesQuerySchema = z

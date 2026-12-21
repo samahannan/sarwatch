@@ -16,6 +16,7 @@ import {
   YAxis,
 } from "recharts";
 import { type ChartConfig, ChartContainer } from "@/components/ui/chart";
+import type { Direction } from "@/features/feed";
 import { formatAmount, formatPrice } from "@/lib/format";
 import { useIsDesktop } from "@/lib/use-is-desktop";
 import { cn } from "@/lib/utils";
@@ -30,11 +31,17 @@ import { CandleShape } from "./candle-shape";
 import { formatTimeTick, formatTooltipTime, timeScale, valueScale } from "./chart-scale";
 import type { SeriesPoint } from "./use-chart-series";
 
+const CHANGE_COLOR: Record<Direction, string> = {
+  up: "var(--up)",
+  down: "var(--down)",
+  flat: "var(--ink)",
+};
+
 interface PriceChartProps {
   series: SeriesPoint[];
   previousClose: number | undefined;
   period: Period;
-  changeSign: "up" | "down";
+  changeSign: Direction;
   /** Defaults to the line chart. */
   chartType?: ChartType;
   /** The Period's Candles with the live price applied (`ChartSeries.candles`), used in candle mode. */
@@ -86,7 +93,8 @@ export function PriceChart({
   const height = heightProp ?? (embed ? EMBED_CHART_HEIGHT : undefined);
   const desktop = useIsDesktop();
   const gradientId = `fill-${useId().replace(/:/g, "")}`;
-  const color = changeSign === "up" ? "var(--up)" : "var(--down)";
+  // A flat Change is neutral: the chart takes the ink colour, not up or down.
+  const color = CHANGE_COLOR[changeSign];
   const config = { price: { label: "Price", color } } satisfies ChartConfig;
 
   const candleMode = chartType === "candles";

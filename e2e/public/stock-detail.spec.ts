@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { FEED_SOCKET_PATTERN } from "../ports";
 
 test("opens a stock from the list and switches Periods", async ({ page }, testInfo) => {
   await page.goto("/markets");
@@ -105,4 +106,60 @@ test("clicking the chart does not draw a focus outline", async ({ page }) => {
   });
   expect(inChart).toBe(true);
   expect(outline).toBe("none");
+});
+
+test("the Period and chart type live in the URL", async ({ page }) => {
+  await page.goto("/markets/AAPL?period=1W&type=candles");
+  const tablist = page.getByRole("tablist", { name: "Period" });
+  await expect(tablist.getByRole("tab", { name: "1W" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("radio", { name: "Candles" })).toBeChecked();
+  await expect(page.getByRole("img", { name: /past week.*candlestick chart$/ })).toBeVisible({
+    timeout: 10_000,
+  });
+  await expect(page.getByTestId("candle").first()).toBeVisible();
+
+  // Switching rewrites the URL in place (no new history entry), dropping defaults.
+  const historyLength = await page.evaluate(() => window.history.length);
+  await tablist.getByRole("tab", { name: "1M" }).click();
+  await expect(page).toHaveURL(/\/markets\/AAPL\?period=1M&type=candles$/);
+  await page.getByRole("radio", { name: "Line" }).click();
+  await expect(page).toHaveURL(/\/markets\/AAPL\?period=1M$/);
+  await tablist.getByRole("tab", { name: "1D" }).click();
+  await expect(page).toHaveURL(/\/markets\/AAPL$/);
+  expect(await page.evaluate(() => window.history.length)).toBe(historyLength);
+
+  // An invalid value falls back to the default.
+  await page.goto("/markets/AAPL?period=9Z&type=bars");
+  await expect(tablist.getByRole("tab", { name: "1D" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("radio", { name: "Line" })).toBeChecked();
+});
+
+test("the detail page shows the reconnecting banner with Retry now when the socket drops", async ({
+  page,
+}) => {
+  let outage = false;
+  const open: { close: () => Promise<void> }[] = [];
+  await page.routeWebSocket(FEED_SOCKET_PATTERN, (ws) => {
+    if (outage) {
+      void ws.close();
+      return;
+    }
+    const server = ws.connectToServer();
+    ws.onMessage((m) => server.send(m));
+    server.onMessage((m) => ws.send(m));
+    open.push(ws);
+  });
+  await page.goto("/markets/AAPL");
+  await expect(page.getByTestId("price")).toContainText(/\$\d/, { timeout: 10_000 });
+  const status = page.getByRole("status", { name: "Connection status" });
+  await expect(status).toBeEmpty();
+
+  outage = true;
+  await Promise.all(open.map((ws) => ws.close()));
+  await expect(status).toContainText("Reconnecting…", { timeout: 10_000 });
+  await expect(page.getByRole("button", { name: "Retry now" })).toBeVisible();
+
+  // Clicking is covered deterministically in market.spec.ts; here the client recovers by itself.
+  outage = false;
+  await expect(status).toBeEmpty({ timeout: 30_000 });
 });

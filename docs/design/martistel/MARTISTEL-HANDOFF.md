@@ -102,6 +102,10 @@ Supersedes the "fixed to the viewport, the pane scrolls on its own" rule of hand
 - The Watchlist tab hides the sidebar; the detail takes the whole pane.
 - Phone unchanged: horizontal mover tiles.
 
+## Zero change is neutral
+
+Supersedes handoff 12, "Zero change is treated as up" (maintainer's final review, ticket #47). A Change of exactly zero is neither up nor down: it has no `up` or `down` colour, it takes `mute`, and it shows a neutral glyph (an en dash, not ▲ or ▼) hidden from screen readers, which hear "unchanged". This applies everywhere a Change is shown: rows, Mover tiles and their sparklines, the ticker strip and mascot chips, the detail's change line, and the chart (the line and its gradient use `ink` rather than `up`). The percent is shown without a sign ("0.00%"). Direction in text is never a bare glyph: `ChangeFigure` hides the glyph and adds screen-reader text.
+
 ## Not changing
 
 Routes, components' behaviour, states, accessibility semantics, animations' timings, copy, the Market count, the rest of the split-view rules, the feed, the Watchlist API.

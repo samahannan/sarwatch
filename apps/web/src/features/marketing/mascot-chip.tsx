@@ -1,6 +1,7 @@
 "use client";
 
-import { getChange, getChangePercent, isUp, useLivePrice } from "@/features/feed";
+import { DIRECTION_TEXT, directionGlyph } from "@/components/change-figure";
+import { getChange, getChangePercent, getDirection, useLivePrice } from "@/features/feed";
 import { formatPrice, formatSignedPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -27,8 +28,8 @@ export function MascotChip({ symbol, className }: { symbol: string; className?: 
       {quote ? (
         <>
           <span>{formatPrice(quote.price)}</span>
-          <span className={isUp(change) ? "text-up" : "text-down"}>
-            {isUp(change) ? "▲" : "▼"} {formatSignedPercent(changePercent)}
+          <span className={DIRECTION_TEXT[getDirection(change)]}>
+            {directionGlyph(getDirection(change))} {formatSignedPercent(changePercent)}
           </span>
         </>
       ) : (

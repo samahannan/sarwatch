@@ -34,6 +34,7 @@ function createFakeFeed(status: FeedStatus = "live") {
     onStatusChange: () => () => {},
     getLastTickAt: () => null,
     connect() {},
+    retry() {},
     close() {},
   };
   return {

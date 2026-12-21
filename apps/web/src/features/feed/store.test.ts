@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { createFeedStore } from "./store";
+import { describe, expect, it, vi } from "vitest";
+import { createFeedStore, STALE_CHECK_MS } from "./store";
 
 const D1 = Date.UTC(2026, 5, 15, 23, 59, 59);
 const D2 = D1 + 2000;
@@ -43,5 +43,40 @@ describe("feed store", () => {
       prevClose: 110,
       open: 110,
     });
+  });
+
+  it("keeps a quote flagged stale, and a Tick or snapshot clears the flag", () => {
+    const store = createFeedStore();
+    store.getState().applySnapshot(snapshot(D1, 100, 100), 1);
+    store.getState().markStale("AAPL");
+    store.getState().markStale("MSFT"); // unknown Symbol: nothing to flag
+    expect(store.getState().quotes.AAPL).toMatchObject({ price: 100, stale: true });
+    expect(store.getState().quotes.MSFT).toBeUndefined();
+    store.getState().applyTick({ type: "tick", symbol: "AAPL", price: 101, ts: D1 }, 2);
+    expect(store.getState().quotes.AAPL?.stale).toBeUndefined();
+    store.getState().markStale("AAPL");
+    store.getState().applySnapshot(snapshot(D1, 102, 100), 3);
+    expect(store.getState().quotes.AAPL?.stale).toBeUndefined();
+  });
+
+  it("runs one shared clock interval while any reader holds it", () => {
+    vi.useFakeTimers();
+    try {
+      const store = createFeedStore();
+      const releases = [1, 2, 3, 4, 5].map(() => store.getState().retainClock());
+      expect(vi.getTimerCount()).toBe(1);
+      const before = store.getState().now;
+      vi.advanceTimersByTime(STALE_CHECK_MS);
+      expect(store.getState().now).toBe(before + STALE_CHECK_MS);
+      for (const release of releases.slice(0, 4)) release();
+      expect(vi.getTimerCount()).toBe(1);
+      releases[4]?.();
+      releases[4]?.(); // releasing twice does not over-release
+      expect(vi.getTimerCount()).toBe(0);
+      store.getState().retainClock();
+      expect(vi.getTimerCount()).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -253,15 +253,13 @@ test("no layout shift between the server HTML and the hydrated page, also for a 
 
   // The default view and a deep link: the server HTML already shows the view the URL asks for.
   for (const url of ["/markets", "/markets?symbol=MSFT"]) {
-    // With the app's scripts blocked the page is exactly the server HTML, laid out by CSS alone. Only
-    // the inline scripts run: they are what swaps the streamed page in for loading.tsx's skeleton,
-    // so a context with JavaScript off would measure the skeleton instead.
-    const bare = await browser.newContext({ viewport, baseURL });
+    // With JavaScript off the page is exactly the server HTML, laid out by CSS alone: names and
+    // the pane shell must already be there (no route-level loading skeleton in front of them).
+    const bare = await browser.newContext({ viewport, baseURL, javaScriptEnabled: false });
     const barePage = await bare.newPage();
-    await barePage.route(/\/_next\/static\/.*\.js/, (route) => route.abort());
     await barePage.goto(url);
-    // The inline swap of the streamed page can land just after `load`.
     await expect(barePage.getByRole("list", { name: "Stocks" })).toBeVisible();
+    await expect(barePage.getByText("Apple Inc.").first()).toBeVisible();
     const before = await measure(barePage);
     await bare.close();
 
