@@ -1,11 +1,10 @@
 import { cn } from "@/lib/utils";
-
-const chip = "type-caption rounded-full bg-bg px-3 py-1.5 text-ink tabular-nums";
+import { MascotChip } from "./mascot-chip";
 
 /**
  * The mascot panel (handoff 7.1): a blob with two candlestick eyes watching two price chips cross.
  * Plain HTML with CSS animation (see `.mascot-*` in globals.css); decorative, so hidden from
- * assistive technology. The chip figures are static placeholders, not live prices.
+ * assistive technology. The two chips show live prices (see `MascotChip`).
  */
 export function Mascot({ className }: { className?: string }) {
   return (
@@ -17,8 +16,8 @@ export function Mascot({ className }: { className?: string }) {
         className,
       )}
     >
-      <span className={cn(chip, "mascot-chip mascot-chip-top")}>AAPL 289.10 ▲ +0.40%</span>
-      <span className={cn(chip, "mascot-chip mascot-chip-bottom")}>TSLA 412.35 ▼ -0.70%</span>
+      <MascotChip symbol="AAPL" className="mascot-chip mascot-chip-top" />
+      <MascotChip symbol="TSLA" className="mascot-chip mascot-chip-bottom" />
       <div className="mascot-stage">
         <div className="mascot-float">
           <div className="mascot-lean">

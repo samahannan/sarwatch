@@ -8,16 +8,19 @@ export const metadata: Metadata = {
     "Live prices and charts for US stocks, with a watchlist saved to your account. Prices are simulated.",
 };
 
-// The Market is cached for an hour by fetch; the page itself must not prerender at build,
-// when no feed server is running.
-export const dynamic = "force-dynamic";
+// The page renders no prices on the server (the strip and the mascot fill in from the browser's
+// feed), only the number of Stocks, so it is prerendered and refreshed hourly like the Market's
+// own fetch.
+export const revalidate = 3600;
 
 export default async function MarketingPage() {
-  const stocks = await fetchStocks();
+  // No feed server at build time, or an outage later, must not take the landing page down: it
+  // renders without the count and without the strip, and the next hourly refresh fills them in.
+  const stocks = await fetchStocks().catch(() => null);
   return (
     <>
-      <Hero count={stocks.length} />
-      <TickerStrip stocks={stocks} />
+      <Hero count={stocks?.length} />
+      {stocks && <TickerStrip stocks={stocks} />}
       <FeaturesSection />
       <ComingLater />
       <Closing />

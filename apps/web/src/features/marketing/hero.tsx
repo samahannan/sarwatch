@@ -2,8 +2,11 @@ import { copy } from "./copy";
 import { Mascot } from "./mascot";
 import { PrimaryLink } from "./primary-link";
 
-/** Two columns from 720px, stacked below (handoff 4 and 7). */
-export function Hero({ count }: { count: number }) {
+/**
+ * Two columns from 720px, stacked below (handoff 4 and 7). Without a `count` (the Market could not
+ * be fetched) the headline simply leaves the number out.
+ */
+export function Hero({ count }: { count?: number }) {
   return (
     <section
       aria-labelledby="hero-heading"
@@ -11,7 +14,9 @@ export function Hero({ count }: { count: number }) {
     >
       <div>
         <h1 id="hero-heading" className="type-marketing-h1">
-          {copy.hero.headlinePrefix} {count} {copy.hero.headlineSuffix}
+          {count === undefined
+            ? `${copy.hero.headlinePrefix} ${copy.hero.headlineSuffix}`
+            : `${copy.hero.headlinePrefix} ${count} ${copy.hero.headlineSuffix}`}
         </h1>
         <p className="type-marketing-lead mt-5 max-w-120 text-mute">{copy.hero.lead}</p>
         <PrimaryLink className="mt-8 h-12 rounded-xl">{copy.hero.cta}</PrimaryLink>

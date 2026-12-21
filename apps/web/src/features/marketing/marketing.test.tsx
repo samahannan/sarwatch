@@ -38,6 +38,7 @@ function createFakeFeed(status: FeedStatus = "live") {
   };
   return {
     client,
+    listenerCount: (symbol: string) => listeners.get(symbol)?.size ?? 0,
     snapshot(symbol: string, price: number, prevClose: number) {
       act(() => {
         for (const l of listeners.get(symbol) ?? [])
@@ -54,6 +55,12 @@ function createFakeFeed(status: FeedStatus = "live") {
       });
     },
   };
+}
+
+function renderWithFeed(ui: React.ReactElement) {
+  const feed = createFakeFeed();
+  render(<FeedProvider createClient={() => feed.client}>{ui}</FeedProvider>);
+  return feed;
 }
 
 describe("MarketingHeader", () => {
@@ -73,7 +80,7 @@ describe("MarketingHeader", () => {
 
 describe("Hero", () => {
   it("puts the Market size in the H1 and has one primary action to /markets", () => {
-    render(<Hero count={42} />);
+    renderWithFeed(<Hero count={42} />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Live prices and charts for 42 US stocks",
     );
@@ -81,10 +88,30 @@ describe("Hero", () => {
     expect(screen.getAllByRole("link")).toHaveLength(1);
   });
 
+  it("leaves the number out of the H1 when the Market is unavailable", () => {
+    renderWithFeed(<Hero />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      /^Live prices and charts for US stocks$/,
+    );
+  });
+
   it("hides the mascot from assistive technology", () => {
-    render(<Hero count={42} />);
+    renderWithFeed(<Hero count={42} />);
     expect(screen.getByTestId("mascot")).toHaveAttribute("aria-hidden", "true");
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("shows no price in the mascot chips until the feed delivers one (ADR-0005)", () => {
+    const feed = renderWithFeed(<Hero count={42} />);
+    expect(screen.getByTestId("mascot-chip-AAPL")).toHaveTextContent(/^AAPL$/);
+    expect(screen.getByTestId("mascot-chip-TSLA")).toHaveTextContent(/^TSLA$/);
+    expect(screen.getByTestId("mascot")).not.toHaveTextContent(/\d/);
+
+    feed.snapshot("AAPL", 110, 100);
+    feed.snapshot("TSLA", 95, 100);
+    expect(screen.getByTestId("mascot-chip-AAPL")).toHaveTextContent("AAPL$110.00▲ +10.00%");
+    expect(screen.getByTestId("mascot-chip-TSLA")).toHaveTextContent("TSLA$95.00▼ -5.00%");
+    expect(screen.getByTestId("mascot")).toHaveAttribute("aria-hidden", "true");
   });
 });
 
@@ -152,6 +179,18 @@ describe("TickerStrip", () => {
     feed.snapshot("AAPL", 110, 100);
     const [chip] = screen.getAllByTestId("ticker-AAPL");
     expect(chip).toHaveTextContent("AAPL$110.00▲ +10.00%");
+  });
+
+  it("holds one feed listener per Symbol while mounted and none after unmount", () => {
+    const feed = createFakeFeed();
+    const { unmount } = render(
+      <FeedProvider createClient={() => feed.client}>
+        <TickerStrip stocks={stocks} />
+      </FeedProvider>,
+    );
+    expect(feed.listenerCount("AAPL")).toBe(1);
+    unmount();
+    expect(feed.listenerCount("AAPL")).toBe(0);
   });
 
   it("dims the chips when the feed is not live", () => {
