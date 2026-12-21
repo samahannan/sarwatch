@@ -42,7 +42,7 @@ interface MarketRowProps {
 /**
  * Desktop figure columns (handoff 5.2), applied only when the viewport is at least `desk` and the
  * left pane (a container) is wider than 460px; otherwise the figures stack as on the phone. Price keeps the designed 84px: measured in the browser
- * (Geist 15px, tabular figures), "$1,234.56" is 69px and even "$12,345.67" is 78px, so a
+ * (Figtree 15px/500, tabular figures), "$1,234.56" is 72px and even "$12,345.67" is 81px, so a
  * four-digit price with cents fits without widening (handoff 12).
  */
 export const DESK_COLUMNS = {

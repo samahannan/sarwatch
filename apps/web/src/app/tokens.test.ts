@@ -12,6 +12,11 @@ function tokens(selector: string): Record<string, string> {
   for (const [, name, value] of block.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) {
     if (name && value) out[name] = value;
   }
+  // `--a: var(--b);` aliases resolve to the value of `--b` in the same block.
+  for (const [, name, ref] of block.matchAll(/--([\w-]+):\s*var\(--([\w-]+)\)\s*;/g)) {
+    const value = ref ? out[ref] : undefined;
+    if (name && value) out[name] = value;
+  }
   return out;
 }
 
@@ -39,7 +44,7 @@ describe("colour contrast (handoff 3.1)", () => {
 
   // Text pairs: [foreground, background, minimum ratio]. `up`/`down` carry the Change figures,
   // `on-blue` labels the primary button, `on-panel` the coloured marketing panels, `accent` the
-  // display headings and the logo. The focus ring is a non-text indicator (3:1): `accent` in light, `star` in dark.
+  // display headings and the logo. The focus ring (`--ring`, resolved from the theme block) is a non-text indicator (3:1).
   const pairs: [string, string, number][] = [];
   for (const text of ["ink", "mute", "up", "down"]) {
     for (const surface of ["bg", "fill"]) pairs.push([text, surface, 4.5]);
@@ -58,7 +63,7 @@ describe("colour contrast (handoff 3.1)", () => {
     const themePairs = [...pairs, ...ringPairs];
     for (const [text, surface, min] of themePairs) {
       it(`${theme}: ${text} on ${surface} is at least ${min}:1`, () => {
-        const fg = text === "ring" ? values[theme === "dark" ? "star" : "accent"] : values[text];
+        const fg = values[text];
         const bg = values[surface];
         if (!fg || !bg) throw new Error(`missing token ${text} or ${surface} in ${theme}`);
         expect(contrast(fg, bg)).toBeGreaterThanOrEqual(min);

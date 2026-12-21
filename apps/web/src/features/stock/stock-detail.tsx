@@ -130,9 +130,7 @@ export function StockDetail({ symbol, name, embed = false }: StockDetailProps) {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center">
             <div role="alert">
               <p className="type-body font-semibold">Couldn't load the {period} chart</p>
-              <p className="type-small mt-1 font-normal text-mute">
-                The price above is still live.
-              </p>
+              <p className="type-small mt-1 text-mute">The price above is still live.</p>
             </div>
             <button type="button" onClick={() => void candles.refetch()} className={pill}>
               Try again

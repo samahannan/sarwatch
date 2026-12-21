@@ -40,7 +40,7 @@ export function EmptyState({
         <Icon aria-hidden="true" className="size-6" />
       </div>
       <Title className="type-empty-title mt-5">{title}</Title>
-      <p className="type-small mt-2 max-w-70 font-normal text-mute">{body}</p>
+      <p className="type-small mt-2 max-w-70 text-mute">{body}</p>
       <div className="mt-5">
         {action.href !== undefined ? (
           <Link href={action.href} className={pills[variant]}>
