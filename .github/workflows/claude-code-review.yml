@@ -3,6 +3,16 @@ name: Claude Code Review
 on:
   pull_request:
     types: [opened, synchronize, ready_for_review, reopened]
+    # Docs-only pushes do not need a code review.
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+
+# One review per PR at a time: a new push cancels a review still running on the
+# previous commit, so quick successive pushes do not stack summary comments.
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   claude-review:
