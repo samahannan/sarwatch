@@ -26,7 +26,7 @@ test("Sign in opens the explanation, which closes with Escape and returns focus"
   await expect(signIn).toBeVisible({ timeout: 20_000 });
   await signIn.click();
 
-  const dialog = page.getByRole("dialog", { name: "Sign-in isn't set up" });
+  const dialog = page.getByRole("dialog", { name: "Add the API keys to enable sign-in" });
   await expect(dialog).toBeVisible();
   for (const name of ["NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "CLERK_SECRET_KEY", "DATABASE_URL"]) {
     await expect(dialog).toContainText(name);
@@ -42,7 +42,9 @@ test("a star click opens the same explanation and the star stays off", async ({ 
   await page.goto("/markets");
   const star = page.getByRole("list", { name: "Stocks" }).getByTestId("star-AAPL");
   await star.click();
-  await expect(page.getByRole("dialog", { name: "Sign-in isn't set up" })).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: "Add the API keys to enable sign-in" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Got it" }).click();
   await expect(star).toHaveAttribute("aria-pressed", "false");
   await expect(page).toHaveURL(/\/markets/);
@@ -54,7 +56,9 @@ test("the Watchlist tab's Sign in opens the explanation", async ({ page }) => {
     timeout: 20_000,
   });
   await page.getByRole("button", { name: "Sign in" }).last().click();
-  await expect(page.getByRole("dialog", { name: "Sign-in isn't set up" })).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: "Add the API keys to enable sign-in" }),
+  ).toBeVisible();
 });
 
 test("the Watchlist API answers 503 auth_not_configured", async ({ request }) => {

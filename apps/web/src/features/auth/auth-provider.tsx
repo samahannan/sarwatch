@@ -13,7 +13,7 @@ export interface AppAuth {
   userId: string | null | undefined;
   /** True when Clerk is set up. False means `openSignIn` explains how to enable it. */
   configured: boolean;
-  /** Clerk's sign-in modal, or the "sign-in isn't set up" dialog without Clerk keys. */
+  /** Clerk's sign-in modal, or the "add the api keys to enable sign-in" dialog without Clerk keys. */
   openSignIn: () => void;
 }
 

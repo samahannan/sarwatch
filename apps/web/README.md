@@ -11,7 +11,7 @@ src/features/
   market/         the Market list, search, sort, tabs, Movers, split view
   marketing/      the landing page: hero with the mascot, live ticker strip, features, coming later
   stock/          detail view, price chart (line and candles), Period tabs, Candle fetching
-  auth/           AuthProvider and useAppAuth: Clerk when configured, the "sign-in isn't set up" dialog when not
+  auth/           AuthProvider and useAppAuth: Clerk when configured, the "add the api keys to enable sign-in" dialog when not
   watchlist/      star button, Watchlist query and optimistic toggle, server/ (Drizzle store)
 src/components/   shared UI: layout, empty state, shadcn primitives in ui/
 src/db/           Drizzle schema and Neon client
