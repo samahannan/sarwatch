@@ -3,8 +3,9 @@ packages:
   - packages/*
 
 # esbuild's install script only re-checks its prebuilt binary; tsup and tsx work without it.
-# Skipping it on purpose keeps `pnpm install` quiet: pnpm 9 and 10 read `ignoredBuiltDependencies`,
+# Skipping it on purpose keeps `pnpm install` quiet: pnpm 10 reads `ignoredBuiltDependencies`,
 # pnpm 11 and later read `allowBuilds` (and fail the install on any build script left undecided).
+# pnpm 9 reads neither and runs the script, which is harmless. See ADR-0002.
 ignoredBuiltDependencies:
   - esbuild
 allowBuilds:
