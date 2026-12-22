@@ -1,6 +1,6 @@
 # sarwatch
 
-A mini trading app with simulated live stock prices. TypeScript pnpm 10 + Turborepo monorepo (Next.js App Router, Tailwind v4, shadcn/ui, a Node feed server bundled with tsup, Vitest, Biome, Node 22).
+A mini trading app with simulated live stock prices. TypeScript pnpm + Turborepo monorepo (Next.js App Router, Tailwind v4, shadcn/ui, a Node feed server bundled with tsup, Vitest, Biome, Node 22). Any pnpm from 9 to 12 works; the version is not pinned on purpose (ADR-0002).
 
 ## Agentic workflow
 

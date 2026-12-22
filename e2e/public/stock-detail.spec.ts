@@ -89,7 +89,9 @@ test("press-and-drag on the chart shows the tooltip on touch", async ({
 });
 
 test("clicking the chart does not draw a focus outline", async ({ page }) => {
-  await page.goto("/markets/AAPL");
+  // 1W, not the default 1D: the 1D chart only fills up as the UTC day goes on, so before about
+  // noon UTC its centre is empty and a click there focuses nothing.
+  await page.goto("/markets/AAPL?period=1W");
   const chart = page.getByRole("img", { name: /share price/ });
   await expect(chart).toBeVisible({ timeout: 20_000 });
   const box = await chart.boundingBox();

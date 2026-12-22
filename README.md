@@ -30,7 +30,7 @@ This is the app at `/markets`:
 
 ## 2. Quick start
 
-You need Node 22 or later and pnpm 10. The `.nvmrc` file pins Node 22, and the app also runs on Node 24. If `pnpm --version` does not print 10.x, run `corepack enable pnpm` once, or install it with `npm i -g pnpm@10`.
+You need Node 22 or later and pnpm 9 or later. The `.nvmrc` file pins Node 22, and the app also runs on Node 24. Any pnpm from 9 to 12 works; versions after 10 print a warning that the project is set up for pnpm 10, which you can ignore. If you don't have pnpm, install it with `npm i -g pnpm`.
 
 ```sh
 pnpm install
@@ -166,7 +166,7 @@ Each major decision is written up as an architecture decision record (ADR) in `d
 | ADR | Title | In one line |
 |---|---|---|
 | [0001](docs/adr/0001-mocked-price-feed-over-websocket.md) | Mocked market data, served over a real WebSocket | The prices are simulated, but they arrive in the same format as a real provider's, so real data could be plugged in later. |
-| [0002](docs/adr/0002-pnpm-monorepo.md) | pnpm workspaces monorepo | The web app, the feed and the shared packages live in one repo, so the message formats are written once. |
+| [0002](docs/adr/0002-pnpm-monorepo.md) | pnpm workspaces monorepo | The web app, the feed and the shared packages live in one repo, so the message formats are written once. The pnpm version is not pinned (amended). |
 | [0003](docs/adr/0003-clerk-neon-required-public-browsing.md) | Clerk + Neon for the Watchlist, public browsing | A real sign-in and database for the Watchlist. Only starring needs an account, and the app runs without the keys. |
 | [0004](docs/adr/0004-live-ticks-in-zustand-not-query-cache.md) | Live Ticks live in a Zustand store fed by a pure TypeScript feed client | Requested data goes in the query cache; the live price stream goes in Zustand. |
 | [0005](docs/adr/0005-ssr-shell-client-only-prices.md) | Server-rendered shell, client-only prices | Names render on the server; every price renders in the browser behind a placeholder. |
