@@ -48,7 +48,7 @@ A good deploy log shows the install, tsup's `ESM Build success`, then `node dist
 ## Web on Vercel
 
 1. Import the repo as a Vercel project; Root Directory: `apps/web`; Framework Preset: Next.js (detected). No `vercel.json` is needed.
-2. Enable "Include files outside of the Root Directory in the Build Step" so the workspace packages and the root lockfile are available. Vercel reads `packageManager: pnpm@10.34.10` from the root `package.json` through corepack. If you override the install command, use `pnpm install --frozen-lockfile`.
+2. Enable "Include files outside of the Root Directory in the Build Step" so the workspace packages and the root lockfile are available. The repo does not pin an exact pnpm version, so Vercel picks one from the lockfile format; pnpm 9 to 12 all install it. If you override the install command, use `pnpm install --frozen-lockfile`.
 3. Production deploys from `main`, and every pull request gets a preview deployment.
 4. Paste the variables below into Project Settings, Environment Variables, for Production and Preview. The values are entered by hand; the Clerk and Neon Marketplace integrations are not used.
 5. Run `pnpm db:migrate` once against the Neon `DATABASE_URL` from a machine with the repo; the migration is not part of the build.

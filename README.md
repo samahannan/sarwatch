@@ -30,7 +30,7 @@ This is the app at `/markets`:
 
 ## 2. Quick start
 
-You need Node 22 or later and pnpm 10. The `.nvmrc` file pins Node 22, and the app also runs on Node 24. If `pnpm --version` does not print 10.x, run `corepack enable pnpm` once, or install it with `npm i -g pnpm@10`.
+You need Node 22 or later and pnpm 9 or later. The `.nvmrc` file pins Node 22, and the app also runs on Node 24. Any pnpm from 9 to 12 works; versions after 10 print a warning that the project is set up for pnpm 10, which you can ignore. If you don't have pnpm, install it with `npm i -g pnpm`.
 
 ```sh
 pnpm install
