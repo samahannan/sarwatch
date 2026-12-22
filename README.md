@@ -1,6 +1,6 @@
 # sarwatch
 
-Sarwatch is a small trading app with live, simulated stock prices. I built it as a take-home project for Sarwa.
+Sarwatch is a small trading app with live, simulated stock prices.
 
 - **Live demo:** <https://sarwatch.vercel.app>. The app itself is at [/markets](https://sarwatch.vercel.app/markets). To try the Watchlist, sign up with an email code or a Google account.
 - **Run it locally:** `pnpm install && pnpm dev` is enough to browse stocks, watch live prices and open charts. To sign in and use the Watchlist, add three keys to a `.env` file first. See the [Quick start](#2-quick-start).
