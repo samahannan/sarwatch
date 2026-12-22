@@ -96,7 +96,9 @@ test("clicking the chart does not draw a focus outline", async ({ page }) => {
   await expect(chart).toBeVisible({ timeout: 20_000 });
   const box = await chart.boundingBox();
   if (!box) throw new Error("chart has no box");
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  // Only the line and the fill under it take focus, and the line moves with the clock. Click just
+  // above the 30px time axis: the value scale's padding keeps the line higher than that.
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height - 36);
   // Focus must have landed inside the chart, otherwise `activeElement` is <body> and the
   // outline check would pass whether or not the fix is there.
   const { inChart, outline } = await page.evaluate(() => {
