@@ -37,7 +37,7 @@ pnpm install
 pnpm dev                    # starts the feed on port 4000 and the web app on port 3000
 ```
 
-Then open <http://localhost:3000/markets>. You don't need any secrets for this. You can browse the stocks, watch the live prices and open any chart. Only starring stocks and the Watchlist need the keys below. Without them, the **Sign in** button and the star buttons open a short message that explains this.
+Then open <http://localhost:3000/>. You don't need any secrets for this. You can browse the stocks, watch the live prices and open any chart. Only starring stocks and the Watchlist need the keys below. Without them, the **Sign in** button and the star buttons open a short message that explains this.
 
 ### Enable sign-in and watchlists
 
