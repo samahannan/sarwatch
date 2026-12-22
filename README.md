@@ -144,7 +144,7 @@ CONTEXT.md             glossary of the project's terms
 | API | The `/api/watchlist` routes with Clerk and the database faked: signed out, list, star, unstar, starring twice, unknown stock | `apps/web/src/app/api/watchlist/` | `pnpm --filter @sarwatch/web test` |
 | Feed integration | A real WebSocket client and real HTTP requests against a feed server running in the test, and the feed client against a fake socket | `apps/feed/src/server.test.ts`, `packages/feed-client` | `pnpm --filter @sarwatch/feed test` |
 | Browser: `public`, `public-mobile` | Desktop and phone-sized (390px) flows against the real feed with fixed prices, plus accessibility, keyboard and reduced-motion checks | `e2e/public/` | `pnpm e2e --project=public --project=public-mobile` |
-| Browser: `public-no-auth` | The app with no keys: the list works, Sign in and the star buttons show the "Sign-in isn't set up" message, and the Watchlist API answers 503 | `e2e/public-no-auth/` | `pnpm e2e --project=public-no-auth` |
+| Browser: `public-no-auth` | The app with no keys: the list works, Sign in and the star buttons show the "Add the API keys to enable sign-in" message, and the Watchlist API answers 503 | `e2e/public-no-auth/` | `pnpm e2e --project=public-no-auth` |
 | Browser: `authed` | Signed in as a test user against the real database: star, see it on the Watchlist tab, unstar, and reload to check it was saved | `e2e/authed/` ([setup](e2e/authed/README.md)) | `pnpm e2e --project=authed` |
 
 `pnpm check` runs the format check, the linter (Biome), the type checker and every Vitest test. It does not run the browser tests.

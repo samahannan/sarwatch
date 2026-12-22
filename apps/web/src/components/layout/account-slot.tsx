@@ -13,7 +13,7 @@ const userButtonAppearance = {
 } as const;
 
 /**
- * Signed out: a yellow "Sign in" button that opens Clerk's modal, or the "sign-in isn't set up"
+ * Signed out: a yellow "Sign in" button that opens Clerk's modal, or the "add the api keys to enable sign-in"
  * dialog when there are no Clerk keys. Signed in: Clerk's account button.
  * A 44px placeholder holds the place until Clerk has loaded, so the app bar does not shift.
  */
